@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
 <script>/* In the WWXW app (opened with ?app=1) the app's own tab bar replaces this menu */try{if(/[?&]app=1\b/.test(location.search))sessionStorage.setItem('wwxwApp','1');if(sessionStorage.getItem('wwxwApp')==='1'){document.documentElement.classList.add('in-app');parent.postMessage({wwxwPath:location.pathname},'*');}}catch(e){}</script>
+<script>/* In the WWXW app a saved image goes to the app, which opens the phone's share/save menu */(function(){if(window.top===window)return;var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var a=this;try{if(a.download&&/^(blob:|data:)/.test(a.href)){fetch(a.href).then(function(r){return r.blob();}).then(function(b){var f=new FileReader();f.onload=function(){window.top.postMessage({wwxwSave:{name:a.download,data:f.result}},"*");};f.readAsDataURL(b);});if(sessionStorage.getItem("wwxwApp")==="1")return;}}catch(e){}return c.apply(this,arguments);};/* in the app only the app saves it: the page itself trying to download reloads it (back to Today) */})();</script>
 <style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFFFFF">
@@ -17,7 +18,7 @@
     var BR = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/';
     var LATEST = BR + 'nowcast-data/sondes.json', LIB = BR + 'sondes-archive/';
     var L = 44, R = 560, T = 16, B = 690, P0 = 1050, P1 = 100, TMIN = -40, TMAX = 50, SKEW = 0.62;
-    var D = null, IDX = {}, cur = null;
+    var D = null, IDX = {}, cur = null, LAST = null;
     function y(p) { return B - (B - T) * (Math.log(P0 / p) / Math.log(P0 / P1)); }
     function x(t, p) { return L + (t - TMIN) / (TMAX - TMIN) * (R - L) + (B - y(p)) * SKEW; }
     var RD = 287.04, CP = 1005.7, LVH = 2.501e6, EPS = 0.622, KMH = 3.6;
@@ -120,6 +121,7 @@
     function compass(d) { return isFinite(d) ? ['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east', 'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'][Math.round(d / 22.5) % 16] : '–'; }
     function cards(S, A) {
       var when = new Date(S.utc).toLocaleString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric' }), s = A.rows[0];
+      LAST = { S: S, A: A, when: when };
       var sec = function (title, list) { return '<h3>' + title + '</h3><table class="ix">' + list.map(function (r) { return '<tr><td>' + r[0] + (r[2] ? '<div class="hint">' + r[2] + '</div>' : '') + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; };
       document.getElementById('ix').innerHTML = '<div class="ix"><h2>' + S.name + '</h2><div class="sub">Balloon launched about ' + when + ' WST' + (S._lib ? ' (from the library)' : '') + '</div>'
         + sec('Instability', [['CAPE, surface parcel', f0(A.sb.cape, ' J/kg')], ['CAPE, mixed layer (lowest 100 hPa)', f0(A.ml.cape, ' J/kg')], ['CAPE, most unstable', f0(A.mu.cape, ' J/kg')],
@@ -143,6 +145,49 @@
       while (n >= 10) { g.appendChild(el('line', { x1: 0, y1: pos, x2: -10, y2: pos - 4, stroke: col, 'stroke-width': 1.4 })); pos += 4; n -= 10; }
       if (n >= 5) g.appendChild(el('line', { x1: 0, y1: pos, x2: -5, y2: pos - 2, stroke: col, 'stroke-width': 1.4 }));
     }
+
+    // "Save image": the Skew-T with the key numbers, as a 1080-wide picture (share menu on phones, a download elsewhere;
+    // in the app the helper above hands it to the app)
+    function saveImage() {
+      if (!LAST) return;
+      var S = LAST.S, A = LAST.A, bg = css('--bg'), sf = css('--surface'), tx = css('--text'), mu = css('--muted'), ac = css('--accent'), ln = css('--line');
+      var W = 1080, CH = Math.round(1040 * 720 / 620), H = 150 + CH + 300 + 80, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var c = cv.getContext('2d'), F = '"Lexend","Segoe UI",Arial,sans-serif';
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      c.fillStyle = tx; c.font = '700 46px ' + F; c.fillText('Weather balloon · ' + S.name.replace(' Airport', ''), 40, 72);
+      c.fillStyle = mu; c.font = '400 28px ' + F; c.fillText('Launched about ' + LAST.when + ' WST', 40, 116);
+      var svg = document.getElementById('sk').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', 1040); svg.setAttribute('height', CH);
+      svg.setAttribute('style', 'font-family:Lexend,Segoe UI,Arial,sans-serif');
+      var img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+      var logo = new Image(); logo.src = '../brand/wwxw-icon-192.png';
+      img.onload = function () {
+        c.fillStyle = sf; c.fillRect(20, 140, 1040, CH + 20); c.drawImage(img, 20, 150, 1040, CH); URL.revokeObjectURL(url);
+        var y0 = 150 + CH + 30, items = [['CAPE (surface)', f0(A.sb.cape, ' J/kg')], ['Lifted index', f1(A.sb.li)], ['Cloud base (LCL)', f0(A.lcl.z, ' m')], ['Freezing level', f0(A.fz, ' m')],
+          ['Shear 0–6 km', f0(A.bs06 * KMH, ' km/h')], ['Precipitable water', f0(A.pw, ' mm')], ['DCAPE', f0(A.dcape, ' J/kg')], ['SHIP (hail)', f1(A.ship)]];
+        items.forEach(function (it, k) {
+          var bx = 20 + (k % 4) * 262, by = y0 + Math.floor(k / 4) * 132;
+          c.fillStyle = sf; c.strokeStyle = ln; c.lineWidth = 2; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, 248, 118, 16); else c.rect(bx, by, 248, 118); c.fill(); c.stroke();
+          c.fillStyle = mu; c.font = '400 22px ' + F; c.fillText(it[0], bx + 16, by + 40);
+          c.fillStyle = tx; c.font = '700 36px ' + F; c.fillText(String(it[1]).replace(/ /g, ' '), bx + 16, by + 90);
+        });
+        var fy = H - 34; c.font = '400 22px ' + F; c.fillStyle = mu;
+        c.fillStyle = '#D8342B'; c.fillText('— temperature', 40, fy - 30); c.fillStyle = '#1E9E52'; c.fillText('— dew point', 230, fy - 30); c.fillStyle = mu; c.fillText('- - lifted parcel', 390, fy - 30);
+        c.fillText('Data: Bureau of Meteorology via Univ. of Wyoming · westweatherwatchers.com/soundings', 40, fy);
+        var done = function () {
+          if (logo.complete && logo.naturalWidth) c.drawImage(logo, W - 130, 26, 96, 96);
+          cv.toBlob(function (b) {
+            var name = 'wwxw-balloon-' + S.name.replace(/ Airport/, '').replace(/\W+/g, '-').toLowerCase() + '.png', file = null;
+            try { file = new File([b], name, { type: 'image/png' }); } catch (e) {}
+            var inApp = false; try { inApp = sessionStorage.getItem('wwxwApp') === '1'; } catch (e) {}
+            if (!inApp && file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Weather balloon · ' + S.name }).catch(function () {}); return; }
+            var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+          }, 'image/png');
+        };
+        if (logo.complete) done(); else { logo.onload = logo.onerror = done; }
+      };
+      img.onerror = function () { alert('Sorry, the image could not be made on this device.'); };
+      img.src = url;
+    }
     function flights(sid) {
       var sel = document.getElementById('fl'), F = (IDX[sid] && IDX[sid].flights) || [];
       sel.innerHTML = '<option value="">Latest</option>' + F.map(function (k) { var d = new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10)));
@@ -165,6 +210,7 @@
       document.getElementById('st').innerHTML = ids.map(function (id) { return '<button type="button" data-id="' + id + '">' + info(id).name.replace(' Airport', '') + '</button>'; }).join('');
       document.querySelectorAll('#st button').forEach(function (b) { b.onclick = function () { flights(b.dataset.id); show(b.dataset.id, ''); }; });
       document.getElementById('fl').onchange = function () { show(cur, this.value); };
+      document.getElementById('saveImg').onclick = saveImage;
       var h = location.hash.slice(1).split('-'), sid = info(h[0]) ? h[0] : (info('94610') ? '94610' : ids[0]);
       flights(sid); if (h[1]) document.getElementById('fl').value = h[1]; show(sid, h[1] || '');
     });
@@ -214,7 +260,7 @@
     <h1>Weather balloons</h1>
     <p class="when" id="when">The latest Bureau of Meteorology balloon flights over WA, drawn as Skew-T diagrams.</p>
     <div class="pills" id="st" role="group" aria-label="Station"></div>
-    <div class="pick"><label for="fl">Flight</label> <select id="fl" aria-label="Choose a flight"><option value="">Latest</option></select></div>
+    <div class="pick"><label for="fl">Flight</label> <select id="fl" aria-label="Choose a flight"><option value="">Latest</option></select> <button type="button" id="saveImg" class="savebtn">Save image</button></div>
     <div class="grid">
       <div class="card plot"><svg id="sk" viewBox="0 0 620 720" role="img" aria-label="Skew-T diagram"></svg>
         <div class="key"><span style="color:#D8342B">&#9644; temperature</span> <span style="color:#1E9E52">&#9644; dew point</span> <span style="color:#555">&#9476; lifted parcel (from the ground)</span> <span>LCL cloud base · LFC free convection · EL storm tops</span> <span style="color:#D8342B;opacity:.6">&#9632; CAPE</span> <span style="color:#3B6FD8;opacity:.6">&#9632; CIN</span></div></div>
@@ -245,6 +291,7 @@
     .ix .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
     .ix h3 { margin: 14px 0 2px; font-size: 14px; color: var(--accent); }
     .ix .hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .savebtn { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--onAccent); cursor: pointer; margin-left: 6px; }
     .pick { margin: -4px 0 12px; font-size: 14px; } .pick select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
   </style>
 
