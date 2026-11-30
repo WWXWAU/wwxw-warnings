@@ -17,9 +17,18 @@ async def main():
             await pg.evaluate("()=>{try{localStorage.setItem('wwxw-ok','1')}catch(e){}}")   # the first-open notice, already accepted
             await pg.reload()
             await pg.wait_for_timeout(1500)
+            await pg.evaluate("()=>{PLUS_TABS={};if(window.renderTabs)renderTabs();document.querySelectorAll('#tabs .plus').forEach(function(x){x.remove();});}")   # as on iPhone: no Plus badge
             await pg.evaluate("([t,p])=>showTab(t,p)", [tab, path])
             await pg.wait_for_timeout(wait)
-            if tab == 'alerts': await pg.evaluate("()=>{var m=document.getElementById('msg');if(m)m.style.display='none';}")   # the website-only note
+            if tab == 'alerts':
+                await pg.evaluate("()=>{var m=document.getElementById('msg');if(m)m.style.display='none';}")   # the website-only note
+                try:
+                    await pg.get_by_placeholder('WA postcode', exact=False).first.fill('6401'); await pg.get_by_role('button', name='Add').first.click(); await pg.wait_for_timeout(4000)
+                    await pg.evaluate("()=>{var m=document.getElementById('msg');if(m)m.style.display='none';window.scrollTo(0,0);}")
+                except Exception as e: print('alerts place', e)
+            if tab == 'rain':
+                try: await pg.frame_locator('#web').locator('#perSel').select_option('weekly'); await pg.wait_for_timeout(6000)
+                except Exception as e: print('rain period', e)
             if tab == 'farm':
                 try:
                     await pg.frame_locator('#web').locator('#layerSel').select_option('et'); await pg.wait_for_timeout(5000)

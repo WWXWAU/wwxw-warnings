@@ -454,6 +454,7 @@ var TABS = [['home', 'Home', '/', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14
 // WWXW Plus: tabs that can be locked. The switch lives on the website (/app-config.json, "plusLock"), so it can be
 // turned on without a new app release. Until Plus can be bought in the app, Farm stays open as a free preview.
 var PLUS_TABS = { farm: 1 }, PLUS = { lock: false, owned: false, tabs: [] }, curTab = 'alerts';   // PLUS_TABS: tabs with the Plus badge
+try { if (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios') PLUS_TABS = {}; } catch (e) {}   // iPhone: no Plus badge until Plus can be bought through Apple (App Store rule 3.1.1)
 function loadPlus() {
   fetch(SITE + '/app-config.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (c) {
     PLUS.lock = !!(c && c.plusLock); PLUS.tabs = c && c.plusTabs || []; drawTabs(); showTab(curTab, webPath);
