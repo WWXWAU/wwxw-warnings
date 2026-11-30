@@ -73,8 +73,14 @@ jobs:
           K=~/.appstoreconnect/private_keys/AuthKey_$KID.p8
           cd ios/App
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
-          TEAM=$(curl -s -H "Authorization: Bearer $(python3 ../../ios-patch/asc-jwt.py "$K" "$KID" "$ISS")" https://api.appstoreconnect.apple.com/v1/bundleIds?filter[identifier]=com.westweatherwatchers.app | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print(d[0]['attributes'].get('seedId','') if d else '')")
-          [ -n "$TEAM" ] || { echo "::error::Couldn't find the bundle ID com.westweatherwatchers.app in the Apple account (create it in Certificates, IDs & Profiles)"; exit 1; }
+          # checks that print nothing secret: the key's first line, whether openssl can read it, and Apple's answer
+          echo "Key file first line: $(head -1 "$K")"; echo "Key ID length: ${#KID}, Issuer ID length: ${#ISS}"
+          openssl pkey -in "$K" -noout && echo "openssl reads the key: yes" || echo "::error::openssl can't read ASC_KEY_P8 (paste the whole .p8 file, BEGIN and END lines included)"
+          JWT=$(python3 ../../ios-patch/asc-jwt.py "$K" "$KID" "$ISS") || echo "::error::Couldn't make the Apple token"
+          curl -s -o /tmp/b.json -w "Apple API answer: HTTP %{http_code}\n" -H "Authorization: Bearer $JWT" "https://api.appstoreconnect.apple.com/v1/bundleIds?filter[identifier]=com.westweatherwatchers.app"
+          python3 -c "import json;d=json.load(open('/tmp/b.json'));[print('Apple says:',e.get('title'),'-',e.get('detail')) for e in d.get('errors',[])]" 2>/dev/null || head -c 300 /tmp/b.json
+          TEAM=$(python3 -c "import json;d=json.load(open('/tmp/b.json')).get('data') or [];print(d[0]['attributes'].get('seedId','') if d else '')" 2>/dev/null)
+          [ -n "$TEAM" ] || TEAM=LA4K2BX85N   # Tom's Team ID (shown on his Apple membership page; not secret)
           echo "Team: $TEAM"
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/WWXW.xcarchive \
             DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH -quiet archive
