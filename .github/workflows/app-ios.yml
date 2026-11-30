@@ -55,6 +55,10 @@ jobs:
           if [ -n "$PL" ]; then printf '%s' "$PL" > $A/GoogleService-Info.plist; fi
           perl -0pi -e "s/^target 'App' do\n/target 'App' do\n  pod 'FirebaseMessaging'\n/m" ios/App/Podfile
           grep -n "FirebaseMessaging" ios/App/Podfile
+          # iOS 15 or later (Apple requires it for uploads from April 2027; Capacitor's default is 14)
+          sed -i '' "s/platform :ios, *'[0-9.]*'/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
+          grep -n "platform :ios" ios/App/Podfile; grep -c "IPHONEOS_DEPLOYMENT_TARGET = 15.0" ios/App/App.xcodeproj/project.pbxproj
           python3 ios-patch/AppDelegate-firebase.py
           gem list xcodeproj -i >/dev/null || sudo gem install xcodeproj --no-document
           ruby ios-patch/add-files.rb
