@@ -1,0 +1,9 @@
+name: tmp npm probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm view @revenuecat/purchases-capacitor dist-tags --json
+          for v in 10 11 12 13; do echo "== $v"; npm view "@revenuecat/purchases-capacitor@^$v" version peerDependencies --json 2>/dev/null | tail -12; done
