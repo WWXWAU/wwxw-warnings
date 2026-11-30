@@ -2,13 +2,14 @@
   "name": "wwxw-app",
   "version": "0.1.0",
   "private": true,
-  "description": "West WX Watchers Android app (test build): weather alerts and the site's pages",
+  "description": "West WX Watchers app (Android and iPhone): weather alerts and the site's pages",
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "@capacitor/push-notifications": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
-    "@capacitor/share": "^7.0.0"
+    "@capacitor/share": "^7.0.0",
+    "@revenuecat/purchases-capacitor": "^10.0.0"
   }
 }
