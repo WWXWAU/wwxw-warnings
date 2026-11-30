@@ -1,0 +1,20 @@
+name: App Store listing
+# Puts app/store/ios/listing.json and the screenshots (branch store-shots, made by tools/store_shots.py) on the iPhone
+# version waiting in App Store Connect, and attaches the newest processed build. It never submits for review.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q origin store-shots && mkdir -p /tmp/shots && for f in $(git ls-tree -r --name-only origin/store-shots); do git show origin/store-shots:$f > /tmp/shots/$(basename $f); done && ls /tmp/shots
+      - env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          printf '%s' "$P8" > /tmp/k.p8
+          python3 tools/asc_listing.py /tmp/k.p8 "$KID" "$ISS" /tmp/shots
+          rm -f /tmp/k.p8
