@@ -12,9 +12,10 @@ async def main():
         for name, tab, path, wait in SHOTS:
             pg = await b.new_page(viewport={'width': 430, 'height': 932}, device_scale_factor=3, is_mobile=True, has_touch=True,
                                   user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
-            pg.on('pageerror', lambda e: print('page error', e))
-            await pg.add_init_script("try{localStorage.setItem('wwxw-ok','1')}catch(e){}")   # the first-open notice, already accepted
+            pg.on('pageerror', lambda e: print('page error', e)); pg.on('requestfailed', lambda r: print('failed', r.url[:90], r.failure) if 'westweather' in r.url else None)
             await pg.goto('http://127.0.0.1:8000/index.html')
+            await pg.evaluate("()=>{try{localStorage.setItem('wwxw-ok','1')}catch(e){}}")   # the first-open notice, already accepted
+            await pg.reload()
             await pg.wait_for_timeout(1500)
             await pg.evaluate("([t,p])=>showTab(t,p)", [tab, path])
             await pg.wait_for_timeout(wait)
@@ -23,6 +24,7 @@ async def main():
                 try:
                     await pg.frame_locator('#web').locator('#layerSel').select_option('et'); await pg.wait_for_timeout(5000)
                 except Exception as e: print('farm layer', e)
+            print('frame', await pg.evaluate("()=>document.getElementById('web').src"), [f.url[:80] for f in pg.frames])
             print('tab bar', await pg.evaluate("()=>{var t=document.getElementById('tabs').getBoundingClientRect();return [Math.round(t.top),Math.round(t.height),innerHeight]}"))
             await pg.screenshot(path=f'{OUT}/{name}.png')
             print('saved', name); await pg.close()
