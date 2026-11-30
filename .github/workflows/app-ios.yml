@@ -83,7 +83,7 @@ jobs:
           [ -n "$TEAM" ] || TEAM=LA4K2BX85N   # Tom's Team ID (shown on his Apple membership page; not secret)
           echo "Team: $TEAM"
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/WWXW.xcarchive \
-            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH -quiet archive
+            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" $AUTH -quiet archive   # App Store signing: no registered device needed
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>%s</string><key>signingStyle</key><string>automatic</string></dict></plist>\n' "$TEAM" > /tmp/export.plist
           xcodebuild -exportArchive -archivePath /tmp/WWXW.xcarchive -exportOptionsPlist /tmp/export.plist -exportPath /tmp/out $AUTH
           rm -f $K
