@@ -27,8 +27,12 @@ async def main():
                     await pg.evaluate("()=>{var m=document.getElementById('msg');if(m)m.style.display='none';window.scrollTo(0,0);}")
                 except Exception as e: print('alerts place', e)
             if tab == 'rain':
-                try: await pg.frame_locator('#web').locator('#perSel').select_option('weekly'); await pg.wait_for_timeout(6000)
-                except Exception as e: print('rain period', e)
+                done = False
+                for fr in pg.frames:   # the rainfall page shows its copy in a frame of its own
+                    try:
+                        if await fr.locator('#perSel').count(): await fr.locator('#perSel').select_option('weekly'); done = True; break
+                    except Exception as e: print('rain period', e)
+                print('rain period set', done); await pg.wait_for_timeout(6000)
             if tab == 'farm':
                 try:
                     await pg.frame_locator('#web').locator('#layerSel').select_option('et'); await pg.wait_for_timeout(5000)
