@@ -23,8 +23,11 @@ for v in vs: print('  version', v['attributes']['versionString'], v['attributes'
 v = [x for x in vs if x['attributes'].get('appStoreState') in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED')]
 if not v: print('No version waiting to be prepared'); raise SystemExit(1)
 v = v[0]; VID = v['id']
-call('PATCH', f'/appStoreVersions/{VID}', {'data': {'type': 'appStoreVersions', 'id': VID, 'attributes': {'versionString': '1.0.7', 'copyright': L['copyright']}}})
-print('Version set to 1.0.7')
+# the newest processed build decides the version number (each build is 1.0.<run>)
+B = call('GET', f'/builds?filter[app]={AID}&filter[processingState]=VALID&sort=-uploadedDate&limit=1&include=preReleaseVersion')
+VER = B['included'][0]['attributes']['version'] if B.get('data') and B.get('included') else '1.0.7'
+call('PATCH', f'/appStoreVersions/{VID}', {'data': {'type': 'appStoreVersions', 'id': VID, 'attributes': {'versionString': VER, 'copyright': L['copyright']}}})
+print('Version set to', VER)
 
 # the version's text
 locs = call('GET', f'/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']
@@ -64,7 +67,7 @@ for n in ORDER:
 
 # the newest processed build, attached to this version (not submitted)
 time.sleep(3)
-b = call('GET', f'/builds?filter[app]={AID}&filter[preReleaseVersion.version]=1.0.7&filter[processingState]=VALID&sort=-uploadedDate&limit=1')['data']
+b = B.get('data') or []
 if b:
     call('PATCH', f'/appStoreVersions/{VID}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}, ok_fail=True)
     print('Build attached:', b[0]['attributes']['version'])

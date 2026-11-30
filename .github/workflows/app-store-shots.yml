@@ -1,4 +1,4 @@
-name: tmp store screenshots
+name: App Store screenshots   # remakes the iPhone screenshots (tools/store_shots.py) onto branch store-shots
 on: workflow_dispatch
 jobs:
   s:
