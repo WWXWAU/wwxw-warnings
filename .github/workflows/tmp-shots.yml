@@ -1,0 +1,14 @@
+name: tmp store screenshots
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright pillow
+      - run: |
+          cd app/www && python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2; python3 tools/store_shots.py /tmp/shots
+          python3 -c "from PIL import Image;import glob;[print(f,Image.open(f).size) for f in sorted(glob.glob('/tmp/shots/*.png'))]"
+          git checkout -q --orphan store-shots && git rm -rqf --cached . && mkdir -p s && cp /tmp/shots/*.png s/ && git add -f s && git -c user.email=a@b -c user.name=shots commit -qm shots && git push -qf origin store-shots
