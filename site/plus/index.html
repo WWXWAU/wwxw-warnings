@@ -89,7 +89,7 @@
     var PRICES = '<div class="plans"><div class="plan"><b>Monthly</b><span>A$4.99 a month</span><small>First 7 days free</small></div>'
       + '<div class="plan best"><b>Yearly</b><span>A$39.99 a year</span><small>First 7 days free · save a third</small></div></div>';
     var TEAMS = '<h2>For a business or farm</h2><p class="mut">One payment, Plus for your crew. Each person signs in with their own email.</p>'
-      + '<div class="plans"><div class="plan"><b>Team of 5</b><span>A$149 a year</span><small>You and 4 more</small></div><div class="plan"><b>Team of 10</b><span>A$279 a year</span><small>You and 9 more</small></div></div>';
+      + '<div class="plans"><div class="plan"><b>Team of 5</b><span>A$180 a year</span><small>You and 4 more</small></div><div class="plan"><b>Team of 10</b><span>A$350 a year</span><small>You and 9 more</small></div></div>';
     function buy(p, btn) {
       btn.disabled = true; var t = btn.textContent; btn.textContent = 'Opening the secure payment page…';
       WWXWPlus.call({ plus: 'checkout', plan: p }, function (r) { if (r.ok && r.url) location.href = r.url; else { btn.disabled = false; btn.textContent = t; var m = document.getElementById('msg') || document.getElementById('bmsg'); if (m) m.textContent = r.msg || 'Couldn\'t start the payment.'; } });
@@ -123,7 +123,7 @@
     function full(note) { WWXWPlus.raw(function (r) { if (r && r.ok) signedIn(r, note); else if (r && r.signedOut) ask(); else WWXWPlus.status(function (s) { if (s.signedIn) signedIn(s, note); else ask(); }, true); }); }
     function buyButtons() {
       return '<button class="buy" data-p="monthly">Monthly · A$4.99 · 7 days free</button><button class="buy" data-p="yearly">Yearly · A$39.99 · 7 days free</button>'
-        + TEAMS + '<button class="buy sec" data-p="team5">Team of 5 · A$149 a year</button><button class="buy sec" data-p="team10">Team of 10 · A$279 a year</button>'
+        + TEAMS + '<button class="buy sec" data-p="team5">Team of 5 · A$180 a year</button><button class="buy sec" data-p="team10">Team of 10 · A$350 a year</button>'
         + '<p class="mut small">Secure payment by Stripe; you give your email there, and it becomes your sign-in on the app and website. You won\'t be charged until the 7 free days are up, and you can cancel any time. Prices include GST; you\'ll get a tax invoice by email.</p>';
     }
     function ask(msg) {
