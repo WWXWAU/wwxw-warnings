@@ -36,7 +36,13 @@
         if (!c) cb && cb(s);
       }).catch(function () { if (!c) cb && cb({ signedIn: true, plus: false, offline: true }); });
     },
-    code: function (email, cb) { post({ plus: 'code', email: email }).then(cb).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server — check your connection and try again.' }); }); },
+    // Members are signed in on the email alone (r.quick + r.token); others get a code by email. force: always a code
+    code: function (email, cb, force) {
+      post({ plus: 'code', email: email, force: !!force }).then(function (r) {
+        if (r && r.ok && r.token) { set(TK, r.token); var s = { signedIn: true, plus: !!r.plus, email: r.email, plan: r.plan, until: r.until, at: Date.now(), live: true }; set(ST, JSON.stringify(s)); tell(s); }
+        cb(r);
+      }).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server — check your connection and try again.' }); });
+    },
     verify: function (email, code, cb) {
       post({ plus: 'verify', email: email, code: code }).then(function (r) {
         if (r && r.ok) {

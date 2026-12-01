@@ -118,8 +118,10 @@
       }
       box.innerHTML = h;
       Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
-      var po = document.getElementById('portal'); if (po) po.onclick = function () { po.disabled = true; WWXWPlus.call({ plus: 'portal' }, function (r) { if (r.ok && r.url) location.href = r.url; else { po.disabled = false; document.getElementById('msg').textContent = r.msg; } }); };
-      var ts = document.getElementById('tsave'); if (ts) ts.onclick = function () { ts.disabled = true; WWXWPlus.call({ plus: 'team', emails: document.getElementById('tm').value }, function (r) { ts.disabled = false; var m = document.getElementById('msg'); m.className = r.ok ? 'ok' : 'msg'; m.textContent = r.msg || ''; }); };
+      // managing payments or a team needs a code (an email alone isn't enough to cancel someone's plan)
+      function needCode(r) { email = r.email || s.email; WWXWPlus.code(email, function (q) { if (q.ok) code(r.msg + ' ' + (q.msg || '')); else document.getElementById('msg').textContent = q.msg; }, true); }
+      var po = document.getElementById('portal'); if (po) po.onclick = function () { po.disabled = true; WWXWPlus.call({ plus: 'portal' }, function (r) { if (r.ok && r.url) location.href = r.url; else if (r.needCode) needCode(r); else { po.disabled = false; document.getElementById('msg').textContent = r.msg; } }); };
+      var ts = document.getElementById('tsave'); if (ts) ts.onclick = function () { ts.disabled = true; WWXWPlus.call({ plus: 'team', emails: document.getElementById('tm').value }, function (r) { ts.disabled = false; if (r.needCode) { needCode(r); return; } var m = document.getElementById('msg'); m.className = r.ok ? 'ok' : 'msg'; m.textContent = r.msg || ''; }); };
       document.getElementById('out').onclick = function () { WWXWPlus.signOut(); ask(); };
     }
     function full(note) { WWXWPlus.raw(function (r) { if (r && r.ok) signedIn(r, note); else if (r && r.signedOut) ask(); else WWXWPlus.status(function (s) { if (s.signedIn) signedIn(s, note); else ask(); }, true); }); }
@@ -130,14 +132,14 @@
     }
     function ask(msg) {
       box.innerHTML = (inApp ? '' : '<h2 style="margin-top:0">Join WWXW Plus</h2>' + buyButtons() + '<p class="msg" id="bmsg"></p>')
-        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">We\'ll email you a 6-digit code. No password needed.</p>'
+        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">Members are signed in straight away; otherwise we\'ll email you a 6-digit code. Signing in here signs you out on your other device.</p>'
         + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(email) + '">'
-        + '<button id="go">Email me a code</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
+        + '<button id="go">Sign in</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
       var go = document.getElementById('go');
       go.onclick = function () {
         email = document.getElementById('em').value.trim(); go.disabled = true; go.textContent = 'Sending…';
-        WWXWPlus.code(email, function (r) { go.disabled = false; go.textContent = 'Email me a code'; if (r.ok) code(r.msg); else document.getElementById('msg').textContent = r.msg; });
+        WWXWPlus.code(email, function (r) { go.disabled = false; go.textContent = 'Sign in'; if (r.ok && r.quick) full(); else if (r.ok) code(r.msg); else document.getElementById('msg').textContent = r.msg; });
       };
     }
     function code(msg) {

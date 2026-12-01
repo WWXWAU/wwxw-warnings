@@ -776,8 +776,9 @@ function plusRestore() {
 }
 function plusCode() {
   var em = ($('psEmail') || {}).value || ''; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { plusMsg('Please type your full email address.', true); return; }
-  plusMsg('Sending a code…');
+  plusMsg('Signing in…');
   plusPost({ plus: 'code', email: em.trim() }).then(function (d) {
+    if (d && d.ok && d.token) { PS.step = 'email'; PS.sentTo = em.trim(); PS.msg = ''; plusSet(d); plusDraw(); if (!PS.plus) rcLoad(); return; }   // a member: signed in on the email alone
     if (d && d.ok) { PS.step = 'code'; PS.sentTo = em.trim(); PS.msg = d.msg; PS.err = false; plusDraw(); } else plusMsg(d && d.msg || 'Couldn\'t send a code.', true);
   }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
 }
@@ -801,10 +802,10 @@ function plusDraw() {
   var signIn = '';
   if (!PS.token) {
     signIn = (plusBuyable() ? '<div class="pk" style="cursor:default"><b>7 days free</b><small>then A$4.99 a month, or A$39.99 a year (save a third). Cancel any time in Google Play.</small></div>' : '')
-      + '<p>Sign in with your email first, so Plus also works on the website and any phone. Then pick monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
+      + '<p>Sign in with your email, so Plus also works on the website. Members are signed in straight away (on one phone or computer at a time); anyone else gets a code by email, then picks monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
     if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
       + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
-    else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Email me a code</button>';
+    else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Sign in</button>';
     signIn += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
