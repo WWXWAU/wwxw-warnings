@@ -1,6 +1,320 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-11-25T12:22:04+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Gascoyne, Goldfields and South Interior forecast districts",
+   "sent": "2026-12-01T09:03:24+00:00",
+   "expires": "2026-12-01T12:03:19+00:00",
+   "hazards": [
+    "damaging winds"
+   ],
+   "districts": [
+    "Gascoyne",
+    "Goldfields",
+    "South Interior"
+   ],
+   "towns": [
+    "Leinster",
+    "Wiluna",
+    "Sandstone"
+   ],
+   "townsPlaced": [
+    "Leinster",
+    "Wiluna",
+    "Sandstone"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds in the warning area over the next several hours. Locations which may be affected include Leinster, Wiluna and Sandstone.  \n          \n          \n          91 km/h wind gust was recorded at Wiluna Airport at 4:53 pm.",
+   "areaSource": "image",
+   "area": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        118.382,
+        -28.019
+       ],
+       [
+        118.382,
+        -27.899
+       ],
+       [
+        118.407,
+        -27.828
+       ],
+       [
+        118.408,
+        -27.583
+       ],
+       [
+        118.436,
+        -27.459
+       ],
+       [
+        118.535,
+        -27.213
+       ],
+       [
+        118.64,
+        -27.05
+       ],
+       [
+        118.718,
+        -26.977
+       ],
+       [
+        118.819,
+        -26.822
+       ],
+       [
+        118.918,
+        -26.732
+       ],
+       [
+        119.001,
+        -26.613
+       ],
+       [
+        119.167,
+        -26.464
+       ],
+       [
+        119.303,
+        -26.427
+       ],
+       [
+        119.348,
+        -26.4
+       ],
+       [
+        119.373,
+        -26.362
+       ],
+       [
+        119.386,
+        -26.294
+       ],
+       [
+        119.429,
+        -26.253
+       ],
+       [
+        119.588,
+        -26.16
+       ],
+       [
+        119.838,
+        -26.081
+       ],
+       [
+        119.97,
+        -26.021
+       ],
+       [
+        120.016,
+        -26.02
+       ],
+       [
+        120.017,
+        -29.034
+       ],
+       [
+        119.912,
+        -29.037
+       ],
+       [
+        119.852,
+        -29.058
+       ],
+       [
+        119.435,
+        -29.057
+       ],
+       [
+        118.944,
+        -28.921
+       ],
+       [
+        118.613,
+        -28.743
+       ],
+       [
+        118.492,
+        -28.636
+       ],
+       [
+        118.409,
+        -28.471
+       ],
+       [
+        118.382,
+        -28.374
+       ],
+       [
+        118.382,
+        -28.019
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        120.031,
+        -26.021
+       ],
+       [
+        121.753,
+        -27.183
+       ],
+       [
+        121.758,
+        -27.762
+       ],
+       [
+        121.735,
+        -27.843
+       ],
+       [
+        121.754,
+        -27.931
+       ],
+       [
+        121.704,
+        -28.024
+       ],
+       [
+        121.536,
+        -28.173
+       ],
+       [
+        121.343,
+        -28.388
+       ],
+       [
+        121.044,
+        -28.651
+       ],
+       [
+        120.76,
+        -28.832
+       ],
+       [
+        120.532,
+        -28.921
+       ],
+       [
+        120.321,
+        -28.99
+       ],
+       [
+        120.214,
+        -29.013
+       ],
+       [
+        120.073,
+        -29.014
+       ],
+       [
+        120.017,
+        -29.034
+       ],
+       [
+        120.017,
+        -26.02
+       ],
+       [
+        120.031,
+        -26.021
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        120.073,
+        -26.02
+       ],
+       [
+        120.294,
+        -26.019
+       ],
+       [
+        120.365,
+        -25.997
+       ],
+       [
+        120.725,
+        -25.997
+       ],
+       [
+        120.782,
+        -26.018
+       ],
+       [
+        120.904,
+        -26.02
+       ],
+       [
+        120.991,
+        -26.045
+       ],
+       [
+        121.223,
+        -26.162
+       ],
+       [
+        121.474,
+        -26.387
+       ],
+       [
+        121.538,
+        -26.525
+       ],
+       [
+        121.627,
+        -26.66
+       ],
+       [
+        121.731,
+        -26.893
+       ],
+       [
+        121.758,
+        -27.014
+       ],
+       [
+        121.753,
+        -27.183
+       ],
+       [
+        120.044,
+        -26.02
+       ],
+       [
+        120.073,
+        -26.02
+       ]
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 1775,
+   "peopleTowns": [
+    "Leinster",
+    "Wiluna",
+    "Sandstone",
+    "Agnew"
+   ],
+   "post": "img/IDW21033-202612010903-post.png",
+   "story": "img/IDW21033-202612010903-story.png"
+  }
+ ],
+ "updated": "2026-12-01T09:04:04+00:00"
 }
