@@ -40,8 +40,8 @@
     .days button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font: 600 14px Lexend, system-ui, sans-serif; color: var(--text); cursor: pointer; }
     .days button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--onAccent); }
     .mapw { position: relative; }
-    #tap { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; background: var(--surface); color: var(--text); border-radius: 12px; padding: 10px 34px 10px 12px;
-           font-size: 13.5px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,.18); max-height: 45%; overflow-y: auto; }
+    #tap { position: relative; margin: 8px 0 0; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px;
+           padding: 10px 34px 10px 12px; font-size: 14px; line-height: 1.45; }
     #tap .x { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 4px; }
     #map { height: 56vh; min-height: 320px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--ocean); }
     .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 8px 2px 14px; }
@@ -155,12 +155,13 @@
       g.putImageData(im, 0, 0);
       return cv.toDataURL();
     }
-    // The tapped spot's details sit in a box along the bottom of the map (a pop-up got cut off on phones)
+    // The tapped spot's details sit in a box just under the map (a pop-up got cut off; a box over the map hid it)
     function closeTap() { var t = document.getElementById('tap'); if (t) t.hidden = true; if (map && map.getSource('tap')) map.getSource('tap').setData({ type: 'FeatureCollection', features: [] }); }
     function showTap(lng, lat) {
       var x = at(F.days[day] || {}, lat, lng), L = x ? lvOf(x[0]) : null, t = document.getElementById('tap');
       t.innerHTML = '<button class="x" type="button" aria-label="Close">×</button>' + (x ? '<b>' + L[1] + '</b><br>' + esc(words(x)) + '<br><span style="color:var(--muted)">' + extra(x) + '</span>' : 'No storms expected here.');
       t.hidden = false; t.querySelector('.x').onclick = closeTap;
+      try { var r = t.getBoundingClientRect(); if (r.bottom > window.innerHeight) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
       if (map.getSource('tap')) map.getSource('tap').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] } });
     }
     function setImage(P) {
@@ -185,7 +186,7 @@
     function build() {
       var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
       day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
-      box.innerHTML = '<div class="days" id="days"></div><div class="mapw"><div id="map"></div><div id="tap" hidden></div></div>'
+      box.innerHTML = '<div class="days" id="days"></div><div class="mapw"><div id="map"></div></div><div id="tap" hidden></div>'
         + '<div class="key">' + LV.map(function (L, i) { return '<span><i style="background:' + (i ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
         + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
         + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
