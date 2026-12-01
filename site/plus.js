@@ -51,6 +51,7 @@
     call: function (body, cb) {
       body.token = get(TK);
       post(body).then(function (r) {
+        if (r && r.ok && r.token) set(TK, r.token);   // paid without signing in first: the payment signs this browser in
         if (r && r.ok && r.plus !== undefined) { var s = { signedIn: true, plus: !!r.plus, email: r.email, plan: r.plan, until: r.until, at: Date.now(), live: true }; set(ST, JSON.stringify(s)); tell(s); }
         cb(r || { ok: false, msg: 'No answer.' });
       }).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server. Check your connection and try again.' }); });

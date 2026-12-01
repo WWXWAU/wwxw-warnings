@@ -92,7 +92,7 @@
       + '<div class="plans"><div class="plan"><b>Team of 5</b><span>A$149 a year</span><small>You and 4 more</small></div><div class="plan"><b>Team of 10</b><span>A$279 a year</span><small>You and 9 more</small></div></div>';
     function buy(p, btn) {
       btn.disabled = true; var t = btn.textContent; btn.textContent = 'Opening the secure payment page…';
-      WWXWPlus.call({ plus: 'checkout', plan: p }, function (r) { if (r.ok && r.url) location.href = r.url; else { btn.disabled = false; btn.textContent = t; document.getElementById('msg').textContent = r.msg || 'Couldn\'t start the payment.'; } });
+      WWXWPlus.call({ plus: 'checkout', plan: p }, function (r) { if (r.ok && r.url) location.href = r.url; else { btn.disabled = false; btn.textContent = t; var m = document.getElementById('msg') || document.getElementById('bmsg'); if (m) m.textContent = r.msg || 'Couldn\'t start the payment.'; } });
     }
     function teamBox(s) {
       var n = (s.seats || 1) - 1;
@@ -112,9 +112,7 @@
         h = '<p class="big">Signed in</p><p class="mut">' + esc(s.email) + ' isn\'t a Plus member yet.</p><button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
       } else {
         h = '<p class="big">Join WWXW Plus</p><p class="mut">Signed in as ' + esc(s.email) + '. Pick a plan: you won\'t be charged until the 7 free days are up, and you can cancel any time.</p>'
-          + '<button class="buy" data-p="monthly">Monthly · A$4.99 · 7 days free</button><button class="buy" data-p="yearly">Yearly · A$39.99 · 7 days free</button>'
-          + TEAMS + '<button class="buy sec" data-p="team5">Team of 5 · A$149 a year</button><button class="buy sec" data-p="team10">Team of 10 · A$279 a year</button>'
-          + '<p class="mut small">Secure payment by Stripe. Prices include GST; you\'ll get a tax invoice by email.</p><button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
+          + buyButtons() + '<button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
       }
       box.innerHTML = h;
       Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
@@ -123,10 +121,17 @@
       document.getElementById('out').onclick = function () { WWXWPlus.signOut(); ask(); };
     }
     function full(note) { WWXWPlus.raw(function (r) { if (r && r.ok) signedIn(r, note); else if (r && r.signedOut) ask(); else WWXWPlus.status(function (s) { if (s.signedIn) signedIn(s, note); else ask(); }, true); }); }
+    function buyButtons() {
+      return '<button class="buy" data-p="monthly">Monthly · A$4.99 · 7 days free</button><button class="buy" data-p="yearly">Yearly · A$39.99 · 7 days free</button>'
+        + TEAMS + '<button class="buy sec" data-p="team5">Team of 5 · A$149 a year</button><button class="buy sec" data-p="team10">Team of 10 · A$279 a year</button>'
+        + '<p class="mut small">Secure payment by Stripe; you give your email there, and it becomes your sign-in on the app and website. You won\'t be charged until the 7 free days are up, and you can cancel any time. Prices include GST; you\'ll get a tax invoice by email.</p>';
+    }
     function ask(msg) {
-      box.innerHTML = (inApp ? '' : PRICES) + '<h2 style="margin-top:' + (inApp ? 0 : 18) + 'px">Sign in' + (inApp ? '' : ' to join or check your membership') + '</h2><p class="mut">We\'ll email you a 6-digit code. No password needed.</p>'
+      box.innerHTML = (inApp ? '' : '<h2 style="margin-top:0">Join WWXW Plus</h2>' + buyButtons() + '<p class="msg" id="bmsg"></p>')
+        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">We\'ll email you a 6-digit code. No password needed.</p>'
         + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(email) + '">'
         + '<button id="go">Email me a code</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
+      Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
       var go = document.getElementById('go');
       go.onclick = function () {
         email = document.getElementById('em').value.trim(); go.disabled = true; go.textContent = 'Sending…';
