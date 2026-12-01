@@ -1,0 +1,21 @@
+name: TestFlight public link
+# Makes the "Public testers" TestFlight group with a public link, adds the newest build and sends it for Apple's
+# TestFlight beta review (not the App Store). tools/asc_beta.py
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          BETA_PHONE: ${{ secrets.BETA_PHONE }}
+          BETA_EMAIL: ${{ secrets.BETA_EMAIL }}
+        run: |
+          printf '%s' "$P8" > /tmp/k.p8
+          python3 tools/asc_beta.py /tmp/k.p8 "$KID" "$ISS"
+          rm -f /tmp/k.p8
