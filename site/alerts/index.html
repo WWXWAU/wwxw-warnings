@@ -124,7 +124,7 @@ label.ck small{display:block;color:var(--muted);font-size:12.5px;}
       <button id="locBtn" onclick="useLocation()">&#128205; Use my location</button>
     </div>
     <div class="row">
-      <input id="pcIn" type="text" inputmode="numeric" maxlength="4" placeholder="WA postcode, e.g. 6430" aria-label="WA postcode">
+      <span class="sugwrap"><input id="pcIn" type="text" autocomplete="off" maxlength="40" placeholder="Town, suburb or postcode" aria-label="Town, suburb or postcode" oninput="sugPlace(this.value)"><div class="sug" id="placeSug" hidden></div></span>
       <input id="pcName" type="text" maxlength="40" placeholder="Name (optional), e.g. Home" aria-label="Name for this place">
       <button onclick="addPostcode()">Add</button>
     </div>
@@ -222,9 +222,42 @@ function useLocation() {
   }, function () { say('Couldn\'t get your location. Check location permission, or add a postcode instead.', 'bad'); },
   { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 }
+// Places by name (Tom, 1 Dec: not just postcodes): WA towns and suburbs (data/wa-towns.json: the postcodes' main
+// localities first, then GeoNames populated places by size), loaded the first time someone types a name
+var WATOWNS = null;
+function loadTowns(cb) {
+  if (WATOWNS) { cb(); return; }
+  fetch(DATA + 'main/data/wa-towns.json').then(function (r) { return r.json(); }).then(function (d) { WATOWNS = d; cb(); })
+    .catch(function () { WATOWNS = PLACES.map(function (x) { return [x[0], x[1], x[2], x[3] || '']; }); cb(); });
+}
+function findTowns(q) {
+  var w = q.toLowerCase().split(/\s+/).filter(Boolean), ql = q.toLowerCase().trim(); if (!w.length) return [];
+  var hit = WATOWNS.filter(function (t) { var n = (t[0] + ' ' + t[3]).toLowerCase(); return w.every(function (y) { return n.indexOf(y) >= 0; }); });
+  hit.sort(function (a, b) { var A = a[0].toLowerCase().indexOf(ql) === 0 ? 0 : 1, B = b[0].toLowerCase().indexOf(ql) === 0 ? 0 : 1; return A - B; });
+  return hit.slice(0, 8);
+}
+function sugPlace(q) {
+  var el = $('placeSug'); q = q.trim();
+  if (q.length < 2 || /^\d{1,4}$/.test(q)) { el.hidden = true; return; }
+  loadTowns(function () {
+    var M = findTowns(q);
+    el.innerHTML = M.map(function (t) { return '<button type="button" onclick="addTownPlace(' + WATOWNS.indexOf(t) + ')">' + esc(t[0]) + (t[3] ? '<small>Postcode ' + t[3] + '</small>' : '') + '</button>'; }).join('')
+      || '<button type="button" disabled>No town or suburb matches “' + esc(q) + '”</button>';
+    el.hidden = false;
+  });
+}
+function addTownPlace(i) {
+  var t = WATOWNS[i]; if (!t) return;
+  if (places.length >= MAXP) { say('Up to ' + MAXP + ' places — remove one first.', 'bad'); return; }
+  var name = $('pcName').value.trim() || t[0];
+  places.push(t[3] ? { name: name, lat: t[1], lng: t[2], pc: t[3], wide: false } : { name: name, lat: t[1], lng: t[2], pc: '' });
+  $('pcIn').value = ''; $('pcName').value = ''; $('placeSug').hidden = true;
+  drawPlaces(); say(t[0] + ' added. Tap "' + $('onBtn').textContent + '" to save.', 'ok');
+}
 function addPostcode() {
   var pc = $('pcIn').value.trim(), name = $('pcName').value.trim();
-  if (!/^6\d{3}$/.test(pc)) { say('Please enter a WA postcode (6000–6999).', 'bad'); return; }
+  if (!/^\d+$/.test(pc) && pc.length >= 2) { loadTowns(function () { var M = findTowns(pc); if (M.length) addTownPlace(WATOWNS.indexOf(M[0])); else say('No WA town or suburb matches "' + pc + '". Try a postcode.', 'bad'); }); return; }
+  if (!/^6\d{3}$/.test(pc)) { say('Type a WA town, suburb or postcode (6000–6999).', 'bad'); return; }
   if (places.length >= MAXP) { say('Up to ' + MAXP + ' places — remove one first.', 'bad'); return; }
   places.push({ name: name || pc, lat: null, lng: null, pc: pc, wide: false });
   $('pcIn').value = ''; $('pcName').value = '';
