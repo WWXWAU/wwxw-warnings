@@ -697,9 +697,9 @@ function rcActive(ci) { try { return !!(ci && ci.entitlements && ci.entitlements
 function plusSync(ci, tries) {   // the server checks RevenueCat and adds the member
   plusMsg('Switching on Plus…');
   return plusPost({ plus: 'sync', token: PS.token }).then(function (d) {
-    if (d && d.ok && d.plus) { plusSet(d); PS.msg = ''; plusMsg('Welcome to WWXW Plus. Thanks for supporting West WX Watchers!'); return; }
+    if (d && d.ok && d.plus) { plusSet(d); PS.msg = 'Welcome to WWXW Plus. Thanks for supporting West WX Watchers!'; PS.err = false; plusDraw(); plusShowMsg(); return; }
     if (rcActive(ci) && (tries || 0) < 3) { setTimeout(function () { plusSync(ci, (tries || 0) + 1); }, 4000); return; }
-    if (rcActive(ci)) { PS.plus = true; plusSave(); plusMsg('Your purchase went through. Plus can take a few minutes to switch on everywhere.'); return; }
+    if (rcActive(ci)) { PS.plus = true; plusSave(); PS.msg = 'Your purchase went through. Plus can take a few minutes to switch on everywhere.'; PS.err = false; plusDraw(); plusShowMsg(); return; }
     plusMsg(d && d.msg ? d.msg : 'No active Plus purchase found for ' + PS.email + '.', true);
   }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Your purchase is safe: tap Restore purchases later.', true); });
 }
@@ -733,7 +733,8 @@ function plusVerify() {
     else plusMsg(d && d.msg || 'That code didn\'t work.', true);
   }, function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
 }
-function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); } }
+function plusShowMsg() { try { $('sPlus').scrollTop = 0; var m = $('psMsg'); if (m && m.textContent) m.scrollIntoView({ block: 'center' }); } catch (e) {} }
+function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); if (t) try { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }
 function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
 function plusPkgHtml(pk, i) {
   var pr = pk.product || {}, yr = pk.packageType === 'ANNUAL' || /annual|year/i.test(pk.identifier), opt = pr.defaultOption || {}, fr = opt.freePhase;
