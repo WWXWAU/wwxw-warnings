@@ -359,6 +359,22 @@ def flood_roads(out_dir):
         log('Shire road reports skipped: %s' % e); S = {'features': [], 'shires': []}
     out = {'type': 'FeatureCollection', 'features': feats + S['features'], 'shires': S['shires']}
     json.dump(out, open(os.path.join(out_dir, 'rivers-roads.json'), 'w'), separators=(',', ':'))
+    # Every Main Roads closure (crashes, fires, floods, hazards; not just flooding) with the shire reports, for the
+    # WWXW Plus road closure alerts (Push / RoadAlerts.gs). The rivers page keeps rivers-roads.json (flooding only).
+    try:
+        q2 = MRWA_CLOSURES + '?' + urllib.parse.urlencode({'where': "publishExt = 'Yes'", 'outFields': 'Id,Location,IncidentTy,ClosureTyp,Road,Region,Suburb,TrafficImp,EntryDate,UpdateDate',
+                                                          'outSR': 4326, 'f': 'geojson', 'maxAllowableOffset': 0.002, 'geometryPrecision': 4})
+        fa = []
+        for f in json.loads(get(q2, timeout=90)).get('features', []):
+            p = f.get('properties', {})
+            fa.append({'type': 'Feature', 'geometry': f.get('geometry'), 'properties': {
+                'id': p.get('Id'), 'src': 'mrwa', 'inc': p.get('IncidentTy') or '', 'where': clean(p.get('Location') or ''), 'type': p.get('ClosureTyp') or '',
+                'road': p.get('Road') or '', 'region': p.get('Region') or '', 'suburb': p.get('Suburb') or '', 'note': clean(p.get('TrafficImp') or ''), 'updated': p.get('UpdateDate') or ''}})
+        json.dump({'type': 'FeatureCollection', 'made': dt.datetime.now(AWST).isoformat(timespec='seconds'), 'features': fa + S['features']},
+                  open(os.path.join(out_dir, 'roads-all.json'), 'w'), separators=(',', ':'))
+        log('All road closures for alerts: %d Main Roads, %d shire' % (len(fa), len(S['features'])))
+    except Exception as e:  # noqa: BLE001
+        log('roads-all.json not written: %s' % e)
     log('Roads affected by flooding: %d (%s)' % (len(feats), '; '.join('%s: %s' % (f['properties']['type'], f['properties']['where'][:60]) for f in feats[:6])))
 
 

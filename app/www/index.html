@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#EEF4F5;--surface:#FFFFFF;--soft:#E3ECEE;--text:#0E2A33;--muted:#4A6470;--line:#C9D8DC;--accent:#0E7C86;--onAccent:#FFFFFF;--warn:#C8372B;--ok:#2E7D32;
-  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-quiet:#4A6470;--c-storm:#7B3FA0;color-scheme:light;}
+  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-quiet:#4A6470;--c-storm:#7B3FA0;--c-road:#B8560B;color-scheme:light;}
 @media (prefers-color-scheme: dark){:root{--bg:#10232A;--surface:#16303A;--soft:#1D3A45;--text:#E2EEF0;--muted:#9DB6BD;--line:#28434D;--accent:#3FC1C9;--onAccent:#08181D;--warn:#FF8A80;--ok:#A5D6A7;color-scheme:dark;}}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:"Lexend","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;
@@ -198,6 +198,7 @@ var P = {   // choices (same shape as Push.gs pushPrefs_)
   cy: { on: false, lows: true, cat: true },
   rip: { on: false, when: 'eve', hr: 19, days: [5, 6], towns: [], best: true, only: false },
   storm: { on: false, lv: 'likely', eve: true, eh: 18, am: true, ah: 7 },   // Plus: storm outlook alerts (StormAlerts.gs)
+  road: { on: false, area: 'near', km: 50, regions: [], what: 'closed', reopen: true },   // Plus: road closure alerts (RoadAlerts.gs)
   quiet: { on: false, from: 22, to: 6 }
 };
 // Fill in anything missing from saved or returned choices (an older Push.gs answers with { warn, rain: true, outlook })
@@ -269,10 +270,11 @@ var ICON = {
   cy: '<path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M12 3c-5 0-8 3-8 6m8 12c5 0 8-3 8-6M4 15c0 3 3 6 8 6M20 9c0-3-3-6-8-6"/>',
   rip: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   quiet: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-  storm: '<path d="M7 17a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 9 4 4 0 0 1 18 17"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>'
+  storm: '<path d="M7 17a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 9 4 4 0 0 1 18 17"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>',
+  road: '<path d="M4 6h16v5H4z"/><path d="M7 6l3 5M12 6l3 5M17 6l3 5"/><path d="M6 11v9M18 11v9"/>'
 };
 var KINDS = [
-  ['storm', 'Storm outlook', ''],
+  ['storm', 'Storm outlook', ''], ['road', 'Road closures', ''],
   ['warn', 'Severe storm warnings', ''],
   ['rain', 'Heavy rainfall', ''], ['wind', 'Damaging winds', ''], ['lt', 'Lightning nearby', ''],
   ['river', 'River levels', ''], ['cy', 'Tropical cyclones', ''],
@@ -295,6 +297,11 @@ function summary(k) {
     var lvN = { severe: 'Severe only', likely: 'Likely and severe', possible: 'Possible, likely and severe' }[P.storm.lv];
     return lvN + ' · ' + ([P.storm.eve && hh(P.storm.eh) + ' the evening before', P.storm.am && hh(P.storm.ah) + ' morning update'].filter(Boolean).join(', ') || 'pick a time');
   }
+  if (k === 'road') {
+    if (!stormAllowed()) return 'WWXW Plus: roads closing and reopening near you, in your regions or across WA';
+    var wh = P.road.area === 'wa' ? 'All of WA' : P.road.area === 'regions' ? (P.road.regions.join(', ') || 'pick regions') : 'Within ' + P.road.km + ' km of your places';
+    return wh + ' · ' + (P.road.what === 'all' ? 'closures and restrictions' : 'closures') + (P.road.reopen ? ', and reopenings' : '');
+  }
   if (k === 'quiet') return hh(P.quiet.from) + ' to ' + hh(P.quiet.to) + ', except Bureau warnings';
   return '';
 }
@@ -310,7 +317,7 @@ function ck(path, label, small) {
 function get(path) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.length; i++) o = o[ks[i]]; return o; }
 function setv(path, v) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; drawKinds(); }
 function toggle(k, on) {
-  if (k === 'storm' && on && !stormAllowed()) { drawKinds(); if (typeof openPlus === 'function') openPlus(); return; }   // Plus only: show the Plus screen
+  if ((k === 'storm' || k === 'road') && on && !stormAllowed()) { drawKinds(); if (typeof openPlus === 'function') openPlus(); return; }   // Plus only: show the Plus screen
   if (k === 'warn') P.warn = on; else P[k].on = on; drawKinds();
 }
 // Storm outlook alerts are for Plus members (Android until Apple payments are set up)
@@ -341,7 +348,7 @@ function body(k) {
     });
     h += P.river.g.length < 10 ? '<div class="row" style="margin-top:6px"><span class="sugwrap"><input id="gaugeIn" type="text" autocomplete="off" placeholder="River, gauge, town or postcode" aria-label="Find a gauge" oninput="sugGauge(this.value)"><div class="sug" id="gaugeSug" hidden></div></span></div>' : '';
     return h + '</div>' + ck('river.wave', 'A flood wave is heading to my gauges, with its timing') + ck('river.rise', 'A river is rising fast (10 cm an hour or more)')
-      + ck('river.road', 'A road near my places closes', 'Main Roads and shire closures within 25 km');
+      ;
   }
   if (k === 'cy') return ck('cy.lows', 'A new tropical low off WA', 'When the Bureau starts tracking one, and when its chance of becoming a cyclone goes up to moderate or high')
     + ck('cy.cat', 'A cyclone forms or changes category', 'From the Bureau\'s forecast track maps');
@@ -356,6 +363,16 @@ function body(k) {
         return '<span class="tag">' + esc(t) + '<button aria-label="Remove ' + esc(t) + '" onclick="P.rip.towns.splice(' + i + ',1);drawKinds()">×</button></span>'; }).join('') + '</div>'
       + (P.rip.towns.length < 10 ? '<div class="row"><span class="sugwrap"><input id="townIn" type="text" autocomplete="off" placeholder="Add a town: start typing" aria-label="Add a town" oninput="sugTown(this.value)"><div class="sug" id="townSug" hidden></div></span></div>' : '') + '</div>'
       + ck('rip.best', 'Best in WA too', 'The top 3 ripper towns statewide') + ck('rip.only', 'Only when it\'s a ripper', 'Skip days when none of your towns score 70 or more out of 100');
+  }
+  if (k === 'road') {
+    if (!stormAllowed()) return '';
+    var RR = ['Kimberley', 'Pilbara', 'Gascoyne & Mid West', 'Goldfields & Esperance', 'Wheatbelt', 'Perth', 'South West', 'Great Southern'];
+    return '<div><span class="lbl">Where</span>' + chips('road.area', [['near', 'Near my places'], ['regions', 'Regions'], ['wa', 'All of WA']], P.road.area)
+      + (P.road.area === 'near' ? '<div style="margin-top:6px">' + chips('road.km', [[25, '25 km'], [50, '50 km'], [100, '100 km'], [200, '200 km']], P.road.km, 'c4') + '</div>' : '')
+      + (P.road.area === 'regions' ? '<div class="chips c2" style="margin-top:6px">' + RR.map(function (r) { return '<button type="button" aria-pressed="' + (P.road.regions.indexOf(r) >= 0) + '" onclick="roadReg(\'' + r + '\')">' + r + '</button>'; }).join('') + '</div>' : '')
+      + '</div><div><span class="lbl">What</span>' + chips('road.what', [['closed', 'Closures'], ['all', 'Closures + restrictions']], P.road.what, 'c2')
+      + '<p class="hint" style="margin-top:6px">Restrictions: closed to trucks, 4WD only, locals only. Roads just marked "open with caution" aren\'t sent.</p></div>'
+      + ck('road.reopen', 'When the road reopens') + '<p class="hint">Main Roads WA (crashes, fires, floods, hazards) and the outback shires\' road reports, checked every 30 minutes.</p>';
   }
   if (k === 'storm') {
     if (!stormAllowed()) return '';
@@ -373,15 +390,16 @@ function body(k) {
   return '';
 }
 function drawKinds() {
-  $('kinds').innerHTML = KINDS.filter(function (k) { return k[0] !== 'storm' || stormShown(); }).map(function (k) {
+  $('kinds').innerHTML = KINDS.filter(function (k) { return (k[0] !== 'storm' && k[0] !== 'road') || stormShown(); }).map(function (k) {
     var on = isOn(k[0]), sm = k[2] || summary(k[0]), b = body(k[0]);
     return '<div class="kind' + (on && b ? ' on' : '') + '"><div class="kh" onclick="if(event.target.tagName!==\'INPUT\')this.querySelector(\'input\').click()">'
       + '<span class="ic" style="background:var(--c-' + k[0] + ')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k[0]] + '</svg></span>'
-      + '<span class="t"><b>' + k[1] + (k[0] === 'storm' ? ' <span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:2px">Plus</span>' : '') + '</b><small>' + esc(sm) + '</small></span>'
+      + '<span class="t"><b>' + k[1] + (k[0] === 'storm' || k[0] === 'road' ? ' <span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:2px">Plus</span>' : '') + '</b><small>' + esc(sm) + '</small></span>'
       + '<input class="sw" type="checkbox" role="switch"' + (on ? ' checked' : '') + ' aria-label="' + k[1] + '" onchange="toggle(\'' + k[0] + '\',this.checked)"></div>'
       + (b ? '<div class="kb">' + b + '</div>' : '') + '</div>';
   }).join('');
 }
+function roadReg(r) { var a = P.road.regions, j = a.indexOf(r); if (j >= 0) a.splice(j, 1); else a.push(r); drawKinds(); }
 function ripDay(i) { var a = P.rip.days, j = a.indexOf(i); if (j >= 0) a.splice(j, 1); else a.push(i); drawKinds(); }
 function gaugeAt(i, v) { P.river.g[i].at = v === 'own' ? String(GAUGES[P.river.g[i].id] && GAUGES[P.river.g[i].id].lvl != null ? Math.ceil((GAUGES[P.river.g[i].id].lvl + 0.5) * 10) / 10 : 1) : v; drawKinds(); }
 // suggestions: up to 8 matches for what's typed (every word must match), tap one to add it
@@ -521,10 +539,11 @@ function setupPush() {
     var d = a && a.notification && a.notification.data || {}, t = tabFor(d.url); showTab(t[0], t[1]);
   });
 }
-function needsPlace() { return P.warn && !P.warnWA || P.rain.on && P.rain.km || P.wind.on && P.wind.km || P.lt.on || P.river.on && P.river.road; }
+function needsPlace() { return P.warn && !P.warnWA || P.rain.on && P.rain.km || P.wind.on && P.wind.km || P.lt.on || P.road.on && P.road.area === 'near' && stormAllowed(); }
 function turnOn() {
   if (!places.length && needsPlace()) { say('Add at least one place first.', 'bad'); return; }
-  if (P.river.on && !P.river.g.length && !P.river.road) { say('Add a river gauge, or turn river alerts off.', 'bad'); return; }
+  if (P.river.on && !P.river.g.length) { say('Add a river gauge, or turn river alerts off.', 'bad'); return; }
+  if (P.road.on && P.road.area === 'regions' && !P.road.regions.length) { say('For road closures, pick at least one region (or Near my places / All of WA).', 'bad'); return; }
   if (P.storm.on && !P.storm.eve && !P.storm.am) { say('For storm outlook alerts, pick the evening before, the morning update, or both.', 'bad'); return; }
   if (P.rip.on && (!P.rip.days.length || (!P.rip.towns.length && !P.rip.best))) { say('For Ripper Weather, pick at least one day and a town (or "Best in WA").', 'bad'); return; }
   $('onBtn').disabled = true; say('Saving…');
