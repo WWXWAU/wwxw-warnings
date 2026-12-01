@@ -191,6 +191,11 @@
       box.innerHTML = '<div class="days" id="days"></div><div class="mapw"><div id="map"></div><button class="rd" id="rd" type="button" aria-pressed="false">Roads</button></div><div id="tap" hidden></div>'
         + '<div class="key">' + LV.map(function (L, i) { return '<span><i style="background:' + (i ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
         + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
+        + '<div class="card" style="margin-top:16px"><h3>How the outlook gets smarter every day</h3>'
+        + '<p>We don\'t just pass on one model. Several of the world\'s leading weather models are run through our own storm checks, side by side, and an area is only marked likely when enough of them agree.</p>'
+        + '<p>Every morning, yesterday\'s outlook is checked against real lightning across the whole state, square by square. What we got right, what we missed and where we over-called it is all recorded.</p>'
+        + '<p>Those results feed straight back in: how strict each part of WA needs to be, how big the shaded areas should be, how the timing is shifted, and how much confidence each level deserves. New ideas run quietly alongside the live outlook for weeks and only go live when the lightning shows they\'re better.</p>'
+        + '<p class="m">Morning weather balloons and live station readings from across WA are used to check the models on the day.</p></div>'
         + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
       fetch(DATA + 'ripper-geo.json').then(function (r) { return r.json(); }).then(function (g) { GEO = g; mapUp(); }).catch(function () { GEO = {}; mapUp(); });
       drawDay();
