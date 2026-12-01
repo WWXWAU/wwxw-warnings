@@ -17,9 +17,10 @@ if not ra.get('contactLastName'): fix['contactLastName'] = 'Marsh'
 for k, e in (('contactPhone', 'BETA_PHONE'), ('contactEmail', 'BETA_EMAIL')):
     if not ra.get(k) and os.environ.get(e): fix[k] = os.environ[e]
 fix['demoAccountRequired'] = False
-call('PATCH', f'/betaAppReviewDetails/{rd["id"]}', {'data': {'type': 'betaAppReviewDetails', 'id': rd['id'], 'attributes': fix}})
-ra.update(fix)
-missing = [k for k in ('contactPhone', 'contactEmail') if not ra.get(k)]
+full = dict(ra, **fix)
+missing = [k for k in ('contactPhone', 'contactEmail') if not full.get(k)]
+if not missing: call('PATCH', f'/betaAppReviewDetails/{rd["id"]}', {'data': {'type': 'betaAppReviewDetails', 'id': rd['id'], 'attributes': fix}})
+ra = full
 
 # 2. Beta app description and feedback email
 bl = call('GET', f'/apps/{AID}/betaAppLocalizations')['data']
