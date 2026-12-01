@@ -611,7 +611,6 @@ var PS = { token: null, email: '', plus: false, plan: '', until: '', rcid: '', p
 try { PS.token = localStorage.getItem("wwxwAppPlusToken"); var _pc = JSON.parse(localStorage.getItem("wwxwAppPlusSt") || "null"); if (_pc) { PS.email = _pc.email; PS.plus = _pc.plus; PS.plan = _pc.plan; PS.until = _pc.until; PS.rcid = _pc.rcid; } } catch (e) {}
 function plusBuyable() { return PLAT === 'android' && !!RC; }
 function plusPost(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
-function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function plusSave() {
   try {
     if (PS.token) { localStorage.setItem('wwxwAppPlusToken', PS.token); localStorage.setItem('wwxwAppPlusSt', JSON.stringify({ email: PS.email, plus: PS.plus, plan: PS.plan, until: PS.until, rcid: PS.rcid })); }
@@ -644,16 +643,23 @@ function rcReady() {
   if (!plusBuyable() || !PS.rcid) return Promise.reject(new Error('no'));
   if (PS.rcUser === PS.rcid) return Promise.resolve();
   var first = PS.rcUser === null && !window._rcConf;
-  var p = first ? RC.configure({ apiKey: RC_KEY.android, appUserID: PS.rcid }) : RC.logIn({ appUserID: PS.rcid });
+  var p;
+  try { p = first ? RC.configure({ apiKey: RC_KEY.android, appUserID: PS.rcid }) : RC.logIn({ appUserID: PS.rcid }); }
+  catch (e) { return Promise.reject(new Error((first ? 'setup' : 'log in') + ': ' + (e && e.message || e))); }
   window._rcConf = true;
-  return p.then(function () { PS.rcUser = PS.rcid; });
+  return rcTime(Promise.resolve(p), first ? 'Setting up Google Play' : 'Signing in to Google Play').then(function () { PS.rcUser = PS.rcid; });
 }
 function rcLoad() {
   if (!plusBuyable() || !PS.token || PS.plus) return;
-  rcReady().then(function () { return RC.getOfferings(); }).then(function (o) {
+  PS.pkgs = null; PS.pkErr = '';
+  rcReady().then(function () { return rcTime(RC.getOfferings(), 'Loading the plans from Google Play'); }).then(function (o) {
     var cur = o && o.current; PS.pkgs = cur ? cur.availablePackages || [] : [];
-    if (!PS.pkgs.length) plusMsg('Plans couldn\'t be loaded just now. Try again in a minute.', true); else plusDraw();
-  }).catch(function (e) { plusMsg('Google Play couldn\'t be reached (' + (e && e.message || e) + ').', true); });
+    if (!PS.pkgs.length) { PS.pkgs = null; PS.pkErr = 'No plans came back from Google Play (offering "default" empty or not found).'; }
+    plusDraw();
+  }).catch(function (e) { PS.pkgs = null; PS.pkErr = 'Google Play: ' + (e && (e.message || e.code) || e); plusDraw(); });
+}
+function rcTime(p, what, ms) {
+  return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error(what + ' took too long')); }, ms || 15000); })]);
 }
 function rcActive(ci) { try { return !!(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active[RC_ENT]); } catch (e) { return false; } }
 function plusSync(ci, tries) {   // the server checks RevenueCat and adds the member
@@ -691,9 +697,9 @@ function plusCode() {
 function plusVerify() {
   var cd = ($('psCode') || {}).value || ''; plusMsg('Checking…');
   plusPost({ plus: 'verify', email: PS.sentTo, code: cd }).then(function (d) {
-    if (d && d.ok) { PS.step = 'email'; PS.msg = ''; plusSet(d); plusDraw(); if (!PS.plus) rcLoad(); }
+    if (d && d.ok) { PS.step = 'email'; PS.msg = ''; try { plusSet(d); plusDraw(); if (!PS.plus) rcLoad(); } catch (e) { plusMsg('Signed in, but the screen hit a problem: ' + (e && e.message || e), true); } }
     else plusMsg(d && d.msg || 'That code didn\'t work.', true);
-  }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
+  }, function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
 }
 function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); } }
 function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
@@ -725,6 +731,7 @@ function plusDraw() {
   } else {
     h += '<p class="note">Signed in as ' + esc(PS.email) + '.</p>';
     if (!plusBuyable()) h += '<p>Plus can\'t be bought in this app yet.</p>';
+    else if (!PS.pkgs && PS.pkErr) h += '<p class="pmsg err">' + esc(PS.pkErr) + '</p><button class="go" onclick="rcLoad()">Try again</button>';
     else if (!PS.pkgs) h += '<p class="note">Loading plans…</p>';
     else h += PS.pkgs.map(plusPkgHtml).join('') + '<p class="note">Cancel any time in Google Play. If you cancel during the free week you won\'t be charged. '
       + 'Paid through Google Play; renews automatically until you cancel.</p>';
@@ -750,6 +757,7 @@ function openPlus() {
   $('tabName').textContent = 'WWXW Plus';
   Array.prototype.forEach.call($('tabs').children, function (b) { b.setAttribute('aria-selected', 'false'); });
   $('sAlerts').classList.remove('on'); $('sWeb').classList.remove('on'); $('sPlus').classList.add('on');
+  if (!PS.busy) { PS.msg = ''; PS.err = false; }
   plusDraw(); plusStatus().then(function () { plusDraw(); rcLoad(); });
 }
 // a page in the app signed in or out on its own (the website's Plus page): the app follows
