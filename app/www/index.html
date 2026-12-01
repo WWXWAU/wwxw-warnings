@@ -802,7 +802,7 @@ function plusDraw() {
   var signIn = '';
   if (!PS.token) {
     signIn = (plusBuyable() ? '<div class="pk" style="cursor:default"><b>7 days free</b><small>then A$4.99 a month, or A$39.99 a year (save a third). Cancel any time in Google Play.</small></div>' : '')
-      + '<p>Sign in with your email, so Plus also works on the website. Members are signed in straight away (on one phone or computer at a time); anyone else gets a code by email, then picks monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
+      + '<p>Sign in with your email, so Plus also works on the website. Members are signed in straight away; anyone else gets a code by email, then picks monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
     if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
       + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
     else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Sign in</button>';

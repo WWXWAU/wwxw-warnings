@@ -132,7 +132,7 @@
     }
     function ask(msg) {
       box.innerHTML = (inApp ? '' : '<h2 style="margin-top:0">Join WWXW Plus</h2>' + buyButtons() + '<p class="msg" id="bmsg"></p>')
-        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">Members are signed in straight away; otherwise we\'ll email you a 6-digit code. Signing in here signs you out on your other device.</p>'
+        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">Members are signed in straight away; otherwise we\'ll email you a 6-digit code.</p>'
         + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(email) + '">'
         + '<button id="go">Sign in</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
