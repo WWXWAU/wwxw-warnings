@@ -55,7 +55,7 @@
 </head>
 <body>
   <nav class="tabs" aria-label="West WX Watchers">
-    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="../brand/wwxw-icon-64.png" alt=""></a>
+    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="/brand/wwxw-icon-64.png" alt=""></a>
     <a href="/">Home</a>
     <a href="/rainfall/">Rainfall</a>
     <a href="/obs/">Live Obs</a>
@@ -102,7 +102,10 @@
     if (!PLACES.length) try { var st = JSON.parse(localStorage.getItem('wwxw-push') || 'null'); if (st && st.places) PLACES = st.places.filter(function (p) { return p.lat != null; }).map(function (p) { return { name: p.name, lat: p.lat, lng: p.lng }; }); } catch (e) {}
     function step(P) { var ks = Object.keys(P); return ks.some(function (k) { return k.split(',').some(function (x) { return Math.abs(+x) % 2 === 1; }); }) || !ks.length ? 1 : 2; }
     function at(P, lat, lng) { var s = step(P), rd = function (x) { return Math.round(x / s) * s; }; return P[rd(lat) + ',' + rd(lng)] || null; }
-    function dayName(d, i) { var n = new Date(d + 'T12:00:00+08:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); return (['Today', 'Tomorrow'][i] || n.split(',')[0]) + (i < 2 ? ' · ' + n.replace(/^\w+,?\s*/, '') : ''); }
+    function dayName(d, i) {
+      var t = new Date(d + 'T12:00:00+08:00'), dm = t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }), wd = t.toLocaleDateString('en-AU', { weekday: 'short' });
+      return (['Today', 'Tomorrow'][i] || wd) + ' · ' + dm;
+    }
     function cells(P) {
       var s = step(P), f = [];
       Object.keys(P).forEach(function (k) {
@@ -205,7 +208,9 @@
         map.on('click', function (e) {
           if (pop) { pop.remove(); pop = null; }
           var x = at(F.days[day] || {}, e.lngLat.lat, e.lngLat.lng), L = x ? lvOf(x[0]) : null;
-          pop = new maplibregl.Popup({ closeButton: true, maxWidth: '270px' }).setLngLat(e.lngLat)
+          // keep the box on screen on a phone: it opens towards the middle and is no wider than 60% of the map
+          var W = map.getContainer().clientWidth, left = e.point.x < W / 2;
+          pop = new maplibregl.Popup({ closeButton: true, maxWidth: Math.min(270, Math.round(W * 0.6)) + 'px', anchor: left ? 'left' : 'right', offset: 8 }).setLngLat(e.lngLat)
             .setHTML(x ? '<b>' + L[1] + '</b><br>' + esc(words(x)) + '<br><span style="color:var(--muted)">' + extra(x) + '</span>' : 'No storms expected here.').addTo(map);
         });
       });
