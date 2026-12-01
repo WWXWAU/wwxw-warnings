@@ -1,0 +1,14 @@
+name: tmp-mrwa
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS "https://services2.arcgis.com/cHGEnmsJ165IBJRM/arcgis/rest/services/WebEoc_RoadClosures/FeatureServer/4/query?where=publishExt%3D%27Yes%27&outFields=IncidentTy,ClosureTyp,Region&returnGeometry=false&f=json" -o a.json
+          python3 -c "
+          import json,collections;d=json.load(open('a.json'));F=[f['attributes'] for f in d.get('features',[])];print('N',len(F))
+          print('INC',collections.Counter(f.get('IncidentTy') for f in F).most_common(20))
+          print('CLO',collections.Counter(f.get('ClosureTyp') for f in F).most_common(20))
+          print('REG',collections.Counter(f.get('Region') for f in F).most_common(20))"
+          curl -sS "https://services2.arcgis.com/cHGEnmsJ165IBJRM/arcgis/rest/services/WebEoc_RoadClosures/FeatureServer/4?f=json" | python3 -c "import json,sys;d=json.load(sys.stdin);print('FIELDS',[f['name'] for f in d.get('fields',[])])"
