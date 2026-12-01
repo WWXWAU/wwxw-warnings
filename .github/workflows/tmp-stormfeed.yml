@@ -1,0 +1,16 @@
+name: tmp-stormfeed
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sSL --max-time 330 "https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=snapjson&kind=stormfeed&k=2ee9a501b8824c299d52aa8d" -o f.json
+          python3 -c "
+          import json;j=json.load(open('f.json'));print('made',j.get('made'),'secs',j.get('secs'),j.get('err'))
+          for d,P in j.get('days',{}).items():
+            ks=[k for k in P if k!='_err']; print('DAY',d,len(ks),'pts', P.get('_err',''), 'likely',sum(1 for k in ks if P[k][0]==0),'severe',sum(1 for k in ks if P[k][0]>=1),'poss',sum(1 for k in ks if P[k][0]<0))
+            for k in ks[:4]: print('  ',k,P[k])
+            for k in ['-30.0,116.0','-31.0,119.0','-30.0,115.0']:
+              if k in P: print('  AT',k,P[k])
+          " || head -c 800 f.json
