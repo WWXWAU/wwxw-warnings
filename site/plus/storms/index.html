@@ -111,11 +111,52 @@
       });
       return { type: 'FeatureCollection', features: f };
     }
+    // Smooth areas like the outlook map (WebApp.gs): each level's share of the weighted neighbourhood (Gaussian,
+    // sigma 1.05°, out to 3°) drawn where it reaches the outlook's edge (possible 25%, the others 45%), and only where
+    // grid points with a storm signal outweigh the others close by (as stormSignalMask). Possible is hatched.
+    var BOX = { w: 112.5, e: 129.5, n: -13.3, s: -35.6 }, IMG_W = 360;
+    function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
+    function latOf(y) { return (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI; }
+    function smooth(P) {
+      var sp = step(P), yN = mercY(BOX.n), yS = mercY(BOX.s), W = IMG_W, H = Math.round(W * (yN - yS) / ((BOX.e - BOX.w) * Math.PI / 180));
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var g = cv.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+      var pts = [];   // every grid point in the box: signal points from the feed, the rest have nothing
+      for (var la = Math.ceil(BOX.s / sp) * sp; la <= BOX.n; la += sp) for (var lo = Math.ceil(BOX.w / sp) * sp; lo <= BOX.e; lo += sp) {
+        var x = P[la + ',' + lo]; pts.push({ la: la, lo: lo, L: x ? x[0] : -9 });
+      }
+      var SIG = 1.05, CUT = 3, s2 = 2 * SIG * SIG, ns2 = 2 * (0.5 * sp) * (0.5 * sp), ncut = 1.5 * sp;
+      var cols = [[191, 227, 180], [102, 187, 106], [255, 167, 38], [229, 57, 53]];
+      for (var j = 0; j < H; j++) {
+        var lat = latOf(yN - (j + 0.5) / H * (yN - yS)), row = pts.filter(function (q) { return Math.abs(q.la - lat) <= CUT; });
+        for (var i = 0; i < W; i++) {
+          var lng = BOX.w + (i + 0.5) / W * (BOX.e - BOX.w), den = 0, f = [0, 0, 0, 0], sn = 0, sd = 0;
+          for (var k = 0; k < row.length; k++) {
+            var q = row[k], dy = q.la - lat, dx = q.lo - lng; if (dy > CUT || dy < -CUT || dx > CUT || dx < -CUT) continue;
+            var r2 = dx * dx + dy * dy; if (r2 > CUT * CUT) continue;
+            var w = Math.exp(-r2 / s2); den += w;
+            if (q.L > -9) { f[0] += w; if (q.L >= 0) f[1] += w; if (q.L >= 1) f[2] += w; if (q.L >= 3) f[3] += w; }
+            if (r2 <= ncut * ncut) { var w2 = Math.exp(-r2 / ns2); sd += w2; if (q.L > -9) sn += w2; }
+          }
+          if (!den || !sd || sn / sd < 0.5) continue;
+          var t = f[3] / den >= 0.45 ? 3 : f[2] / den >= 0.45 ? 2 : f[1] / den >= 0.45 ? 1 : f[0] / den >= 0.25 ? 0 : -1;
+          if (t < 0) continue;
+          if (t === 0 && (i + j) % 7 > 1) { var o0 = (j * W + i) * 4; d[o0] = cols[0][0]; d[o0 + 1] = cols[0][1]; d[o0 + 2] = cols[0][2]; d[o0 + 3] = 70; continue; }   // hatched
+          var o = (j * W + i) * 4, c = cols[t]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = t === 0 ? 235 : 190;
+        }
+      }
+      g.putImageData(im, 0, 0);
+      return cv.toDataURL();
+    }
+    function setImage(P) {
+      if (!map || !map.isStyleLoaded || !map.getSource('cells')) return;
+      map.getSource('cells').updateImage({ url: smooth(P), coordinates: [[BOX.w, BOX.n], [BOX.e, BOX.n], [BOX.e, BOX.s], [BOX.w, BOX.s]] });
+    }
     function drawDay() {
       var P = F.days[day] || {}, ds = Object.keys(F.days).sort();
       document.getElementById('days').innerHTML = ds.map(function (d, i) { return '<button type="button" aria-pressed="' + (d === day) + '" data-d="' + d + '">' + esc(dayName(d, i)) + '</button>'; }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('#days button'), function (b) { b.onclick = function () { day = b.getAttribute('data-d'); drawDay(); }; });
-      if (map && map.getSource('cells')) map.getSource('cells').setData(cells(P));
+      setImage(P);
       if (pop) { pop.remove(); pop = null; }
       var n = Object.keys(P).length;
       var h = PLACES.length ? PLACES.map(function (pl) {
@@ -130,7 +171,7 @@
       var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
       day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
       box.innerHTML = '<div class="days" id="days"></div><div id="map"></div>'
-        + '<div class="key">' + LV.map(function (L) { return '<span><i style="background:' + L[2] + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
+        + '<div class="key">' + LV.map(function (L, i) { return '<span><i style="background:' + (i ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
         + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
         + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
       fetch(DATA + 'ripper-geo.json').then(function (r) { return r.json(); }).then(function (g) { GEO = g; mapUp(); }).catch(function () { GEO = {}; mapUp(); });
@@ -145,13 +186,13 @@
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', function () {
         map.addSource('wa', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: wa.map(function (r) { return [r]; }) } } });
-        map.addSource('cells', { type: 'geojson', data: cells(F.days[day] || {}) });
+        map.addSource('cells', { type: 'image', url: smooth(F.days[day] || {}), coordinates: [[BOX.w, BOX.n], [BOX.e, BOX.n], [BOX.e, BOX.s], [BOX.w, BOX.s]] });
         map.addSource('mask', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[90, -50], [150, -50], [150, 0], [90, 0], [90, -50]]].concat(wa.map(function (r) { return r.slice().reverse(); })) } } });
         map.addSource('dist', { type: 'geojson', data: { type: 'FeatureCollection', features: (GEO.districts || []).map(function (d) { return { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: d.r } }; }) } });
         map.addSource('pl', { type: 'geojson', data: { type: 'FeatureCollection', features: PLACES.map(function (p) { return { type: 'Feature', properties: { n: p.name }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }; }) } });
         map.addSource('omt', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
         map.addLayer({ id: 'wa-fill', type: 'fill', source: 'wa', paint: { 'fill-color': css('--land') } });
-        map.addLayer({ id: 'cells', type: 'fill', source: 'cells', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.75, 'fill-antialias': false } });
+        map.addLayer({ id: 'cells', type: 'raster', source: 'cells', paint: { 'raster-opacity': 0.9, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
         map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': css('--ocean') } });
         map.addLayer({ id: 'dist', type: 'line', source: 'dist', paint: { 'line-color': LBL, 'line-opacity': 0.3, 'line-width': 0.8, 'line-dasharray': [3, 2] } });
         map.addLayer({ id: 'wa-line', type: 'line', source: 'wa', paint: { 'line-color': css('--coast'), 'line-width': 1.1 } });
