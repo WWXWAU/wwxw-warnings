@@ -66,7 +66,7 @@
     <div class="card">
       <h2 style="margin-top:0">What's in Plus</h2>
       <ul>
-        <li><b>Storm outlook alerts</b> for your places: the evening before and a morning update. Possible, likely or severe, when, which way storms will move, and how confident we are.</li>
+        <li><b>Storm outlook map and alerts</b> for your places: the evening before and a morning update. Possible, likely or severe, when, which way storms will move, and how confident we are.</li>
         <li><b>Road closure alerts</b> near your places, in your regions or statewide, and again when the road reopens (Main Roads WA and the outback shires).</li>
         <li><b>The full farm forecast</b>: 7 days of spraying, Delta T, wind, ET, soil temperature, frost and fog (preview: still being checked against DPIRD).</li>
       </ul>
@@ -105,6 +105,7 @@
       if (s.plus) {
         h = '<p class="big">&#10003; Plus is on</p><p>' + esc(plan(s)) + '</p>' + (s.teamOf ? '<p class="mut">On ' + esc(s.teamOf) + '\'s team.</p>' : '')
           + '<p class="mut">Signed in as ' + esc(s.email) + '.</p>' + (note ? '<p class="ok">' + esc(note) + '</p>' : '')
+          + '<p><a href="/plus/storms/" style="font-weight:600">⛈ Storm outlook map</a> · <a href="/alerts/" style="font-weight:600">Set up your alerts</a></p>'
           + (s.seats > 1 ? teamBox(s) : '')
           + (s.src === 'stripe' && !inApp ? '<button class="sec" id="portal">Manage payment or cancel</button> ' : '')
           + (s.src === 'google play' ? '<p class="mut">Paid through Google Play: manage it in the Play Store, Subscriptions.</p>' : '')

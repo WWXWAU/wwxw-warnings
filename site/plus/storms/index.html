@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<script>/* In the WWXW app (opened with ?app=1) the app's own tab bar replaces this menu */try{if(/[?&]app=1\b/.test(location.search))sessionStorage.setItem('wwxwApp','1');if(sessionStorage.getItem('wwxwApp')==='1'){document.documentElement.classList.add('in-app');parent.postMessage({wwxwPath:location.pathname},'*');}}catch(e){}</script>
+<script>/* In the WWXW app, links between our pages ask for a fresh copy (else the phone may show an old saved one) */document.addEventListener("click",function(e){try{if(sessionStorage.getItem("wwxwApp")!=="1")return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;u.searchParams.set("app","1");u.searchParams.set("v",Date.now().toString(36));a.href=u.toString();}catch(x){}},true);</script>
+<style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Storm outlook — WWXW Plus</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="../../brand/wwxw-icon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script>
+  (function () { var t = null; try { t = localStorage.getItem('wwxw-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+  </script>
+  <style>
+    :root { --bg: #EEF4F5; --surface: #FFFFFF; --text: #0E2A33; --muted: #4A6470; --line: #C9D8DC; --accent: #0E7C86; --onAccent: #FFFFFF; color-scheme: light; }
+    [data-theme=dark] { --bg: #10232A; --surface: #16303A; --text: #E2EEF0; --muted: #9DB6BD; --line: #28434D; --accent: #3FC1C9; --onAccent: #08181D; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Lexend", "Segoe UI", system-ui, Arial, sans-serif; }
+    a { color: var(--accent); }
+    .tabs { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs .brand { display: flex; align-items: center; margin-right: 6px; flex-shrink: 0; }
+    .tabs .brand img { width: 26px; height: 26px; border-radius: 6px; }
+    .tabs a:not(.brand) { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; padding: 5px 13px; border-radius: 999px; flex-shrink: 0; }
+    .tabs a:not(.brand):hover { color: var(--text); background: var(--bg); }
+    [data-theme=dark] .tabs .brand img { background: #f8faf9; padding: 2px; }
+    :root { --ocean: #D6E6EA; --land: #F7FAFA; --coast: #7E9AA3; }
+    [data-theme=dark] { --ocean: #0D1D23; --land: #22404B; --coast: #5D818C; }
+    main { max-width: 820px; margin: 0 auto; padding: 18px 14px 40px; }
+    h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+    .days { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+    .days button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font: 600 14px Lexend, system-ui, sans-serif; color: var(--text); cursor: pointer; }
+    .days button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--onAccent); }
+    #map { height: 56vh; min-height: 320px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--ocean); }
+    .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 8px 2px 14px; }
+    .key i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid rgba(0,0,0,.15); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 8px 0; }
+    .card h3 { margin: 0 0 2px; font-size: 16px; }
+    .lv { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+    .card p { margin: 4px 0 0; font-size: 14.5px; }
+    .card .m { color: var(--muted); font-size: 13px; }
+    .msg { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .btn { display: inline-block; background: var(--accent); color: var(--onAccent); text-decoration: none; border-radius: 999px; padding: 9px 18px; font-weight: 600; margin-top: 8px; }
+    .maplibregl-popup-content { background: var(--surface); color: var(--text); border-radius: 12px; padding: 10px 12px; font: 13px/1.45 Lexend, system-ui, sans-serif; max-width: 260px; }
+    .maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
+  </style>
+</head>
+<body>
+  <nav class="tabs" aria-label="West WX Watchers">
+    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="../brand/wwxw-icon-64.png" alt=""></a>
+    <a href="/">Home</a>
+    <a href="/rainfall/">Rainfall</a>
+    <a href="/obs/">Live Obs</a>
+    <a href="/rivers/">River Levels</a>
+    <a href="/ripper/">Ripper Weather</a>
+    <a href="/tc/">Cyclones</a>
+    <a href="/ag/">Farm</a>
+    <a href="/soundings/">Balloons</a>
+    <a class="kofi-nav" data-kofi href="https://ko-fi.com/westweatherwatchers" target="_blank" rel="noopener" title="Support West WX Watchers on Ko-fi">☕ Support</a>
+  </nav>
+
+  <main>
+    <h1>Storm outlook</h1>
+    <p class="sub" id="sub">WWXW Plus · where storms are expected, from the same outlook as your storm alerts</p>
+    <div id="box"><p class="sub">Loading…</p></div>
+  </main>
+  <script src="/plus.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script>
+  (function () {
+    var DATA = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/site-data/';
+    var box = document.getElementById('box'), F = null, GEO = null, map = null, day = null, pop = null;
+    // Levels (StormFeed.gs): -1 possible, 0 likely, 1-2 severe possible, 3+ severe likely
+    var LV = [[-1, 'Storms possible', '#BFE3B4', '#2E7D32'], [0, 'Storms likely', '#66BB6A', '#1B5E20'], [1, 'Severe storms possible', '#FFA726', '#8A4B08'], [3, 'Severe storms likely', '#E53935', '#7F1010']];
+    function lvOf(L) { return L >= 3 ? LV[3] : L >= 1 ? LV[2] : L >= 0 ? LV[1] : LV[0]; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+    function hr(h) { h = ((+h % 24) + 24) % 24; return h === 0 ? 'midnight' : h === 12 ? 'midday' : (h % 12) + (h < 12 ? ' am' : ' pm'); }
+    function words(x) {
+      var s = x[5];
+      if (x[7] !== '' && x[8] !== '') s += x[7] === x[8] ? ', around ' + hr(x[7]) : x[8] >= 24 ? ', from ' + hr(x[7]) + ' into the night' : ', mainly ' + hr(x[7]) + ' to ' + hr(x[8]);
+      if (x[10]) s += ', moving ' + x[10] + (x[11] ? ' at about ' + x[11] + ' km/h' : '');
+      return s + '.';
+    }
+    function extra(x) {
+      var t = [];
+      if (x[0] >= 1 && x[6]) t.push('Main threat: ' + { hail: 'large hail', wind: 'damaging winds', rain: 'heavy rain and flash flooding' }[x[6]] + '.');
+      t.push('Confidence: <b>' + esc(x[12]) + '</b> · ' + x[1] + ' of ' + x[2] + ' models' + (x[4] !== '' ? ' · ECMWF ensemble ' + x[4] + '%' : ''));
+      return t.join(' ');
+    }
+    // the person's places: from the app (#p=[[name,lat,lng],...]) or this browser's alert places
+    var PLACES = [];
+    try { var h = decodeURIComponent((location.hash.match(/p=([^&]+)/) || [])[1] || ''); if (h) PLACES = JSON.parse(h).map(function (q) { return { name: q[0], lat: +q[1], lng: +q[2] }; }); } catch (e) {}
+    if (!PLACES.length) try { var st = JSON.parse(localStorage.getItem('wwxw-push') || 'null'); if (st && st.places) PLACES = st.places.filter(function (p) { return p.lat != null; }).map(function (p) { return { name: p.name, lat: p.lat, lng: p.lng }; }); } catch (e) {}
+    function step(P) { var ks = Object.keys(P); return ks.some(function (k) { return k.split(',').some(function (x) { return Math.abs(+x) % 2 === 1; }); }) || !ks.length ? 1 : 2; }
+    function at(P, lat, lng) { var s = step(P), rd = function (x) { return Math.round(x / s) * s; }; return P[rd(lat) + ',' + rd(lng)] || null; }
+    function dayName(d, i) { var n = new Date(d + 'T12:00:00+08:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); return (['Today', 'Tomorrow'][i] || n.split(',')[0]) + (i < 2 ? ' · ' + n.replace(/^\w+,?\s*/, '') : ''); }
+    function cells(P) {
+      var s = step(P), f = [];
+      Object.keys(P).forEach(function (k) {
+        var la = +k.split(',')[0], lo = +k.split(',')[1], x = P[k], h = s / 2, L = lvOf(x[0]);
+        f.push({ type: 'Feature', properties: { k: k, c: L[2] }, geometry: { type: 'Polygon', coordinates: [[[lo - h, la - h], [lo + h, la - h], [lo + h, la + h], [lo - h, la + h], [lo - h, la - h]]] } });
+      });
+      return { type: 'FeatureCollection', features: f };
+    }
+    function drawDay() {
+      var P = F.days[day] || {}, ds = Object.keys(F.days).sort();
+      document.getElementById('days').innerHTML = ds.map(function (d, i) { return '<button type="button" aria-pressed="' + (d === day) + '" data-d="' + d + '">' + esc(dayName(d, i)) + '</button>'; }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('#days button'), function (b) { b.onclick = function () { day = b.getAttribute('data-d'); drawDay(); }; });
+      if (map && map.getSource('cells')) map.getSource('cells').setData(cells(P));
+      if (pop) { pop.remove(); pop = null; }
+      var n = Object.keys(P).length;
+      var h = PLACES.length ? PLACES.map(function (pl) {
+        var x = at(P, pl.lat, pl.lng);
+        if (!x) return '<div class="card"><h3>' + esc(pl.name) + '</h3><p class="m">No storms expected.</p></div>';
+        var L = lvOf(x[0]);
+        return '<div class="card"><h3>' + esc(pl.name) + '<span class="lv" style="background:' + L[2] + ';color:' + L[3] + '">' + L[1] + '</span></h3><p>' + esc(words(x)) + '</p><p class="m">' + extra(x) + '</p></div>';
+      }).join('') : '<p class="sub">Add places on the Alerts page to see them here. Tap the map for any spot.</p>';
+      document.getElementById('mine').innerHTML = (n ? '' : '<div class="card"><p>No storms expected anywhere in WA.</p></div>') + h;
+    }
+    function build() {
+      var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
+      day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
+      box.innerHTML = '<div class="days" id="days"></div><div id="map"></div>'
+        + '<div class="key">' + LV.map(function (L) { return '<span><i style="background:' + L[2] + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
+        + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
+        + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
+      fetch(DATA + 'ripper-geo.json').then(function (r) { return r.json(); }).then(function (g) { GEO = g; mapUp(); }).catch(function () { GEO = {}; mapUp(); });
+      drawDay();
+    }
+    function mapUp() {
+      var wa = GEO['Western Australia'] || [], LBL = css('--text');
+      map = new maplibregl.Map({ container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+        style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': css('--ocean') } }] },
+        bounds: [[112.6, -35.3], [129.0, -13.6]], fitBoundsOptions: { padding: 10 }, minZoom: 3, maxZoom: 9 });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      map.on('load', function () {
+        map.addSource('wa', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: wa.map(function (r) { return [r]; }) } } });
+        map.addSource('cells', { type: 'geojson', data: cells(F.days[day] || {}) });
+        map.addSource('mask', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[90, -50], [150, -50], [150, 0], [90, 0], [90, -50]]].concat(wa.map(function (r) { return r.slice().reverse(); })) } } });
+        map.addSource('dist', { type: 'geojson', data: { type: 'FeatureCollection', features: (GEO.districts || []).map(function (d) { return { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: d.r } }; }) } });
+        map.addSource('pl', { type: 'geojson', data: { type: 'FeatureCollection', features: PLACES.map(function (p) { return { type: 'Feature', properties: { n: p.name }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }; }) } });
+        map.addSource('omt', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
+        map.addLayer({ id: 'wa-fill', type: 'fill', source: 'wa', paint: { 'fill-color': css('--land') } });
+        map.addLayer({ id: 'cells', type: 'fill', source: 'cells', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.75, 'fill-antialias': false } });
+        map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': css('--ocean') } });
+        map.addLayer({ id: 'dist', type: 'line', source: 'dist', paint: { 'line-color': LBL, 'line-opacity': 0.3, 'line-width': 0.8, 'line-dasharray': [3, 2] } });
+        map.addLayer({ id: 'wa-line', type: 'line', source: 'wa', paint: { 'line-color': css('--coast'), 'line-width': 1.1 } });
+        map.addLayer({ id: 'towns', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4.5, filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+          layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-padding': 4 },
+          paint: { 'text-color': '#0E2A33', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2, 'text-opacity': 0.8 } });
+        map.addLayer({ id: 'pl', type: 'circle', source: 'pl', paint: { 'circle-radius': 6, 'circle-color': css('--accent'), 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+        map.addLayer({ id: 'pl-n', type: 'symbol', source: 'pl', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top' },
+          paint: { 'text-color': '#0E2A33', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
+        map.on('click', function (e) {
+          if (pop) { pop.remove(); pop = null; }
+          var x = at(F.days[day] || {}, e.lngLat.lat, e.lngLat.lng), L = x ? lvOf(x[0]) : null;
+          pop = new maplibregl.Popup({ closeButton: true, maxWidth: '270px' }).setLngLat(e.lngLat)
+            .setHTML(x ? '<b>' + L[1] + '</b><br>' + esc(words(x)) + '<br><span style="color:var(--muted)">' + extra(x) + '</span>' : 'No storms expected here.').addTo(map);
+        });
+      });
+    }
+    function show(msg, link) { box.innerHTML = '<div class="msg"><p>' + msg + '</p>' + (link ? '<a class="btn" href="/plus/">' + link + '</a>' : '') + '</div>'; }
+    function load() { WWXWPlus.status(start, true); }
+    // in the app, its sign-in arrives a moment after the page opens
+    WWXWPlus.onChange(function (s) { if (!F && s && s.signedIn) load(); });
+    load();
+    function start(s) {
+      if (!s.signedIn) { show('The storm outlook is part of <b>WWXW Plus</b>: where storms are expected today, tomorrow and the day after, with timing, movement and confidence for your places.', 'Join or sign in'); return; }
+      WWXWPlus.call({ plus: 'storms' }, function (r) {
+        if (r && r.ok && r.days) { F = r; build(); return; }
+        if (r && r.plus === false) show('The storm outlook is part of <b>WWXW Plus</b>. You\'re signed in as ' + esc(s.email) + ', which isn\'t a member yet.', 'Join WWXW Plus');
+        else show(esc((r && r.msg) || 'The storm outlook couldn\'t be loaded. Try again shortly.'));
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

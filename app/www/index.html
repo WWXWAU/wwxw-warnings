@@ -141,6 +141,8 @@ body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: t
   <p class="lead">Notifications on this phone for the places, rivers and weather you choose in Western Australia.</p>
 
   <button id="plusCard" class="pluscard" onclick="openPlus()" hidden><span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700">Plus</span><span><b id="plusCardT">WWXW Plus</b><small id="plusCardS">Storm alerts for your places, road closure alerts and the full farm forecast</small></span></button>
+  <button id="stormCard" class="pluscard" onclick="openStorms()" hidden><span class="badge" style="background:#7B3FA0;color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700">⛈</span>
+  <span><b>Storm outlook map</b><small>Where storms are expected today, tomorrow and the day after, and at your places</small></span></button>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
 
   <div class="box">
@@ -553,6 +555,7 @@ function showTab(id, path) {
 }
 function tabFor(url) {
   var p = String(url || '').replace(SITE, '') || '/';
+  if (/^\/plus\/storms/.test(p) && p.indexOf('#p=') < 0) p += '#p=' + stormPlaces();   // the storm outlook page shows the app's places
   if (/^\/alerts/.test(p)) return ['alerts', ''];
   var t = TABS.filter(function (x) { return x[2] !== '/' && x[2] && p.indexOf(x[2]) === 0; })[0];
   return t ? [t[0], p] : ['home', p];
@@ -652,7 +655,7 @@ window.addEventListener('load', function () {
       PLUS.owned = !!e.data.wwxwPlus.plus; try { localStorage.setItem('wwxwPlus', PLUS.owned ? '1' : '0'); } catch (x) {} drawTabs(); var b = document.querySelector('#tabs button[data-id="' + curTab + '"]'); if (b) b.setAttribute('aria-selected', 'true'); return;
     }
     if (!/^https:\/\/(www\.)?westweatherwatchers\.com$/.test(e.origin) || !e.data || typeof e.data.wwxwPath !== 'string') return;
-    if (/^\/plus\b/.test(e.data.wwxwPath) && plusBuyable()) { webPath = null; openPlus(); return; }
+    if (/^\/plus\/?($|[?#])/.test(e.data.wwxwPath) && plusBuyable()) { webPath = null; openPlus(); return; }   // /plus/storms/ stays a page
     var t = tabFor(e.data.wwxwPath); webPath = e.data.wwxwPath;
     if (t[0] === 'alerts') return;
     $('tabName').textContent = (TABS.filter(function (x) { return x[0] === t[0]; })[0] || TABS[0])[1];
@@ -805,7 +808,7 @@ function plusDraw() {
     signIn += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
-    + '<ul><li>Storm alerts for your places, the day before</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
+    + '<ul><li>Storm alerts for your places, the day before, and the storm outlook map</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
     + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li></ul>'
     + '<p class="note">Everything else in the app stays free.</p>';
   if (PS.token && PS.plus) {
@@ -833,8 +836,12 @@ function plusFocus(el) {
   setTimeout(go, 350); setTimeout(go, 800);
 }
 try { if (window.visualViewport) visualViewport.addEventListener('resize', function () { var a = document.activeElement; if (a && a.closest && a.closest('#sPlus')) plusFocus(a); }); } catch (e) {}
+// The members' storm outlook page (/plus/storms/), with this phone's alert places
+function stormPlaces() { return encodeURIComponent(JSON.stringify((places || []).filter(function (p) { return p.lat != null; }).map(function (p) { return [p.name, p.lat, p.lng]; }))); }
+function openStorms() { showTab('home', '/plus/storms/#p=' + stormPlaces()); }
 function plusCardDraw() {
   var c = $('plusCard'); if (!c) return; c.hidden = !plusBuyable();
+  var sc = $('stormCard'); if (sc) sc.hidden = !(plusBuyable() && PS.plus);
   $('plusCardT').textContent = PS.plus ? 'WWXW Plus: you\'re a member' : 'WWXW Plus';
   $('plusCardS').textContent = PS.plus ? 'Tap to see your membership' : 'Storm alerts for your places, road closure alerts and the full farm forecast';
 }
