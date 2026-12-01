@@ -675,7 +675,7 @@ function plusLinkAlerts() {
 function plusTellPage(fresh) { try { $('web').contentWindow.postMessage({ wwxwSetToken: PS.token || '', fresh: !!fresh }, SITE); } catch (e) {} }
 function plusSet(d) {   // a reply from the server: {ok, token?, email, plus, plan, until, rcid}
   if (d.token) PS.token = d.token;
-  PS.email = d.email || PS.email; PS.plus = !!d.plus; PS.plan = d.plan || ''; PS.until = d.until || ''; PS.rcid = d.rcid || PS.rcid;
+  PS.email = d.email || PS.email; PS.src = d.src !== undefined ? d.src : PS.src; PS.plus = !!d.plus; PS.plan = d.plan || ''; PS.until = d.until || ''; PS.rcid = d.rcid || PS.rcid;
   plusSave(); plusTellPage(true);
 }
 function plusSignOut() {
@@ -777,8 +777,8 @@ function plusDraw() {
     + '<p class="note">Everything else in the app stays free.</p>';
   if (PS.token && PS.plus) {
     h += '<p class="pmsg"><b>You\'re a WWXW Plus member</b> (' + esc(PS.email) + ').<br>'
-      + (PS.plan === 'founder' ? 'Founding member: free for life. Thank you!' : PS.plan === 'free' ? (PS.until ? 'Free until ' + plusDate(PS.until) + '.' : 'Free for life.') : 'Paid' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.') + '</p>';
-    if (PS.plan === 'paid' && PLAT === 'android') h += '<button class="go" onclick="location.href=\'https://play.google.com/store/account/subscriptions?sku=wwxw_plus&package=com.westweatherwatchers.app\'">Manage subscription in Google Play</button>';
+      + (PS.plan === 'founder' ? 'Founding member: free for life. Thank you!' : PS.plan === 'free' ? (PS.until ? 'Free until ' + plusDate(PS.until) + '.' : 'Free for life.') : PS.plan === 'team' ? 'On a team plan' + (PS.until ? ', paid up to ' + plusDate(PS.until) : '') + '.' : PS.src === 'stripe' ? 'Paid on the website' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.' : 'Paid' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.') + '</p>';
+    if (PS.plan === 'paid' && PLAT === 'android' && PS.src !== 'stripe') h += '<button class="go" onclick="location.href=\'https://play.google.com/store/account/subscriptions?sku=wwxw_plus&package=com.westweatherwatchers.app\'">Manage subscription in Google Play</button>';
     h += '<button class="lnk" onclick="plusSignOut()">Sign out</button>';
   } else if (!PS.token) {
   } else {

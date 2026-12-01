@@ -47,6 +47,15 @@
         cb(r);
       }).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server — check your connection and try again.' }); });
     },
+    // Paying on the website (PlusStripe.gs): {plus: 'checkout' | 'stripesync' | 'portal' | 'team', ...} with this sign-in
+    call: function (body, cb) {
+      body.token = get(TK);
+      post(body).then(function (r) {
+        if (r && r.ok && r.plus !== undefined) { var s = { signedIn: true, plus: !!r.plus, email: r.email, plan: r.plan, until: r.until, at: Date.now(), live: true }; set(ST, JSON.stringify(s)); tell(s); }
+        cb(r || { ok: false, msg: 'No answer.' });
+      }).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server. Check your connection and try again.' }); });
+    },
+    raw: function (cb) { post({ plus: 'status', token: get(TK) }).then(cb).catch(function () { cb(null); }); },
     signOut: function () { set(TK, null); set(ST, null); tell({ signedIn: false, plus: false }); },
     // Is Plus switched on yet (app-config.json), and is this person outside it?
     locked: function (cb) {

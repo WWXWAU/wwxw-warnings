@@ -66,10 +66,9 @@
     <div class="card">
       <h2 style="margin-top:0">What's in Plus</h2>
       <ul>
-        <li><b>Storm alerts for tomorrow</b> at your places: possible, likely or possibly severe, when, and which way they're coming from.</li>
-        <li><b>Road closure alerts</b> near your places, in your regions or statewide, and again when the road reopens.</li>
-        <li><b>The full farm forecast</b>: 7 days of spraying, Delta T, wind, ET, soil temperature, frost and fog, with frost, spraying and ET alerts.</li>
-        <li><b>More places</b> for your alerts.</li>
+        <li><b>Storm outlook alerts</b> for your places: the evening before and a morning update. Possible, likely or severe, when, which way storms will move, and how confident we are.</li>
+        <li><b>Road closure alerts</b> near your places, in your regions or statewide, and again when the road reopens (Main Roads WA and the outback shires).</li>
+        <li><b>The full farm forecast</b>: 7 days of spraying, Delta T, wind, ET, soil temperature, frost and fog (preview: still being checked against DPIRD).</li>
       </ul>
       <p class="mut">Bureau warnings, heavy rain, wind, lightning, rivers and Ripper Weather alerts stay free for everyone.</p>
     </div>
@@ -78,21 +77,54 @@
   <script src="/plus.js"></script>
   <script>
   (function () {
-    var box = document.getElementById('box'), email = '';
+    var box = document.getElementById('box'), email = '', Q = new URLSearchParams(location.search);
+    var inApp = false; try { inApp = sessionStorage.getItem('wwxwApp') === '1' || window.top !== window; } catch (e) { inApp = true; }   // in the app: bought through the app's store
     function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function dmy(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }); }
     function plan(s) {
       if (!s.plus) return '';
-      var w = { founder: 'Founding tester', free: 'Complimentary', paid: 'Paid' }[s.plan] || 'Member';
-      return w + (s.until ? ', until ' + new Date(s.until + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : ', for life');
+      var w = { founder: 'Founding tester', free: 'Complimentary', paid: 'Paid', team: 'Team member' }[s.plan] || 'Member';
+      return w + (s.until ? (s.plan === 'paid' || s.plan === 'team' ? ', paid up to ' : ', until ') + dmy(s.until) : ', for life');
     }
-    function signedIn(s) {
-      box.innerHTML = s.plus
-        ? '<p class="big">&#10003; Plus is on</p><p>' + esc(plan(s)) + '</p><p class="mut">Signed in as ' + esc(s.email) + '.</p><button class="sec" id="out">Sign out</button>'
-        : '<p class="big">Signed in</p><p class="mut">' + esc(s.email) + ' isn\'t a Plus member yet. Plus opens soon: monthly or yearly, with a 7-day free trial.</p><button class="sec" id="out">Sign out</button>';
+    var PRICES = '<div class="plans"><div class="plan"><b>Monthly</b><span>A$4.99 a month</span><small>First 7 days free</small></div>'
+      + '<div class="plan best"><b>Yearly</b><span>A$39.99 a year</span><small>First 7 days free · save a third</small></div></div>';
+    var TEAMS = '<h2>For a business or farm</h2><p class="mut">One payment, Plus for your crew. Each person signs in with their own email.</p>'
+      + '<div class="plans"><div class="plan"><b>Team of 5</b><span>A$149 a year</span><small>You and 4 more</small></div><div class="plan"><b>Team of 10</b><span>A$279 a year</span><small>You and 9 more</small></div></div>';
+    function buy(p, btn) {
+      btn.disabled = true; var t = btn.textContent; btn.textContent = 'Opening the secure payment page…';
+      WWXWPlus.call({ plus: 'checkout', plan: p }, function (r) { if (r.ok && r.url) location.href = r.url; else { btn.disabled = false; btn.textContent = t; document.getElementById('msg').textContent = r.msg || 'Couldn\'t start the payment.'; } });
+    }
+    function teamBox(s) {
+      var n = (s.seats || 1) - 1;
+      return '<h2>Your team</h2><p class="mut">Up to ' + n + ' more people. One email per line; they sign in with that email on the app or website.</p>'
+        + '<textarea id="tm" rows="' + Math.min(10, n) + '" placeholder="name@example.com">' + esc((s.team || []).join('\n')) + '</textarea><button id="tsave">Save my team</button>';
+    }
+    function signedIn(s, note) {
+      var h;
+      if (s.plus) {
+        h = '<p class="big">&#10003; Plus is on</p><p>' + esc(plan(s)) + '</p>' + (s.teamOf ? '<p class="mut">On ' + esc(s.teamOf) + '\'s team.</p>' : '')
+          + '<p class="mut">Signed in as ' + esc(s.email) + '.</p>' + (note ? '<p class="ok">' + esc(note) + '</p>' : '')
+          + (s.seats > 1 ? teamBox(s) : '')
+          + (s.src === 'stripe' && !inApp ? '<button class="sec" id="portal">Manage payment or cancel</button> ' : '')
+          + (s.src === 'google play' ? '<p class="mut">Paid through Google Play: manage it in the Play Store, Subscriptions.</p>' : '')
+          + '<button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
+      } else if (inApp) {
+        h = '<p class="big">Signed in</p><p class="mut">' + esc(s.email) + ' isn\'t a Plus member yet.</p><button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
+      } else {
+        h = '<p class="big">Join WWXW Plus</p><p class="mut">Signed in as ' + esc(s.email) + '. Pick a plan: you won\'t be charged until the 7 free days are up, and you can cancel any time.</p>'
+          + '<button class="buy" data-p="monthly">Monthly · A$4.99 · 7 days free</button><button class="buy" data-p="yearly">Yearly · A$39.99 · 7 days free</button>'
+          + TEAMS + '<button class="buy sec" data-p="team5">Team of 5 · A$149 a year</button><button class="buy sec" data-p="team10">Team of 10 · A$279 a year</button>'
+          + '<p class="mut small">Secure payment by Stripe. Prices include GST; you\'ll get a tax invoice by email.</p><button class="sec" id="out">Sign out</button><p class="msg" id="msg"></p>';
+      }
+      box.innerHTML = h;
+      Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
+      var po = document.getElementById('portal'); if (po) po.onclick = function () { po.disabled = true; WWXWPlus.call({ plus: 'portal' }, function (r) { if (r.ok && r.url) location.href = r.url; else { po.disabled = false; document.getElementById('msg').textContent = r.msg; } }); };
+      var ts = document.getElementById('tsave'); if (ts) ts.onclick = function () { ts.disabled = true; WWXWPlus.call({ plus: 'team', emails: document.getElementById('tm').value }, function (r) { ts.disabled = false; var m = document.getElementById('msg'); m.className = r.ok ? 'ok' : 'msg'; m.textContent = r.msg || ''; }); };
       document.getElementById('out').onclick = function () { WWXWPlus.signOut(); ask(); };
     }
+    function full(note) { WWXWPlus.raw(function (r) { if (r && r.ok) signedIn(r, note); else if (r && r.signedOut) ask(); else WWXWPlus.status(function (s) { if (s.signedIn) signedIn(s, note); else ask(); }, true); }); }
     function ask(msg) {
-      box.innerHTML = '<h2 style="margin-top:0">Sign in</h2><p class="mut">We\'ll email you a 6-digit code. No password needed.</p>'
+      box.innerHTML = (inApp ? '' : PRICES) + '<h2 style="margin-top:' + (inApp ? 0 : 18) + 'px">Sign in' + (inApp ? '' : ' to join or check your membership') + '</h2><p class="mut">We\'ll email you a 6-digit code. No password needed.</p>'
         + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(email) + '">'
         + '<button id="go">Email me a code</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
       var go = document.getElementById('go');
@@ -109,13 +141,17 @@
       document.getElementById('back').onclick = function () { ask(); };
       ok.onclick = function () {
         ok.disabled = true;
-        WWXWPlus.verify(email, document.getElementById('cd').value, function (r) {
-          ok.disabled = false;
-          if (r.ok) signedIn({ plus: r.plus, plan: r.plan, until: r.until, email: r.email }); else document.getElementById('msg').textContent = r.msg;
-        });
+        WWXWPlus.verify(email, document.getElementById('cd').value, function (r) { ok.disabled = false; if (r.ok) full(); else document.getElementById('msg').textContent = r.msg; });
       };
     }
-    WWXWPlus.status(function (s) { if (s.signedIn) signedIn(s); else ask(); }, true);
+    if (Q.get('paid')) {   // back from Stripe's payment page
+      box.innerHTML = '<p class="mut">Finishing your payment…</p>';
+      WWXWPlus.call({ plus: 'stripesync', session: Q.get('paid') }, function (r) {
+        history.replaceState(null, '', location.pathname);
+        if (r.ok) full(r.plus ? 'Welcome to WWXW Plus. Thanks for supporting West WX Watchers!' + (r.seats > 1 ? ' Add your team below.' : '') : '');
+        else { full(); setTimeout(function () { var m = document.getElementById('msg'); if (m) m.textContent = r.msg || ''; }, 1500); }
+      });
+    } else WWXWPlus.status(function (s) { if (s.signedIn) full(Q.get('cancelled') ? '' : ''); else ask(Q.get('cancelled') ? 'Payment cancelled: nothing was charged.' : ''); }, true);
   })();
   </script>
   <style>
@@ -128,6 +164,14 @@
     button.sec { background: transparent; color: var(--accent); border: 1px solid var(--line); }
     button:disabled { opacity: .6; }
     .msg { color: #C8372B; font-size: 14px; min-height: 1em; }
+    .ok { color: #2E7D32; font-weight: 600; }
+    .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 4px; }
+    .plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--bg); }
+    .plan b { display: block; font-size: 16px; } .plan span { display: block; font-size: 18px; font-weight: 700; color: var(--accent); } .plan small { color: var(--muted); font-size: 12.5px; }
+    .plan.best { border-color: var(--accent); }
+    button.buy { display: block; width: 100%; margin-top: 10px; }
+    textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); }
+    .small { font-size: 12.5px; }
   </style>
 </body>
 </html>
