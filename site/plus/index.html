@@ -83,8 +83,8 @@
     function dmy(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }); }
     function plan(s) {
       if (!s.plus) return '';
-      var w = { founder: 'Founding tester', free: 'Complimentary', paid: 'Paid', team: 'Team member' }[s.plan] || 'Member';
-      return w + (s.until ? (s.plan === 'paid' || s.plan === 'team' ? ', paid up to ' : ', until ') + dmy(s.until) : ', for life');
+      var w = { founder: 'Founding tester', free: 'Complimentary', paid: 'Subscribed', team: 'Team member' }[s.plan] || 'Member';
+      return w + (s.until ? (s.plan === 'paid' || s.plan === 'team' ? ', renews around ' : ', until ') + dmy(s.until) : ', for life');
     }
     var PRICES = '<div class="plans"><div class="plan"><b>Monthly</b><span>A$4.99 a month</span><small>First 7 days free</small></div>'
       + '<div class="plan best"><b>Yearly</b><span>A$39.99 a year</span><small>First 7 days free · save a third</small></div></div>';
