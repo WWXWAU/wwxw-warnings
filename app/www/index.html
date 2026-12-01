@@ -631,7 +631,7 @@ function plusSet(d) {   // a reply from the server: {ok, token?, email, plus, pl
 function plusSignOut() {
   PS.token = null; PS.email = ''; PS.plus = false; PS.plan = ''; PS.until = ''; PS.rcid = ''; PS.pkgs = null; PS.step = 'email'; PS.msg = '';
   plusSave(); plusTellPage(); if (RC && PS.rcUser) { RC.logOut().catch(function () {}); PS.rcUser = null; }
-  plusDraw();
+  plusDraw(); try { $('sPlus').scrollTop = 0; } catch (e) {}
 }
 function plusStatus() {
   if (!PS.token) return Promise.resolve();
@@ -704,7 +704,15 @@ function plusPkgHtml(pk, i) {
     + '<small>' + trial + esc(pr.priceString || '') + (yr ? ' a year' : ' a month') + (yr && pr.pricePerMonthString ? ' (' + esc(pr.pricePerMonthString) + ' a month)' : '') + '</small></button>';
 }
 function plusDraw() {
-  var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>'
+  var signIn = '';
+  if (!PS.token) {
+    signIn = '<p>Sign in with your email first, so Plus also works on the website and any phone. Founding testers: use the email you joined with, and Plus is free.</p>';
+    if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
+      + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
+    else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Email me a code</button>';
+    signIn += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
+  }
+  var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
     + '<ul><li>Storm alerts for your places, the day before</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
     + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li></ul>'
     + '<p class="note">Everything else in the app stays free.</p>';
@@ -714,10 +722,6 @@ function plusDraw() {
     if (PS.plan === 'paid' && PLAT === 'android') h += '<button class="go" onclick="location.href=\'https://play.google.com/store/account/subscriptions?sku=wwxw_plus&package=com.westweatherwatchers.app\'">Manage subscription in Google Play</button>';
     h += '<button class="lnk" onclick="plusSignOut()">Sign out</button>';
   } else if (!PS.token) {
-    h += '<p>Sign in with your email first, so Plus also works on the website and any phone. Founding testers: use the email you joined with, and Plus is free.</p>';
-    if (PS.step === 'code') h += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code">'
-      + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
-    else h += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Email me a code</button>';
   } else {
     h += '<p class="note">Signed in as ' + esc(PS.email) + '.</p>';
     if (!plusBuyable()) h += '<p>Plus can\'t be bought in this app yet.</p>';
@@ -726,10 +730,16 @@ function plusDraw() {
       + 'Paid through Google Play; renews automatically until you cancel.</p>';
     h += '<button class="lnk" onclick="plusRestore()">Restore purchases</button> &nbsp; <button class="lnk" onclick="plusSignOut()">Sign out</button>';
   }
-  h += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>'
-    + '<p class="note"><a href="' + SITE + '/terms/" target="_blank" rel="noopener">Terms</a> · <a href="' + SITE + '/privacy/" target="_blank" rel="noopener">Privacy</a></p>';
+  if (PS.token) h += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
+  h += '<p class="note"><a href="' + SITE + '/terms/" target="_blank" rel="noopener">Terms</a> · <a href="' + SITE + '/privacy/" target="_blank" rel="noopener">Privacy</a></p>';
   $('plusWrap').innerHTML = h;
 }
+// The keyboard covers the bottom of the screen: keep the box being typed in just above it
+function plusFocus(el) {
+  var go = function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); } };
+  setTimeout(go, 350); setTimeout(go, 800);
+}
+try { if (window.visualViewport) visualViewport.addEventListener('resize', function () { var a = document.activeElement; if (a && a.closest && a.closest('#sPlus')) plusFocus(a); }); } catch (e) {}
 function plusCardDraw() {
   var c = $('plusCard'); if (!c) return; c.hidden = !plusBuyable();
   $('plusCardT').textContent = PS.plus ? 'WWXW Plus: you\'re a member' : 'WWXW Plus';
