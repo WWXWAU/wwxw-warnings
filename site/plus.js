@@ -7,6 +7,7 @@
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbyoxJApPxqA86gVVXen0USujHH7OAz3_nEwonfV-8j1G4pWAyKU7aIBRCRxsYZ5DcdJ/exec';
   var TK = 'wwxwPlusToken', ST = 'wwxwPlusStatus', subs = [];
+  var APP_ORIGINS = ['https://localhost', 'capacitor://localhost'];   // the WWXW app (Android, iPhone)
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function post(body) {
@@ -15,6 +16,8 @@
   function tell(s) {
     subs.forEach(function (f) { try { f(s); } catch (e) {} });
     try { if (window.parent !== window) window.parent.postMessage({ wwxwPlus: { plus: !!s.plus, signedIn: !!s.signedIn, email: s.email || '' } }, '*'); } catch (e) {}
+    // the sign-in itself only to the app (its own addresses), so the app and its pages share one sign-in
+    try { if (window.parent !== window) APP_ORIGINS.forEach(function (o) { try { window.parent.postMessage({ wwxwPlusToken: get(TK) || '' }, o); } catch (e) {} }); } catch (e) {}
   }
   function cached() { try { return JSON.parse(get(ST) || 'null'); } catch (e) { return null; } }
   var P = window.WWXWPlus = {
@@ -55,4 +58,12 @@
   };
   // In the app: say who's signed in as soon as a page loads
   try { if (window.parent !== window) { var c0 = cached(); if (c0) tell(c0); } } catch (e) {}
+  // The app signed in (or out, or bought Plus) on its own Plus screen: this page follows
+  window.addEventListener('message', function (e) {
+    if (APP_ORIGINS.indexOf(e.origin) < 0 || e.source !== window.parent || !e.data || typeof e.data.wwxwSetToken !== 'string') return;
+    var t = e.data.wwxwSetToken;
+    if (t === (get(TK) || '')) { if (e.data.fresh) P.status(function () {}, true); return; }
+    set(ST, null); set(TK, t || null);
+    if (t) P.status(function (s) { tell(s); }, true); else tell({ signedIn: false, plus: false });
+  });
 })();

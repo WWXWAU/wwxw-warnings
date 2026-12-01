@@ -112,6 +112,15 @@ body{display:flex;flex-direction:column;padding:0;overflow:hidden;}
 #sPlus .wrap{max-width:460px;margin:0 auto;padding:28px 22px;}
 #sPlus h2{margin:6px 0 4px;font-size:24px;}
 #sPlus ul{padding-left:20px;line-height:1.7;}
+#sPlus{overflow-y:auto;-webkit-overflow-scrolling:touch;}
+#sPlus .badge{background:var(--accent);color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;}
+#sPlus li small{color:var(--muted);}
+#sPlus .pk{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--surface);min-height:64px;}
+#sPlus .pk b{font-size:16px;}#sPlus .pk small{display:block;color:var(--muted);font-size:13px;margin-top:2px;}#sPlus .pk .save{float:right;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;}
+#sPlus input{width:100%;min-height:46px;margin:6px 0;font-size:16px;}#sPlus .go{width:100%;min-height:48px;border-radius:999px;background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:600;margin-top:6px;}
+#sPlus .lnk{background:transparent;border:0;color:var(--accent);padding:8px 0;min-height:0;font-size:14px;}#sPlus .pmsg{margin:10px 0;font-size:14px;}#sPlus .pmsg.err{color:#c0392b;}
+.pluscard{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0 12px;background:var(--surface);}
+.pluscard b{display:block;font-size:14.5px;}.pluscard small{color:var(--muted);font-size:12.5px;}
 #sPlus .soon{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;background:var(--line);color:var(--muted);font-weight:600;}
 body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: the page gets the whole screen */
 .actions{bottom:0;}
@@ -124,20 +133,14 @@ body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: t
 </head>
 <body>
 <div class="top"><div class="in"><b>WEST WX WATCHERS</b><span id="tabName" style="font-size:13.5px;color:#E2EEF0">Alerts</span></div></div>
-<div id="sPlus" class="screen"><div class="wrap">
-  <span class="plus" style="background:var(--accent);color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700">WWXW Plus</span>
-  <h2>Farm forecast</h2>
-  <p>Seven days of farm weather on a 25 km grid across the agricultural areas:</p>
-  <ul><li>Spraying conditions hour by hour (Delta T, wind, inversion risk)</li><li>Evapotranspiration for short and tall crops</li>
-  <li>Soil temperature</li><li>Frost and fog, night by night</li><li>Any town, with a tap-for-details map</li></ul>
-  <span class="soon">Coming soon to WWXW Plus</span>
-</div></div>
+<div id="sPlus" class="screen"><div class="wrap" id="plusWrap"></div></div>
 <div id="sWeb" class="screen" style="position:relative"><iframe id="web" title="West WX Watchers" allow="geolocation; fullscreen" allowfullscreen></iframe></div>
 <div id="sAlerts" class="screen on">
 <div class="wrap">
   <h1>Alerts</h1>
   <p class="lead">Notifications on this phone for the places, rivers and weather you choose in Western Australia.</p>
 
+  <button id="plusCard" class="pluscard" onclick="openPlus()" hidden><span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700">Plus</span><span><b id="plusCardT">WWXW Plus</b><small id="plusCardS">Storm alerts for your places, road closure alerts and the full farm forecast</small></span></button>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
 
   <div class="box">
@@ -573,6 +576,7 @@ window.addEventListener('load', function () {
       PLUS.owned = !!e.data.wwxwPlus.plus; try { localStorage.setItem('wwxwPlus', PLUS.owned ? '1' : '0'); } catch (x) {} drawTabs(); var b = document.querySelector('#tabs button[data-id="' + curTab + '"]'); if (b) b.setAttribute('aria-selected', 'true'); return;
     }
     if (!/^https:\/\/(www\.)?westweatherwatchers\.com$/.test(e.origin) || !e.data || typeof e.data.wwxwPath !== 'string') return;
+    if (/^\/plus\b/.test(e.data.wwxwPath) && plusBuyable()) { webPath = null; openPlus(); return; }
     var t = tabFor(e.data.wwxwPath); webPath = e.data.wwxwPath;
     if (t[0] === 'alerts') return;
     $('tabName').textContent = (TABS.filter(function (x) { return x[0] === t[0]; })[0] || TABS[0])[1];
@@ -592,6 +596,164 @@ window.addEventListener('load', function () {
       else { say('Couldn\'t check your settings just now (' + d.msg + '). Your alerts are unchanged.'); }
     }).catch(function () { say('Couldn\'t reach West WX Watchers to check your settings. Your alerts are unchanged.'); });
   }
+});
+</script>
+<script>
+// ---------------------------------------------------------------------------------
+// WWXW Plus in the app (Dec 2026). Sign in with email + code (Plus.gs), then buy through Google Play via RevenueCat.
+// The purchase belongs to the email (RevenueCat user = rcid from the server), so Plus also works on the website and
+// any phone; the server checks RevenueCat ('sync') and keeps the members sheet. iPhone: not until Apple payments
+// are set up (App Store rule 3.1.1), so the screen is Android only. The app shares its sign-in with its pages (plus.js).
+var RC_KEY = { android: 'goog_OtbJZVENWGIbwiROEJxgWaynlxB' }, RC_ENT = 'west_weather_watchers_plus';
+var PLAT = (window.Capacitor && Capacitor.getPlatform) ? Capacitor.getPlatform() : 'web';
+var RC = window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins.Purchases : null;
+var PS = { token: null, email: '', plus: false, plan: '', until: '', rcid: '', pkgs: null, step: 'email', sentTo: '', msg: '', err: false, busy: false, rcUser: null };
+try { PS.token = localStorage.getItem("wwxwAppPlusToken"); var _pc = JSON.parse(localStorage.getItem("wwxwAppPlusSt") || "null"); if (_pc) { PS.email = _pc.email; PS.plus = _pc.plus; PS.plan = _pc.plan; PS.until = _pc.until; PS.rcid = _pc.rcid; } } catch (e) {}
+function plusBuyable() { return PLAT === 'android' && !!RC; }
+function plusPost(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function plusSave() {
+  try {
+    if (PS.token) { localStorage.setItem('wwxwAppPlusToken', PS.token); localStorage.setItem('wwxwAppPlusSt', JSON.stringify({ email: PS.email, plus: PS.plus, plan: PS.plan, until: PS.until, rcid: PS.rcid })); }
+    else { localStorage.removeItem('wwxwAppPlusToken'); localStorage.removeItem('wwxwAppPlusSt'); }
+    localStorage.setItem('wwxwPlus', PS.plus ? '1' : '0');
+  } catch (e) {}
+  PLUS.owned = !!PS.plus; drawTabs();
+  var b = document.querySelector('#tabs button[data-id="' + curTab + '"]'); if (b && !$('sPlus').classList.contains('on')) b.setAttribute('aria-selected', 'true');
+  plusCardDraw();
+}
+function plusTellPage(fresh) { try { $('web').contentWindow.postMessage({ wwxwSetToken: PS.token || '', fresh: !!fresh }, SITE); } catch (e) {} }
+function plusSet(d) {   // a reply from the server: {ok, token?, email, plus, plan, until, rcid}
+  if (d.token) PS.token = d.token;
+  PS.email = d.email || PS.email; PS.plus = !!d.plus; PS.plan = d.plan || ''; PS.until = d.until || ''; PS.rcid = d.rcid || PS.rcid;
+  plusSave(); plusTellPage(true);
+}
+function plusSignOut() {
+  PS.token = null; PS.email = ''; PS.plus = false; PS.plan = ''; PS.until = ''; PS.rcid = ''; PS.pkgs = null; PS.step = 'email'; PS.msg = '';
+  plusSave(); plusTellPage(); if (RC && PS.rcUser) { RC.logOut().catch(function () {}); PS.rcUser = null; }
+  plusDraw();
+}
+function plusStatus() {
+  if (!PS.token) return Promise.resolve();
+  return plusPost({ plus: 'status', token: PS.token }).then(function (d) {
+    if (d && d.ok) plusSet(d); else if (d && d.signedOut) plusSignOut();
+  }).catch(function () {});
+}
+// RevenueCat: set up once, as this member
+function rcReady() {
+  if (!plusBuyable() || !PS.rcid) return Promise.reject(new Error('no'));
+  if (PS.rcUser === PS.rcid) return Promise.resolve();
+  var first = PS.rcUser === null && !window._rcConf;
+  var p = first ? RC.configure({ apiKey: RC_KEY.android, appUserID: PS.rcid }) : RC.logIn({ appUserID: PS.rcid });
+  window._rcConf = true;
+  return p.then(function () { PS.rcUser = PS.rcid; });
+}
+function rcLoad() {
+  if (!plusBuyable() || !PS.token || PS.plus) return;
+  rcReady().then(function () { return RC.getOfferings(); }).then(function (o) {
+    var cur = o && o.current; PS.pkgs = cur ? cur.availablePackages || [] : [];
+    if (!PS.pkgs.length) plusMsg('Plans couldn\'t be loaded just now. Try again in a minute.', true); else plusDraw();
+  }).catch(function (e) { plusMsg('Google Play couldn\'t be reached (' + (e && e.message || e) + ').', true); });
+}
+function rcActive(ci) { try { return !!(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active[RC_ENT]); } catch (e) { return false; } }
+function plusSync(ci, tries) {   // the server checks RevenueCat and adds the member
+  plusMsg('Switching on Plus…');
+  return plusPost({ plus: 'sync', token: PS.token }).then(function (d) {
+    if (d && d.ok && d.plus) { plusSet(d); PS.msg = ''; plusMsg('Welcome to WWXW Plus. Thanks for supporting West WX Watchers!'); return; }
+    if (rcActive(ci) && (tries || 0) < 3) { setTimeout(function () { plusSync(ci, (tries || 0) + 1); }, 4000); return; }
+    if (rcActive(ci)) { PS.plus = true; plusSave(); plusMsg('Your purchase went through. Plus can take a few minutes to switch on everywhere.'); return; }
+    plusMsg(d && d.msg ? d.msg : 'No active Plus purchase found for ' + PS.email + '.', true);
+  }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Your purchase is safe: tap Restore purchases later.', true); });
+}
+function plusBuy(i) {
+  var pk = PS.pkgs && PS.pkgs[i]; if (!pk || PS.busy) return;
+  PS.busy = true; plusMsg('Opening Google Play…');
+  rcReady().then(function () { return RC.purchasePackage({ aPackage: pk }); }).then(function (r) {
+    PS.busy = false; return plusSync(r && r.customerInfo);
+  }).catch(function (e) {
+    PS.busy = false;
+    if (e && (e.userCancelled || e.code === '1' || /cancel/i.test(e.message || ''))) { plusMsg(''); return; }
+    plusMsg('The purchase didn\'t go through (' + (e && e.message || e) + '). You haven\'t been charged.', true);
+  });
+}
+function plusRestore() {
+  if (PS.busy) return; PS.busy = true; plusMsg('Checking Google Play for a Plus purchase…');
+  rcReady().then(function () { return RC.restorePurchases(); }).then(function (r) { PS.busy = false; return plusSync(r && r.customerInfo); })
+    .catch(function (e) { PS.busy = false; plusMsg('Couldn\'t check Google Play (' + (e && e.message || e) + ').', true); });
+}
+function plusCode() {
+  var em = ($('psEmail') || {}).value || ''; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { plusMsg('Please type your full email address.', true); return; }
+  plusMsg('Sending a code…');
+  plusPost({ plus: 'code', email: em.trim() }).then(function (d) {
+    if (d && d.ok) { PS.step = 'code'; PS.sentTo = em.trim(); PS.msg = d.msg; PS.err = false; plusDraw(); } else plusMsg(d && d.msg || 'Couldn\'t send a code.', true);
+  }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
+}
+function plusVerify() {
+  var cd = ($('psCode') || {}).value || ''; plusMsg('Checking…');
+  plusPost({ plus: 'verify', email: PS.sentTo, code: cd }).then(function (d) {
+    if (d && d.ok) { PS.step = 'email'; PS.msg = ''; plusSet(d); plusDraw(); if (!PS.plus) rcLoad(); }
+    else plusMsg(d && d.msg || 'That code didn\'t work.', true);
+  }).catch(function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
+}
+function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); } }
+function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
+function plusPkgHtml(pk, i) {
+  var pr = pk.product || {}, yr = pk.packageType === 'ANNUAL' || /annual|year/i.test(pk.identifier), opt = pr.defaultOption || {}, fr = opt.freePhase;
+  var trial = fr ? 'First 7 days free, then ' : '';
+  return '<button class="pk" onclick="plusBuy(' + i + ')">' + (yr ? '<span class="save">Best value</span>' : '') + '<b>' + (yr ? 'Yearly' : 'Monthly') + '</b>'
+    + '<small>' + trial + esc(pr.priceString || '') + (yr ? ' a year' : ' a month') + (yr && pr.pricePerMonthString ? ' (' + esc(pr.pricePerMonthString) + ' a month)' : '') + '</small></button>';
+}
+function plusDraw() {
+  var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>'
+    + '<ul><li>Storm alerts for your places, the day before</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
+    + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li></ul>'
+    + '<p class="note">Everything else in the app stays free.</p>';
+  if (PS.token && PS.plus) {
+    h += '<p class="pmsg"><b>You\'re a WWXW Plus member</b> (' + esc(PS.email) + ').<br>'
+      + (PS.plan === 'founder' ? 'Founding member: free for life. Thank you!' : PS.plan === 'free' ? (PS.until ? 'Free until ' + plusDate(PS.until) + '.' : 'Free for life.') : 'Paid' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.') + '</p>';
+    if (PS.plan === 'paid' && PLAT === 'android') h += '<button class="go" onclick="location.href=\'https://play.google.com/store/account/subscriptions?sku=wwxw_plus&package=com.westweatherwatchers.app\'">Manage subscription in Google Play</button>';
+    h += '<button class="lnk" onclick="plusSignOut()">Sign out</button>';
+  } else if (!PS.token) {
+    h += '<p>Sign in with your email first, so Plus also works on the website and any phone. Founding testers: use the email you joined with, and Plus is free.</p>';
+    if (PS.step === 'code') h += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code">'
+      + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
+    else h += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Email me a code</button>';
+  } else {
+    h += '<p class="note">Signed in as ' + esc(PS.email) + '.</p>';
+    if (!plusBuyable()) h += '<p>Plus can\'t be bought in this app yet.</p>';
+    else if (!PS.pkgs) h += '<p class="note">Loading plans…</p>';
+    else h += PS.pkgs.map(plusPkgHtml).join('') + '<p class="note">Cancel any time in Google Play. If you cancel during the free week you won\'t be charged. '
+      + 'Paid through Google Play; renews automatically until you cancel.</p>';
+    h += '<button class="lnk" onclick="plusRestore()">Restore purchases</button> &nbsp; <button class="lnk" onclick="plusSignOut()">Sign out</button>';
+  }
+  h += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>'
+    + '<p class="note"><a href="' + SITE + '/terms/" target="_blank" rel="noopener">Terms</a> · <a href="' + SITE + '/privacy/" target="_blank" rel="noopener">Privacy</a></p>';
+  $('plusWrap').innerHTML = h;
+}
+function plusCardDraw() {
+  var c = $('plusCard'); if (!c) return; c.hidden = !plusBuyable();
+  $('plusCardT').textContent = PS.plus ? 'WWXW Plus: you\'re a member' : 'WWXW Plus';
+  $('plusCardS').textContent = PS.plus ? 'Tap to see your membership' : 'Storm alerts for your places, road closure alerts and the full farm forecast';
+}
+function openPlus() {
+  if (!plusBuyable()) return;
+  $('tabName').textContent = 'WWXW Plus';
+  Array.prototype.forEach.call($('tabs').children, function (b) { b.setAttribute('aria-selected', 'false'); });
+  $('sAlerts').classList.remove('on'); $('sWeb').classList.remove('on'); $('sPlus').classList.add('on');
+  plusDraw(); plusStatus().then(function () { plusDraw(); rcLoad(); });
+}
+// a page in the app signed in or out on its own (the website's Plus page): the app follows
+window.addEventListener('message', function (e) {
+  if (e.origin !== SITE && e.origin !== SITE.replace('://', '://www.')) return;
+  if (!e.data || typeof e.data.wwxwPlusToken !== 'string') return;
+  var t = e.data.wwxwPlusToken;
+  if (t && t !== PS.token) { PS.token = t; plusStatus(); }
+  else if (!t && PS.token) plusTellPage();   // the page isn't signed in yet: give it the app's sign-in
+});
+document.addEventListener('DOMContentLoaded', function () {
+  try { $('web').addEventListener('load', function () { if (PS.token) setTimeout(function () { plusTellPage(); }, 300); }); } catch (e) {}
+  plusCardDraw(); if (PS.token) plusStatus();
+  if (plusBuyable() && PS.rcid) rcReady().catch(function () {});
 });
 </script>
 <script>
