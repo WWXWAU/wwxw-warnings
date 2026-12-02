@@ -5,7 +5,8 @@ name: Outlook nowcast
 # Published to the nowcast-data branch (replaced each time): nowcast_1deg.json.gz, sondes.json, anom_hist.json.
 # A shadow test for now: the outlook scores it against lightning next to the plain outlook before it's used.
 # The schedule only starts once GitHub has registered it; a manual run fills any gap.
-# Every balloon flight is also kept in the library on the sondes-archive branch (grid1/sondes_archive.py).
+# Every balloon flight is also kept in the library on the sondes-archive branch (grid1/sondes_archive.py), including
+# extra out-of-cycle releases on unstable days (grid1/sondes_extra.py: four in-between hours a day, asked gently).
 on:
   schedule:
     - cron: '20 0-11 * * *'
@@ -65,6 +66,7 @@ jobs:
             mkdir lib && git -C lib init -q -b sondes-archive && git -C lib remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           fi
           python grid1/sondes_archive.py nc/sondes.json lib
+          timeout 300 python grid1/sondes_extra.py lib || echo "Extra releases not checked this time"   # out-of-cycle balloons (unstable days)
           cd lib && git add -A
           if ! git diff --cached --quiet; then
             git -c user.name=wwxw-bot -c user.email=actions@users.noreply.github.com commit -qm "Balloon flights"
