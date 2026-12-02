@@ -126,12 +126,13 @@
     var BOX = { w: 112.5, e: 129.5, n: -13.3, s: -35.6 }, IMG_W = 360;
     function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
     function latOf(y) { return (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI; }
-    function smooth(P) {
-      var sp = step(P), yN = mercY(BOX.n), yS = mercY(BOX.s), W = IMG_W, H = Math.round(W * (yN - yS) / ((BOX.e - BOX.w) * Math.PI / 180));
+    function smooth(P, B, W) {   // B: the box to draw (default all WA), W: its width in pixels
+      B = B || BOX; W = W || IMG_W;
+      var sp = step(P), yN = mercY(B.n), yS = mercY(B.s), H = Math.max(2, Math.round(W * (yN - yS) / ((B.e - B.w) * Math.PI / 180))), hs = Math.max(1, Math.round(W / IMG_W * 0.6)) * 7;
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       var g = cv.getContext('2d'), im = g.createImageData(W, H), d = im.data;
       var pts = [];   // every grid point in the box: signal points from the feed, the rest have nothing
-      for (var la = Math.ceil(BOX.s / sp) * sp; la <= BOX.n; la += sp) for (var lo = Math.ceil(BOX.w / sp) * sp; lo <= BOX.e; lo += sp) {
+      for (var la = Math.ceil((B.s - 3.5) / sp) * sp; la <= B.n + 3.5; la += sp) for (var lo = Math.ceil((B.w - 3.5) / sp) * sp; lo <= B.e + 3.5; lo += sp) {
         var x = P[la + ',' + lo]; pts.push({ la: la, lo: lo, L: x ? x[0] : -9 });
       }
       var SIG = 1.05, CUT = 3, s2 = 2 * SIG * SIG, ns2 = 2 * (0.5 * sp) * (0.5 * sp), ncut = 1.5 * sp;
@@ -139,7 +140,7 @@
       for (var j = 0; j < H; j++) {
         var lat = latOf(yN - (j + 0.5) / H * (yN - yS)), row = pts.filter(function (q) { return Math.abs(q.la - lat) <= CUT; });
         for (var i = 0; i < W; i++) {
-          var lng = BOX.w + (i + 0.5) / W * (BOX.e - BOX.w), den = 0, f = [0, 0, 0, 0], sn = 0, sd = 0;
+          var lng = B.w + (i + 0.5) / W * (B.e - B.w), den = 0, f = [0, 0, 0, 0], sn = 0, sd = 0;
           for (var k = 0; k < row.length; k++) {
             var q = row[k], dy = q.la - lat, dx = q.lo - lng; if (dy > CUT || dy < -CUT || dx > CUT || dx < -CUT) continue;
             var r2 = dx * dx + dy * dy; if (r2 > CUT * CUT) continue;
@@ -150,7 +151,7 @@
           if (!den || !sd || sn / sd < 0.5) continue;
           var t = f[3] / den >= 0.45 ? 3 : f[2] / den >= 0.45 ? 2 : f[1] / den >= 0.45 ? 1 : f[0] / den >= 0.25 ? 0 : -1;
           if (t < 0) continue;
-          if (t === 0 && (i + j) % 7 > 1) { var o0 = (j * W + i) * 4; d[o0] = cols[0][0]; d[o0 + 1] = cols[0][1]; d[o0 + 2] = cols[0][2]; d[o0 + 3] = 70; continue; }   // hatched
+          if (t === 0 && (i + j) % hs > hs * 2 / 7) { var o0 = (j * W + i) * 4; d[o0] = cols[0][0]; d[o0 + 1] = cols[0][1]; d[o0 + 2] = cols[0][2]; d[o0 + 3] = 70; continue; }   // hatched
           var o = (j * W + i) * 4, c = cols[t]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = t === 0 ? 235 : 190;
         }
       }
@@ -169,7 +170,21 @@
     function setImage(P) {
       if (!map || !map.isStyleLoaded || !map.getSource('cells')) return;
       map.getSource('cells').updateImage({ url: smooth(P), coordinates: [[BOX.w, BOX.n], [BOX.e, BOX.n], [BOX.e, BOX.s], [BOX.w, BOX.s]] });
+      drawHi();
     }
+    // Zoomed in (Tom, 2 Dec: blurry): the part on screen is drawn again at screen sharpness over the whole-WA picture
+    var hiT = null;
+    function drawHi() {
+      if (!map || !map.getSource('cellsHi')) return;
+      var off = function () { map.setLayoutProperty('cellsHi', 'visibility', 'none'); map.setPaintProperty('cells', 'raster-opacity', 0.9); };
+      if (map.getZoom() < 5.2) { off(); return; }
+      var b = map.getBounds(), B = { w: Math.max(BOX.w, b.getWest()), e: Math.min(BOX.e, b.getEast()), n: Math.min(BOX.n, b.getNorth()), s: Math.max(BOX.s, b.getSouth()) };
+      if (B.e - B.w < 0.05 || B.n - B.s < 0.05) { off(); return; }
+      var el = map.getContainer(), px = Math.min(1100, Math.round(el.clientWidth * Math.min(2, window.devicePixelRatio || 1) * (B.e - B.w) / (b.getEast() - b.getWest())));
+      map.getSource('cellsHi').updateImage({ url: smooth(F.days[day] || {}, B, Math.max(60, px)), coordinates: [[B.w, B.n], [B.e, B.n], [B.e, B.s], [B.w, B.s]] });
+      map.setLayoutProperty('cellsHi', 'visibility', 'visible'); map.setPaintProperty('cells', 'raster-opacity', 0.35);   // the soft picture stays faintly at the edges while panning
+    }
+    function drawHiSoon() { clearTimeout(hiT); hiT = setTimeout(drawHi, 120); }
     function drawDay() {
       var P = F.days[day] || {}, ds = Object.keys(F.days).sort();
       document.getElementById('days').innerHTML = ds.map(function (d, i) { return '<button type="button" aria-pressed="' + (d === day) + '" data-d="' + d + '">' + esc(dayName(d, i)) + '</button>'; }).join('');
@@ -216,6 +231,9 @@
         map.addSource('omt', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
         map.addLayer({ id: 'wa-fill', type: 'fill', source: 'wa', paint: { 'fill-color': css('--land') } });
         map.addLayer({ id: 'cells', type: 'raster', source: 'cells', paint: { 'raster-opacity': 0.9, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+        map.addSource('cellsHi', { type: 'image', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', coordinates: [[BOX.w, BOX.n], [BOX.e, BOX.n], [BOX.e, BOX.s], [BOX.w, BOX.s]] });
+        map.addLayer({ id: 'cellsHi', type: 'raster', source: 'cellsHi', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.9, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+        map.on('moveend', drawHiSoon);
         map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': css('--ocean') } });
         map.addLayer({ id: 'dist', type: 'line', source: 'dist', paint: { 'line-color': LBL, 'line-opacity': 0.3, 'line-width': 0.8, 'line-dasharray': [3, 2] } });
         map.addLayer({ id: 'wa-line', type: 'line', source: 'wa', paint: { 'line-color': css('--coast'), 'line-width': 1.1 } });
