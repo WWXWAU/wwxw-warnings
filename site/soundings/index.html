@@ -190,9 +190,9 @@
       img.src = url;
     }
     function flights(sid) {
-      var sel = document.getElementById('fl'), F = (IDX[sid] && IDX[sid].flights) || [];
+      var sel = document.getElementById('fl'), F = (IDX[sid] && IDX[sid].flights) || [], X = (IDX[sid] && IDX[sid].extra) || [];
       sel.innerHTML = '<option value="">Latest</option>' + F.map(function (k) { var d = new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10)));
-        return '<option value="' + k + '">' + d.toLocaleString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric' }) + '</option>'; }).join('');
+        return '<option value="' + k + '">' + d.toLocaleString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric' }) + (X.indexOf(k) >= 0 || [0, 11, 12, 23].indexOf(+k.slice(8, 10)) < 0 ? ' · extra release' : '') + '</option>'; }).join('');
     }
     function show(sid, key) {
       cur = sid; document.querySelectorAll('#st button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.id === sid); });
@@ -267,7 +267,7 @@
         <div class="key"><span style="color:#D8342B">&#9644; temperature</span> <span style="color:#1E9E52">&#9644; dew point</span> <span style="color:#555">&#9476; lifted parcel (from the ground)</span> <span>LCL cloud base · LFC free convection · EL storm tops</span> <span style="color:#D8342B;opacity:.6">&#9632; CAPE</span> <span style="color:#3B6FD8;opacity:.6">&#9632; CIN</span></div></div>
       <div class="card" id="ix"></div>
     </div>
-    <p class="mut">Data: Bureau of Meteorology radiosonde flights, from the WMO network via the University of Wyoming upper-air archive. Balloons go up at about 7 am and 7 pm WST (not every station every time). The lifted parcel starts from the surface reading at launch, so a morning flight usually shows less CAPE than the afternoon will have.</p>
+    <p class="mut">Data: Bureau of Meteorology radiosonde flights, from the WMO network via the University of Wyoming upper-air archive. Balloons go up at about 7 am and 7 pm WST (not every station every time). On unstable days the Bureau sometimes sends up an extra balloon at another time; those are marked “extra release” in the Flight list. The lifted parcel starts from the surface reading at launch, so a morning flight usually shows less CAPE than the afternoon will have.</p>
   </main>
   <style>
     main.wide { max-width: 1100px; }
