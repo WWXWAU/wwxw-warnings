@@ -685,6 +685,51 @@
           { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': css('--water') } }   // the other states: out of the picture (WA's border is 129°E)
         ] };
     }
+
+    // ---- every road closure and restriction in WA (Main Roads and shires, roads-all.json: what the road alerts use)
+    function allRoads(key, at) {
+      fetch(DATA + 'roads-all.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (A) {
+        if (!A || !A.features || !map) return;
+        var keyOf = function (p) { return p.src === 'mrwa' ? 'M' + p.id : null; };
+        var lv = function (p) { return /clos/i.test(p.type || '') && !/open/i.test(p.type || '') ? 2 : 1; };
+        A.features.forEach(function (f) { f.properties._lv = lv(f.properties); f.properties._k = keyOf(f.properties) || ''; });
+        if (!map.getSource('allroads')) {
+          map.addSource('allroads', { type: 'geojson', data: A });
+          map.addLayer({ id: 'allroads', type: 'line', source: 'allroads', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round' },
+            paint: { 'line-color': ['case', ['==', ['get', '_lv'], 2], '#D32F2F', '#F57C00'], 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 10, 6, 14, 9] } });
+          map.addLayer({ id: 'allroads-pt', type: 'circle', source: 'allroads', filter: ['==', ['geometry-type'], 'Point'],
+            paint: { 'circle-radius': 6, 'circle-color': ['case', ['==', ['get', '_lv'], 2], '#D32F2F', '#F57C00'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+          ['allroads', 'allroads-pt'].forEach(function (l) {
+            map.on('click', l, function (e) { roadCard(e.features[0].properties, e.lngLat); });
+            map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
+          });
+        } else map.getSource('allroads').setData(A);
+        var f = key ? A.features.filter(function (x) { return x.properties._k === key; })[0] : null;
+        if (!f && key && at && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(at)) {   // shire reports have no id: the one nearest where the alert said
+          var a0 = at.split(',').map(Number), bd = 0.12;
+          A.features.forEach(function (x) { var c = x.geometry.coordinates; while (typeof c[0] !== 'number') c = c[Math.floor(c.length / 2)];
+            var d = Math.hypot(c[0] - a0[1], c[1] - a0[0]); if (d < bd) { bd = d; f = x; } });
+        }
+        if (f) {
+          var cs = [], add = function (c) { if (typeof c[0] === 'number') cs.push(c); else c.forEach(add); }; add(f.geometry.coordinates);
+          var b = cs.reduce(function (bb, c) { return [Math.min(bb[0], c[0]), Math.min(bb[1], c[1]), Math.max(bb[2], c[0]), Math.max(bb[3], c[1])]; }, [180, 90, -180, -90]);
+          var mid = cs[Math.floor(cs.length / 2)];
+          map.fitBounds([[b[0] - 0.05, b[1] - 0.05], [b[2] + 0.05, b[3] + 0.05]], { padding: 60, maxZoom: 12, duration: 900 });
+          setTimeout(function () { roadCard(f.properties, { lng: mid[0], lat: mid[1] }); }, 950);
+        } else if (key && at && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(at)) {   // gone from the list (reopened): still show where it was
+          var ll = at.split(',').map(Number); map.flyTo({ center: [ll[1], ll[0]], zoom: 10 });
+          roadCard({ road: 'This road', type: 'No longer on the closures list (reopened)', where: '' }, { lng: ll[1], lat: ll[0] });
+        }
+      });
+    }
+    var rcard = null;
+    function roadCard(p, ll) {
+      if (rcard) rcard.remove();
+      var h = '<b>' + esc(p.road || p.where || 'Road') + '</b><br><span style="display:inline-block;margin:3px 0;padding:1px 8px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;background:' + (+p._lv === 2 ? '#D32F2F' : '#F57C00') + '">' + esc(p.type || '') + '</span>'
+        + (p.where && p.where !== p.road ? '<br>' + esc(p.where) : '') + (p.note ? '<br><span style="color:var(--muted)">' + esc(p.note) + '</span>' : '')
+        + (p.inc ? '<br><span style="color:var(--muted)">Cause: ' + esc(p.inc) + '</span>' : '') + (p.updated ? '<br><span style="color:var(--muted);font-size:11.5px">Updated ' + esc(p.updated) + (p.src === 'mrwa' ? ' · Main Roads WA' : p.shire ? ' · ' + esc(p.shire) : '') + '</span>' : '');
+      rcard = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '290px', offset: 10 }).setLngLat(ll).setHTML('<div style="font-size:13px;line-height:1.45">' + h + '</div>').addTo(map);
+    }
     function initMap() {
       map = new maplibregl.Map({ container: 'map', style: style(), attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
         bounds: WA, fitBoundsOptions: { padding: fitPad() }, minZoom: 3, maxZoom: 13 });
@@ -1132,6 +1177,11 @@
         $('stamp').textContent = 'Updated ' + new Date(D.made).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }) + ' · ' + G.filter(function (g) { return !g.off_air; }).length + ' of ' + G.length + ' gauges reporting';
         fillDistricts(); drawPills(); drawState(); drawLists(); drawTable();
         if (first) { drawKey(); initMap();
+          // a link from a road closure alert (?road=M349265, or ?roads=all for a summary): every closure in WA on the map,
+          // zoomed to that road with its details (Tom, 2 Dec: the alert's road wasn't on the map: flood-only list)
+          var qs0 = new URLSearchParams(location.search);
+          if (qs0.get('road') || qs0.get('roads')) { var rgo = function () { allRoads(qs0.get('road'), qs0.get('at')); };
+            if (map && map.loaded && map.loaded()) rgo(); else if (map && map.once) map.once('load', function () { setTimeout(rgo, 200); }); }
           // a link to one gauge (?g=802055, e.g. from an alert): open it once the map is up
           var qg = new URLSearchParams(location.search).get('g');
           if (qg && byId(qg)) { var done = false, go = function () { if (!done) { done = true; pick(qg, true); } };
