@@ -339,7 +339,7 @@ function body(k) {
       + '<p class="hint" style="margin-top:6px">' + { severe: 'Only when severe storms are possible or likely at one of your places.', likely: 'When storms are likely or severe at one of your places.', possible: 'Also the "possible" areas: a model or two has storms. Lower confidence.' }[P.storm.lv] + '</p></div>'
       + ck('storm.eve', 'The evening before', 'Tomorrow\'s outlook for your places') + (P.storm.eve ? '<div class="two">At ' + hsel('storm.eh', P.storm.eh, [15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
       + ck('storm.am', 'Morning update', P.storm.eve ? 'Only if the outlook changed overnight' : 'Today\'s outlook for your places') + (P.storm.am ? '<div class="two">At ' + hsel('storm.ah', P.storm.ah, [5, 6, 7, 8, 9]) + '</div>' : '')
-      + '<p class="hint">Each alert says how likely (Low, Medium or High confidence), when, which way storms move, and the main threat if severe.</p>';
+      + '<p class="hint">Each alert says how likely (Low, Medium or High confidence), when, which way storms move, and the main threat if severe. Alerts are for the area within about 50 km of each place: not every spot in it gets a storm, and the alert says how likely your place is. In the north in the wet season you\'re told when storms start or get worse, not every day they carry on.</p>';
   }
   if (k === 'road') {
     var RR = ['Kimberley', 'Pilbara', 'Gascoyne & Mid West', 'Goldfields & Esperance', 'Wheatbelt', 'Perth', 'South West', 'Great Southern'];
