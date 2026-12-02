@@ -55,7 +55,7 @@ jobs:
           ls dev/*.enc | sort | head -n -8 | while read x; do git rm -q "$x" "${x%.enc}.key"; done
           git add dev; git commit -q -m "dev copy $n"; git push -q origin HEAD:ewn-dev
       - name: Save the state
-        if: steps.f.outputs.new == '1'
+        if: steps.f.outputs.new == '1' || steps.f.outputs.read == '1'
         run: |
           git config user.name "wwxw-bot"; git config user.email "wwxw-bot@users.noreply.github.com"
           git add -A data/ewn

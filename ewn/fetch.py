@@ -24,6 +24,12 @@ new = h != state.get('hash') or os.environ.get('FORCE') == '1'
 lm = parsedate_to_datetime(lastmod).astimezone(AWST) if lastmod else None
 # a map counts for today if it was published today after 5 am AWST
 fresh = lm is not None and lm.strftime('%Y-%m-%d') == today and lm.hour >= 5
+# catch-up (2 Dec: GitHub skipped every run on 1 Dec): still yesterday's map and yesterday was never read -> read it for yesterday
+yday = (now - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
+late = (not fresh and lm is not None and lm.strftime('%Y-%m-%d') == yday and lm.hour >= 5
+        and not os.path.exists(f'data/ewn/{yday}.json'))
+if late:
+    print(f"yesterday's map was never read: reading it now for {yday}")
 print(f'{len(img)} bytes, Last-Modified {lm.strftime("%Y-%m-%d %H:%M AWST") if lm else "?"}, ' +
       ('new' if new else 'unchanged') + ', ' + ("today's map" if fresh else "not today's map yet"))
 
@@ -32,11 +38,12 @@ stamp = now.strftime('%Y%m%d-%H%M')
 path = f'ewn-tmp/ewn-{stamp}.png'
 open(path, 'wb').write(img)
 read = '0'
-if new and fresh:
+day = today if fresh else yday
+if (new and fresh) or late:
     im, res, masks = extract.extract(path)
-    res.update({'date': today, 'seen': now.strftime('%Y-%m-%d %H:%M'), 'published': lm.strftime('%Y-%m-%d %H:%M')})
-    json.dump(res, open(f'data/ewn/{today}.json', 'w'))
-    extract.preview(im, masks, f'data/ewn/{today}.png')
+    res.update({'date': day, 'seen': now.strftime('%Y-%m-%d %H:%M'), 'published': lm.strftime('%Y-%m-%d %H:%M')})
+    json.dump(res, open(f'data/ewn/{day}.json', 'w'))
+    extract.preview(im, masks, f'data/ewn/{day}.png')
     print('areas:', json.dumps(res['px']), '| storm areas', len(res['storms']), '| severe areas', len(res['severe']))
     read = '1'
     # keep 60 days of pictures (the areas themselves are tiny and stay)
