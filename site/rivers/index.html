@@ -726,12 +726,18 @@
     }
     var rcard = null;
     function roadCard(p, ll) {
-      var h = '<b>' + esc(p.road || p.where || 'Road') + '</b><br><span style="display:inline-block;margin:3px 0;padding:1px 8px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;background:' + (+p._lv === 2 ? '#D32F2F' : '#F57C00') + '">' + esc(p.type || '') + '</span>'
-        + (p.where && p.where !== p.road ? '<br>' + esc(p.where) : '') + (p.note ? '<br><span style="color:var(--muted)">' + esc(p.note) + '</span>' : '')
-        + (p.inc ? '<br><span style="color:var(--muted)">Cause: ' + esc(p.inc) + '</span>' : '') + (p.updated ? '<br><span style="color:var(--muted);font-size:11.5px">Updated ' + esc(p.updated) + (p.src === 'mrwa' ? ' · Main Roads WA' : p.shire ? ' · ' + esc(p.shire) : '') + '</span>' : '');
+      // short first (road, closed/restricted, where); 'More details' opens the rest in the same card (Tom, 2 Dec)
+      var h = '<b>' + esc(p.road || p.where || 'Road') + '</b> <span style="display:inline-block;margin:2px 0;padding:1px 8px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;background:' + (+p._lv === 2 ? '#D32F2F' : '#F57C00') + '">' + esc(p.type || '') + '</span>'
+        + (p.where && p.where !== p.road ? '<br><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(p.where) + '</span>' : '');
+      var more = (p.note ? '<br>' + esc(p.note) : '') + (p.inc ? '<br><span style="color:var(--muted)">Cause: ' + esc(p.inc) + '</span>' : '')
+        + (p.updated ? '<br><span style="color:var(--muted);font-size:11.5px">Updated ' + esc(p.updated) + (p.src === 'mrwa' ? ' · Main Roads WA' : p.shire ? ' · ' + esc(p.shire) : '') + '</span>' : '');
+      if (more) h += '<div class="rmore" hidden>' + (p.where && p.where !== p.road ? '<span style="color:var(--muted)">' + esc(p.where) + '</span>' : '') + more + '</div><a href="#" class="rmorelink" style="color:var(--accent);font-weight:600">More details ↓</a>';
       var el = $('rcard'); if (!el) return;
       el.innerHTML = '<button class="x" type="button" aria-label="Close">×</button>' + h; el.hidden = false;
       el.querySelector('.x').onclick = function (ev) { ev.stopPropagation(); el.hidden = true; if (rcard) { rcard.remove(); rcard = null; } };
+      var ml = el.querySelector('.rmorelink');
+      if (ml) ml.onclick = function (ev) { ev.preventDefault(); var m = el.querySelector('.rmore'), open = m.hidden; m.hidden = !open;
+        var sh = el.querySelector('span[style*="line-clamp"]'); if (sh) sh.style.display = open ? 'none' : '-webkit-box'; ml.textContent = open ? 'Less ↑' : 'More details ↓'; };
       if (rcard) rcard.remove();   // a small marker on the spot
       var dot = document.createElement('div'); dot.style.cssText = 'width:16px;height:16px;border-radius:50%;border:3px solid #fff;background:' + (+p._lv === 2 ? '#D32F2F' : '#F57C00') + ';box-shadow:0 1px 4px rgba(0,0,0,.4)';
       rcard = new maplibregl.Marker({ element: dot }).setLngLat(ll).addTo(map);
