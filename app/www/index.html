@@ -732,6 +732,7 @@ function plusSet(d) {   // a reply from the server: {ok, token?, email, plus, pl
   plusSave(); plusTellPage(true);
 }
 function plusSignOut() {
+  if (PS.token) plusPost({ plus: 'signout', token: PS.token }).catch(function () {});   // frees this phone's sign-in for another device
   PS.token = null; PS.email = ''; PS.plus = false; PS.plan = ''; PS.until = ''; PS.rcid = ''; PS.pkgs = null; PS.step = 'email'; PS.msg = '';
   plusSave(); plusTellPage(); if (RC && PS.rcUser) { RC.logOut().catch(function () {}); PS.rcUser = null; }
   plusDraw(); try { $('sPlus').scrollTop = 0; } catch (e) {}

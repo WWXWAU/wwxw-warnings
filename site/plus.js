@@ -63,7 +63,7 @@
       }).catch(function () { cb({ ok: false, msg: 'Couldn\'t reach the server. Check your connection and try again.' }); });
     },
     raw: function (cb) { post({ plus: 'status', token: get(TK) }).then(cb).catch(function () { cb(null); }); },
-    signOut: function () { set(TK, null); set(ST, null); tell({ signedIn: false, plus: false }); },
+    signOut: function () { var t = get(TK); if (t) post({ plus: 'signout', token: t }).catch(function () {}); set(TK, null); set(ST, null); tell({ signedIn: false, plus: false }); },   // frees this device's sign-in for another
     // Is Plus switched on yet (app-config.json), and is this person outside it?
     locked: function (cb) {
       fetch('/app-config.json?t=' + Math.floor(Date.now() / 300000)).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (c) {
