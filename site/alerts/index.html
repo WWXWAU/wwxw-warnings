@@ -6,6 +6,7 @@
 <title>Weather alerts — West WX Watchers</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0E7C86">
+<link rel="icon" type="image/png" href="/brand/wwxw-icon-64.png">
 <link rel="apple-touch-icon" href="/icons/wwxw-icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="WWXW">
@@ -322,6 +323,7 @@ function get(path) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.len
 function setv(path, v) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; drawKinds(); }
 // WWXW Plus alerts (storm outlook, road closures): members only. plus.js says who's signed in here.
 var PLUS_ME = { plus: false }, PLUS_ASK = {};
+var PLUS_PUBLIC = false;   // website: Plus options show only to signed-in members until launch (set true at launch)
 try { WWXWPlus.status(function (s) { PLUS_ME = s || { plus: false }; drawKinds(); }); } catch (e) {}
 function plusOk() { return !!PLUS_ME.plus; }
 function toggle(k, on) {
@@ -395,7 +397,7 @@ function body(k) {
   return '';
 }
 function drawKinds() {
-  $('kinds').innerHTML = KINDS.map(function (k) {
+  $('kinds').innerHTML = KINDS.filter(function (k) { return PLUS_PUBLIC || plusOk() || (k[0] !== 'storm' && k[0] !== 'road'); }).map(function (k) {
     var on = isOn(k[0]), sm = k[2] || summary(k[0]), b = body(k[0]);
     return '<div class="kind' + (on && b ? ' on' : '') + '"><div class="kh" onclick="if(event.target.tagName!==\'INPUT\')this.querySelector(\'input\').click()">'
       + '<span class="ic" style="background:var(--c-' + k[0] + ')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k[0]] + '</svg></span>'

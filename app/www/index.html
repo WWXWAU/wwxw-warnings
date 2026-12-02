@@ -542,6 +542,23 @@ function loadPlus() {
 }
 function plusLocked(id) { return !!(PLUS.tabs.indexOf(id) >= 0 && PLUS.lock && !PLUS.owned); }   // whole-tab lock (none now: Farm gates inside the page)
 var webPath = null, APP_T = Date.now().toString(36);   // each start of the app loads the pages fresh (not an old saved copy)
+// Battery (Tom, 2 Dec: "very very low"): 30 s after the app goes to the background the page in the tab is
+// emptied, so no map, radar or timer keeps running out of sight. It reloads where it was when the app comes back.
+// Alerts don't need the app running at all (they arrive as push messages).
+var BG = { t: null, path: null };
+function appAway() {
+  clearTimeout(BG.t);
+  BG.t = setTimeout(function () { if (webPath && !BG.path) { BG.path = webPath; webPath = null; try { $('web').src = 'about:blank'; } catch (e) {} } }, 30000);
+}
+function appBack() {
+  clearTimeout(BG.t); BG.t = null;
+  if (BG.path) { var p = BG.path; BG.path = null; if ($('sWeb').classList.contains('on') && !webPath) { webPath = p; $('web').src = SITE + p + (p.indexOf('?') < 0 ? '?' : '&') + 'app=1&v=' + APP_T; } }
+}
+(function () {
+  var A = window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins.App : null;
+  if (A && A.addListener) A.addListener('appStateChange', function (s) { if (s && s.isActive) appBack(); else appAway(); });
+  else document.addEventListener('visibilitychange', function () { if (document.hidden) appAway(); else appBack(); });
+})();
 function showTab(id, path) {
   var t = TABS.filter(function (x) { return x[0] === id; })[0] || TABS[TABS.length - 1];
   $('tabName').textContent = t[1];

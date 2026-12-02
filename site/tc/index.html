@@ -397,7 +397,7 @@
         });
     }
     var LAST = 0, _load = load; load = function () { LAST = Date.now(); _load(); };
-    load(); setInterval(load, 5 * 60000);
+    load(); setInterval(function () { if (!document.hidden) load(); }, 5 * 60000);   // only while on screen (battery)
     // coming back to the app or the tab (timers sleep while the phone's screen is off): fetch straight away
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - LAST > 60000) load(); });
     window.addEventListener('focus', function () { if (Date.now() - LAST > 60000) load(); });
