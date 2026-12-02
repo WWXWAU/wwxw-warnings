@@ -1,0 +1,39 @@
+name: Satellite rain (NASA IMERG)
+# Every 3 hours: NASA GPM IMERG Early half-hourly rain over WA (sat/imerg.py) added into 9am-to-9am days, kept on the
+# sat-data branch (imerg.json, read by the rainfall project). A test for now: the morning email compares it with the
+# gauges before it goes on the rain map. Needs the EARTHDATA_USER and EARTHDATA_PASS secrets (never printed).
+on:
+  schedule:
+    - cron: '40 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sat-rain
+  cancel-in-progress: false
+jobs:
+  imerg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy netCDF4
+      - name: Bring in the last run's sums
+        run: |
+          mkdir -p out
+          if git ls-remote --exit-code --heads origin sat-data >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin sat-data && git show origin/sat-data:state.npz > out/state.npz 2>/dev/null || rm -f out/state.npz
+          fi
+      - name: Satellite rain
+        env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
+        run: |
+          printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
+          python sat/imerg.py out
+          rm -f ~/.netrc
+      - name: Publish to the sat-data branch
+        run: |
+          cd out && git init -q -b sat-data && git add state.npz imerg.json
+          git -c user.name=wwxw-bot -c user.email=actions@users.noreply.github.com commit -qm "Satellite rain $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sat-data
