@@ -452,7 +452,7 @@ def jtwc():
             log('JTWC', u, 'not read:', e); continue
         name = os.path.basename(u)
         if name.startswith('ab'):   # the daily advisories: the invests
-            for m in re.finditer(r'\(INVEST (\d\d[A-Z])\)(.*?)(?=\n\s*\(\d\)|\n\s*[A-C]\. |\Z)', txt, re.S):
+            for m in re.finditer(r'\(INVEST\s+(\d\d[A-Z])\)(.*?)(?=\n\s*\(\d\)|\n\s*[A-C]\. |\Z)', txt, re.S):
                 body = re.sub(r'\s+', ' ', m.group(2))
                 pos = re.search(r'NOW LOCATED NEAR (\d+\.\d[NS]) (\d+\.\d[EW])', body) or re.search(r'LOCATED NEAR (\d+\.\d[NS]) (\d+\.\d[EW])', body)
                 if not pos: continue
