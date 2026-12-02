@@ -856,7 +856,7 @@ function plusFocus(el) {
 }
 try { if (window.visualViewport) visualViewport.addEventListener('resize', function () { var a = document.activeElement; if (a && a.closest && a.closest('#sPlus')) plusFocus(a); }); } catch (e) {}
 // The members' storm outlook page (/plus/storms/), with this phone's alert places
-function stormPlaces() { return encodeURIComponent(JSON.stringify((places || []).filter(function (p) { return p.lat != null; }).map(function (p) { return [p.name, p.lat, p.lng]; }))); }
+function stormPlaces() { return encodeURIComponent(JSON.stringify(((places && places.length ? places : saved.places) || []).filter(function (p) { return p.lat != null; }).map(function (p) { return [p.name, p.lat, p.lng]; }))); }
 function openStorms() { showTab('home', '/plus/storms/#p=' + stormPlaces()); }
 function plusCardDraw() {
   var c = $('plusCard'); if (!c) return; c.hidden = !plusBuyable();
