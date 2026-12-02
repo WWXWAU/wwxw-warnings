@@ -454,7 +454,9 @@ def jtwc():
         if name.startswith('ab'):   # the daily advisories: the invests
             for m in re.finditer(r'\(INVEST\s+(\d\d[A-Z])\)(.*?)(?=\n\s*\(\d\)|\n\s*[A-C]\. |\Z)', txt, re.S):
                 body = re.sub(r'\s+', ' ', m.group(2))
-                pos = re.search(r'NOW LOCATED NEAR (\d+\.\d[NS]) (\d+\.\d[EW])', body) or re.search(r'LOCATED NEAR (\d+\.\d[NS]) (\d+\.\d[EW])', body)
+                # 'NOW LOCATED NEAR 3.5S 95.9E', or a new one: 'HAS PERSISTED NEAR 7.9S 178E' (whole degrees too, 2 Dec: 91P was missed)
+                P = r'NEAR (\d+(?:\.\d)?[NS]) (\d+(?:\.\d)?[EW])'
+                pos = re.search(r'NOW LOCATED ' + P, body) or re.search(r'(?:LOCATED|PERSISTED|DEVELOPED|FORMED|POSITIONED) ' + P, body)
                 if not pos: continue
                 ch = re.search(r'TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS (?:IS|REMAINS|IS UPGRADED TO|IS DOWNGRADED TO|HAS BEEN UPGRADED TO)?\s*(LOW|MEDIUM|HIGH)', body)
                 wind = re.search(r'MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT (\d+) TO (\d+) KNOTS', body)
