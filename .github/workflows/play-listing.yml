@@ -1,0 +1,18 @@
+name: Play listing
+# Shows the Google Play store listing, or sets it from app/store/play/listing.json (tools/play_listing.py).
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'show or set', default: show }
+permissions: { contents: read }
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install google-api-python-client google-auth
+      - env: { PSA: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
+        run: |
+          printf '%s' "$PSA" > /tmp/sa.json
+          python3 tools/play_listing.py /tmp/sa.json ${{ inputs.mode }} app/store/play/listing.json
+          rm -f /tmp/sa.json
