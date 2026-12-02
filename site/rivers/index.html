@@ -834,7 +834,9 @@
         if (!F.length) return;
         var f = F[0];
         if (f.layer.id === 'allroads' || f.layer.id === 'allroads-pt') { roadCard(f.properties, e.lngLat); return; }
-        rtip.remove(); roadShow(f.properties.id);
+        rtip.remove();
+        var rp = {}; Object.keys(f.properties).forEach(function (k) { rp[k] = f.properties[k]; }); rp._lv = roadClosed(f) ? 2 : 1;
+        roadCard(rp, e.lngLat);   // Tom, 2 Dec: a card on the map, no scrolling to the list
       });
     }
     function byId(id) { for (var i = 0; i < G.length; i++) if (G[i].id === id) return G[i]; return null; }
@@ -879,7 +881,17 @@
       if (g.q == null) chartVar = 'lvl';
       el.querySelector('.x').addEventListener('click', function () { el.hidden = true; if (map && map.getSource('g')) map.setFeatureState({ source: 'g', id: +sel }, { sel: false }); sel = null; });
       chart(g);
-      if (window.innerWidth <= 1000 && !fly) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      // Tom, 2 Dec: no jumping down the page; a short card on the map, the chart and the rest stay below
+      var rc = $('rcard');
+      if (rcard) { rcard.remove(); rcard = null; }   // a road's marker from before
+      if (rc && window.innerWidth <= 1000) {
+        rc.innerHTML = '<button class="x" type="button" aria-label="Close">×</button><b>' + esc(g.river) + '</b><br><span style="color:var(--muted)">' + esc(g.name) + '</span>'
+          + '<br>Level <b>' + m2(g.lvl) + '</b> · <b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : s[0]) + '</b>' + (g.d24 == null ? '' : ' · 24 h ' + cm(g.d24))
+          + '<br><a href="#detail" style="color:var(--accent);font-weight:600">Chart and details ↓</a>';
+        rc.hidden = false;
+        rc.querySelector('.x').onclick = function (ev) { ev.stopPropagation(); rc.hidden = true; };
+        rc.querySelector('a').onclick = function (ev) { ev.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      }
     }
     var chartVar = 'lvl';
     var mm = function (v) { return v == null ? null : (v >= 10 ? Math.round(v) : +v.toFixed(1)) + ' mm'; };
