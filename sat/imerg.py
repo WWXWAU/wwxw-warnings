@@ -81,7 +81,7 @@ def main():
             sums[d] = z['s_' + d.replace('-', '')].astype('uint32'); have[d] = set(meta['have'][d])
     now = dt.datetime.now(dt.timezone.utc)
     oldest = (now - dt.timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
-    first = now - dt.timedelta(days=8 if not sums else 3)              # first run: the last week; then the last 3 days
+    first = now - dt.timedelta(days=9)   # the last 9 days are listed each run, so any half-hour missed earlier is picked up
     files = {}
     d = first.replace(hour=0, minute=0, second=0, microsecond=0)
     while d <= now:
