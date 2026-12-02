@@ -1,0 +1,13 @@
+name: tmp WA place names
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -sSL -o AU.zip https://download.geonames.org/export/dump/AU.zip && unzip -o -q AU.zip AU.txt
+          python3 tools/wa_places.py AU.txt data/wa-places-names.json
+          git config user.name wwxw-bot && git config user.email actions@users.noreply.github.com
+          git add data/wa-places-names.json && git commit -qm "WA place names (GeoNames CC BY 4.0) for naming weather stations" && git push -q
