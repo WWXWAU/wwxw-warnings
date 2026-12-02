@@ -289,11 +289,13 @@
       if (asking) return; asking = true;
       // Speed (Tom, 2 Dec): the last outlook this device saw (up to 3 hours old) shows straight away; the fresh one replaces it
       var C = null; try { C = JSON.parse(localStorage.getItem('wwxw-storms-last') || 'null'); } catch (e) {}
-      if (!F && C && C.r && C.r.days && Date.now() - C.t < 3 * 3600000 && C.e === s.email) { F = C.r; build(); }
+      if (!F && C && C.r && C.r.days && Date.now() - C.t < 3 * 3600000 && C.e === s.email) { if (!PLACES.length && C.r.places) PLACES = C.r.places.map(function (q) { return { name: q[0], lat: +q[1], lng: +q[2] }; }); F = C.r; build(); }
       WWXWPlus.call({ plus: 'storms' }, function (r) {
         asking = false;
         if (r && r.ok && r.days) {
-          var same = F && JSON.stringify(F.days) === JSON.stringify(r.days);
+          var gotPl = false;   // no places from the app or this browser: the member's alert places from the Plus server
+          if (!PLACES.length && r.places && r.places.length) { PLACES = r.places.map(function (q) { return { name: q[0], lat: +q[1], lng: +q[2] }; }); gotPl = true; }
+          var same = F && !gotPl && JSON.stringify(F.days) === JSON.stringify(r.days);
           try { localStorage.setItem('wwxw-storms-last', JSON.stringify({ t: Date.now(), e: s.email, r: r })); } catch (e) {}
           if (!same) { F = r; build(); }
           return;
