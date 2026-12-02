@@ -19,11 +19,17 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:"Lexend","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;
   padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);}
-.top{background:#0E2A33;color:#fff;}
-.top .in{max-width:620px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px;}
-.top a{color:#E2EEF0;text-decoration:none;font-size:13.5px;}
-.top b{font-size:13px;letter-spacing:.06em;color:#9DB6BD;font-weight:600;flex:1;white-space:nowrap;}
-@media (max-width:440px){.top b{font-size:0;}.top b::before{content:"WWXW";font-size:13px;}}
+.tabs{display:flex;align-items:center;gap:4px;height:40px;padding:0 10px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tabs .brand{display:flex;align-items:center;margin-right:6px;flex-shrink:0;}
+.tabs .brand img{width:26px;height:26px;border-radius:6px;}
+.tabs a:not(.brand){color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;padding:5px 13px;border-radius:999px;flex-shrink:0;}
+.tabs a:not(.brand):hover{color:var(--text);background:var(--bg);}
+.tabs a.on{color:var(--onAccent);background:var(--accent);}
+.tabs a.kofi-nav{color:#fff!important;background:#E8504D;font-weight:700;}
+@media (prefers-color-scheme: dark){.tabs .brand img{background:#f8faf9;padding:2px;}}
+@media (max-width:600px){.tabs{height:30px;padding:0 5px;gap:2px;}.tabs .brand img{width:18px;height:18px;padding:1px;border-radius:4px;}.tabs a:not(.brand){font-size:11px;padding:3px 8px;}}
+.in-app nav.tabs[aria-label="West WX Watchers"]{display:none!important;}
 .wrap{max-width:620px;margin:0 auto;padding:18px 16px 40px;}
 h1{font-size:24px;font-weight:700;margin-bottom:4px;}
 .lead{color:var(--muted);font-size:14px;margin-bottom:16px;}
@@ -100,10 +106,23 @@ label.ck small{display:block;color:var(--muted);font-size:12.5px;}
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><b>WEST WX WATCHERS</b><a href="/">Home</a><a href="/rainfall/">Rainfall</a><a href="/obs/">Live Obs</a><a href="/rivers/">Rivers</a></div></div>
+<nav class="tabs" aria-label="West WX Watchers">
+    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="/brand/wwxw-icon-64.png" alt=""></a>
+      <a href="/">Home</a>
+      <a href="/rainfall/">Rainfall</a>
+      <a href="/obs/">Live Obs</a>
+      <a href="/rivers/">River Levels</a>
+      <a href="/ripper/">Ripper Weather</a>
+      <a href="/tc/">Cyclones</a>
+      <a href="/ag/">Farm</a>
+      <a href="/soundings/">Balloons</a>
+      <a href="/alerts/" class="on" aria-current="page">Alerts</a>
+      <a class="kofi-nav" data-kofi href="https://ko-fi.com/westweatherwatchers" target="_blank" rel="noopener" title="Support West WX Watchers on Ko-fi">☕ Support</a>
+  </nav>
 <div class="wrap">
   <h1>Alerts</h1>
   <p class="lead">Notifications on this device for the places, rivers and weather you choose in Western Australia.</p>
+  <p id="plusLink" class="hint" hidden style="margin:-4px 0 10px"></p>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
 
@@ -324,7 +343,14 @@ function setv(path, v) { var o = P, ks = path.split('.'); for (var i = 0; i < ks
 // WWXW Plus alerts (storm outlook, road closures): members only. plus.js says who's signed in here.
 var PLUS_ME = { plus: false }, PLUS_ASK = {};
 var PLUS_PUBLIC = false;   // website: Plus options show only to signed-in members until launch (set true at launch)
-try { WWXWPlus.status(function (s) { PLUS_ME = s || { plus: false }; drawKinds(); }); } catch (e) {}
+// The Plus link under the heading (launch list: shown to everyone once PLUS_PUBLIC is true; members always see theirs)
+function plusLinkDraw() {
+  var el = $('plusLink'); if (!el) return;
+  if (plusOk()) { el.innerHTML = '<span style="background:var(--accent);color:var(--onAccent);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700">Plus</span> You\'re signed in to WWXW Plus. <a href="/plus/" style="color:var(--accent);font-weight:600">Your account</a>'; el.hidden = false; }
+  else if (PLUS_PUBLIC) { el.innerHTML = 'Storm outlook and road closure alerts come with <b>WWXW Plus</b>. <a href="/plus/" style="color:var(--accent);font-weight:600">Sign in to Plus</a> or <a href="/plus/" style="color:var(--accent);font-weight:600">see the plans</a>.'; el.hidden = false; }
+  else el.hidden = true;
+}
+try { WWXWPlus.status(function (s) { PLUS_ME = s || { plus: false }; drawKinds(); plusLinkDraw(); }); } catch (e) {}
 function plusOk() { return !!PLUS_ME.plus; }
 function toggle(k, on) {
   if ((k === 'storm' || k === 'road') && on && !plusOk()) { PLUS_ASK[k] = !PLUS_ASK[k]; drawKinds(); return; }   // not a member: show how to join
