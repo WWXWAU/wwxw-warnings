@@ -76,7 +76,7 @@
   <main>
     <h1>Storm outlook</h1>
     <p class="sub" id="sub">WWXW Plus · where storms are expected, from the same outlook as your storm alerts</p>
-    <div id="box"><p class="sub">Loading…</p></div>
+    <div id="box"><p class="sub">Loading the storm outlook…</p></div>
   </main>
   <script src="/plus.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -197,7 +197,7 @@
         + '<p>Those results feed straight back in: how strict each part of WA needs to be, how big the shaded areas should be, how the timing is shifted, and how much confidence each level deserves. New ideas run quietly alongside the live outlook for weeks and only go live when the lightning shows they\'re better.</p>'
         + '<p class="m">Morning weather balloons and live station readings from across WA are used to check the models on the day.</p></div>'
         + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
-      fetch(DATA + 'ripper-geo.json').then(function (r) { return r.json(); }).then(function (g) { GEO = g; mapUp(); }).catch(function () { GEO = {}; mapUp(); });
+      GEOP.then(function (g) { GEO = g; mapUp(); });
       drawDay();
     }
     function mapUp() {
@@ -246,14 +246,19 @@
       });
     }
     function show(msg, link) { box.innerHTML = '<div class="msg"><p>' + msg + '</p>' + (link ? '<a class="btn" href="/plus/">' + link + '</a>' : '') + '</div>'; }
-    function load() { WWXWPlus.status(start, true); }
+    var GEOP = fetch(DATA + 'ripper-geo.json').then(function (r) { return r.json(); }).catch(function () { return {}; });   // starts now, alongside the outlook
+    function load() { WWXWPlus.status(start); }   // the saved sign-in (no extra wait); the outlook request checks it anyway
     // in the app, its sign-in arrives a moment after the page opens
-    WWXWPlus.onChange(function (s) { if (!F && s && s.signedIn) load(); });
+    var asking = false;
+    WWXWPlus.onChange(function (s) { if (!F && !asking && s && s.signedIn) load(); });
     load();
     function start(s) {
       if (!s.signedIn) { show('The storm outlook is part of <b>WWXW Plus</b>: where storms are expected today, tomorrow and the day after, with timing, movement and confidence for your places.', 'Join or sign in'); return; }
+      if (asking) return; asking = true;
       WWXWPlus.call({ plus: 'storms' }, function (r) {
+        asking = false;
         if (r && r.ok && r.days) { F = r; build(); return; }
+        if (r && r.signedOut) { show('Please sign in again to see the storm outlook.', 'Sign in'); return; }
         if (r && r.plus === false) show('The storm outlook is part of <b>WWXW Plus</b>. You\'re signed in as ' + esc(s.email) + ', which isn\'t a member yet.', 'Join WWXW Plus');
         else show(esc((r && r.msg) || 'The storm outlook couldn\'t be loaded. Try again shortly.'));
       });
