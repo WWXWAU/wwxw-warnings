@@ -703,7 +703,6 @@
           map.addLayer({ id: 'allroads-pt', type: 'circle', source: 'allroads', filter: ['==', ['geometry-type'], 'Point'],
             paint: { 'circle-radius': 6, 'circle-color': ['case', ['==', ['get', '_lv'], 2], '#D32F2F', '#F57C00'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
           ['allroads', 'allroads-pt'].forEach(function (l) {
-            map.on('click', l, function (e) { roadCard(e.features[0].properties, e.lngLat); });
             map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
           });
         } else map.getSource('allroads').setData(A);
@@ -826,11 +825,16 @@
       });
       map.on('mouseleave', 'g', function () { map.getCanvas().style.cursor = ''; tip.remove(); });
       map.on('click', 'g', function (e) { tip.remove(); pick(e.features[0].properties.id, false); });
-      ['froads', 'sroads'].forEach(function (l) {
-        map.on('click', l, function (e) {
-          if (map.queryRenderedFeatures(e.point, { layers: ['g'] }).length) return;    // a gauge on top wins
-          rtip.remove(); roadShow(e.features[0].properties.id);
-        });
+      // Roads are thin: a tap within about a finger's width of one picks it (Tom, 2 Dec: hard to tap in the app)
+      map.on('click', function (e) {
+        if (map.queryRenderedFeatures(e.point, { layers: ['g'] }).length) return;    // a gauge on top wins
+        var pad = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 18 : 8, pt = e.point;
+        var L = ['allroads', 'allroads-pt', 'froads', 'sroads'].filter(function (x) { return map.getLayer(x); });
+        var F = map.queryRenderedFeatures([[pt.x - pad, pt.y - pad], [pt.x + pad, pt.y + pad]], { layers: L });
+        if (!F.length) return;
+        var f = F[0];
+        if (f.layer.id === 'allroads' || f.layer.id === 'allroads-pt') { roadCard(f.properties, e.lngLat); return; }
+        rtip.remove(); roadShow(f.properties.id);
       });
     }
     function byId(id) { for (var i = 0; i < G.length; i++) if (G[i].id === id) return G[i]; return null; }
