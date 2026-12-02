@@ -15,7 +15,7 @@ jobs:
           curl -s -n -L -b ~/.cookies -c ~/.cookies "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHE.07/$D/" | grep -o '3B-HHR-E[^"<>]*\.HDF5' | sort -u | tail -3
           F=$(curl -s -n -L -b ~/.cookies -c ~/.cookies "https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGHHE.07/$D/contents.html" | grep -o '3B-HHR-E[^"<>]*\.HDF5' | sort -u | tail -1)
           echo "file $F"
-          curl -s -n -L -b ~/.cookies -c ~/.cookies -o s.nc4 -w "HTTP %{http_code} %{size_download} bytes\n" "https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGHHE.07/$D/$F.nc4?precipitation[0:0][2920:3094][540:769],lat[540:769],lon[2920:3094]"
+          curl -g -s -n -L -b ~/.cookies -c ~/.cookies -o s.nc4 -w "HTTP %{http_code} %{size_download} bytes\n" "https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGHHE.07/$D/$F.nc4?precipitation[0:0][2920:3094][540:769],lat[540:769],lon[2920:3094]"
           pip -q install netCDF4 numpy
           python3 -c "
           import netCDF4 as N, numpy as np
