@@ -49,13 +49,13 @@ jobs:
             git show origin/nowcast-data:nowcast_1pm.json.gz > nc/prev_1pm.json.gz 2>/dev/null || true
           fi
           ls -la nc
-      - name: Weather balloons (every run, any hour)
+      - name: Weather balloons (when new ones are due)
         run: |
           H=$(date -u +%H)
           # morning flights (23/00 UTC) come in by about 01-03 UTC; evening ones (11/12 UTC) by 13-14 UTC
-          # every run (2 Dec): extra releases on unstable days go up at any hour; sondes.py keeps the last flights it can't refresh
-          F=""; { [ ! -s nc/sondes.json ] || [ "${{ inputs.balloons }}" = "true" ]; } && F="--full"
-          python grid1/sondes.py nc/sondes.json $F || echo "Balloons not read this time"
+          if [ ! -s nc/sondes.json ] || [ "$H" = "00" ] || [ "$H" = "01" ] || [ "$H" = "02" ] || [ "$H" = "03" ] || [ "$H" = "13" ] || [ "${{ inputs.balloons }}" = "true" ]; then
+            python grid1/sondes.py nc/sondes.json || echo "Balloons not read this time"
+          else echo "Keeping this morning's balloons"; fi
       - name: Keep new flights in the balloon library (sondes-archive branch)
         run: |
           [ -s nc/sondes.json ] || exit 0
