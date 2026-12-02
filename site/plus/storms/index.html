@@ -96,6 +96,19 @@
       if (x[10]) s += ', moving ' + x[10] + (x[11] ? ' at about ' + x[11] + ' km/h' : '');
       return s + '.';
     }
+    function reach(x, name) {   // the same lines as the storm alerts
+      var w = String(x[5] || '').toLowerCase(), L = x[0];
+      if (L >= 3 || /widespread/.test(w)) return 'Storms are expected to affect most locations in the area, including ' + name + '.';
+      if (L < 0) return 'A storm is possible somewhere in the area, but is not expected at ' + name + ' itself.';
+      if (/isolated/.test(w)) return 'Only a few locations in the area are expected to see a storm, so ' + name + ' may miss out.';
+      return 'Storms are expected at some locations in the area; ' + name + ' may or may not be affected.';
+    }
+    function placeWords(x, name) {
+      var w = String(x[5] || ''), s = 'Around ' + name + ' (within about 50 km): ' + w.charAt(0).toLowerCase() + w.slice(1) + '.', t = '';
+      if (x[7] !== '' && x[8] !== '') t = x[7] === x[8] ? 'Around ' + hr(x[7]) : x[8] >= 24 ? 'From ' + hr(x[7]) + ' into the night' : 'Mainly ' + hr(x[7]) + ' to ' + hr(x[8]);
+      if (x[10]) t += (t ? ', moving ' : 'Moving ') + x[10] + (x[11] ? ' at about ' + x[11] + ' km/h' : '');
+      return s + (t ? ' ' + t + '.' : '') + ' ' + reach(x, name);
+    }
     function extra(x) {
       var t = [];
       if (x[0] >= 1 && x[6]) t.push('Main threat: ' + { hail: 'large hail', wind: 'damaging winds', rain: 'heavy rain and flash flooding' }[x[6]] + '.');
@@ -196,11 +209,12 @@
         var x = at(P, pl.lat, pl.lng);
         if (!x) return '<div class="card"><h3>' + esc(pl.name) + '</h3><p class="m">No storms expected.</p></div>';
         var L = lvOf(x[0]);
-        return '<div class="card"><h3>' + esc(pl.name) + '<span class="lv" style="background:' + L[2] + ';color:' + L[3] + '">' + L[1] + '</span></h3><p>' + esc(words(x)) + '</p><p class="m">' + extra(x) + '</p></div>';
+        return '<div class="card"><h3>' + esc(pl.name) + '<span class="lv" style="background:' + L[2] + ';color:' + L[3] + '">' + L[1] + '</span></h3><p>' + esc(placeWords(x, pl.name)) + '</p><p class="m">' + extra(x) + '</p></div>';
       }).join('') : '<p class="sub">Add places on the Alerts page to see them here. Tap the map for any spot.</p>';
       document.getElementById('mine').innerHTML = (n ? '' : '<div class="card"><p>No storms expected anywhere in WA.</p></div>') + h;
     }
     function build() {
+      if (map) { try { map.remove(); } catch (e) {} map = null; }   // a fresh outlook replacing the saved one
       var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
       day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
       box.innerHTML = '<div class="days" id="days"></div><div class="mapw"><div id="map"></div><button class="rd" id="rd" type="button" aria-pressed="false">Roads</button></div><div id="tap" hidden></div>'
@@ -273,9 +287,17 @@
     function start(s) {
       if (!s.signedIn) { show('The storm outlook is part of <b>WWXW Plus</b>: where storms are expected today, tomorrow and the day after, with timing, movement and confidence for your places.', 'Join or sign in'); return; }
       if (asking) return; asking = true;
+      // Speed (Tom, 2 Dec): the last outlook this device saw (up to 3 hours old) shows straight away; the fresh one replaces it
+      var C = null; try { C = JSON.parse(localStorage.getItem('wwxw-storms-last') || 'null'); } catch (e) {}
+      if (!F && C && C.r && C.r.days && Date.now() - C.t < 3 * 3600000 && C.e === s.email) { F = C.r; build(); }
       WWXWPlus.call({ plus: 'storms' }, function (r) {
         asking = false;
-        if (r && r.ok && r.days) { F = r; build(); return; }
+        if (r && r.ok && r.days) {
+          var same = F && JSON.stringify(F.days) === JSON.stringify(r.days);
+          try { localStorage.setItem('wwxw-storms-last', JSON.stringify({ t: Date.now(), e: s.email, r: r })); } catch (e) {}
+          if (!same) { F = r; build(); }
+          return;
+        }
         if (r && r.signedOut) { show('Please sign in again to see the storm outlook.', 'Sign in'); return; }
         if (r && r.plus === false) show('The storm outlook is part of <b>WWXW Plus</b>. You\'re signed in as ' + esc(s.email) + ', which isn\'t a member yet.', 'Join WWXW Plus');
         else show(esc((r && r.msg) || 'The storm outlook couldn\'t be loaded. Try again shortly.'));
