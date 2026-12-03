@@ -104,6 +104,7 @@ def bt_at(track, t):
 
 # ---------------- forecasts: fc[(sid, init)][tech][tau] = (lat, lon)
 fc = defaultdict(lambda: defaultdict(dict))
+CASES = []   # (sid, init, region, {key: {lead: (lat, lon, kt)}}) for the blend replay
 techs = Counter()
 
 def take(text, source):
@@ -176,6 +177,7 @@ def main():
                     vv = [q[2] for q in qs if q[2]]
                     P[L] = (sum(q[0] for q in qs) / len(qs), sum(q[1] for q in qs) / len(qs), sum(vv) / len(vv) if len(vv) >= 5 else None)   # SH: no dateline issue for these
             if P: keys[s + '##'] = P
+        CASES.append((sid, init, rg, keys))
         for key, P in keys.items():
             for L, q in P.items():
                 tL = t0 + dt.timedelta(hours=L)
@@ -218,6 +220,88 @@ def main():
         md.append('')
     md.append('Fetch stats: ' + json.dumps(dict(stat)))
     open(os.path.join(OUT, 'tc-hindcast.md'), 'w').write('\n'.join(md))
+    print('\n'.join(md))
+    blend_replay(bt)
+
+# ---------------- blend replay (3 Dec 2026): our weighted track and strength, with and without Google, scored on the
+# same past forecasts. Weights are worked out as the live page does (Cyclones.gs cyWts_ / cyIntWts_) but leave-one-season-out:
+# each season is scored with weights from the other two, so no model is rewarded for errors it is being tested on.
+GOOGLE = ('FNV3', 'GENC')
+def season_sid(sid): return int(sid[-4:])
+
+def blend_replay(bt):
+    first = {sid: region(*tr[min(tr)]) for sid, tr in bt.items() if tr}
+    # per season, region, key, lead: track [n, sum km]; strength [n, sum err, sum err^2]
+    TR = defaultdict(lambda: [0, 0.0]); IN = defaultdict(lambda: [0, 0.0, 0.0])
+    def dup(key, keys): return (key == 'AEMN' and 'AP##' in keys) or (key == 'CEMN' and 'CP##' in keys) or (key == 'NEMN' and 'NP##' in keys)
+    for sid, init, rg, keys in CASES:
+        t0 = dt.datetime.strptime(init, '%Y%m%d%H'); Y = season_sid(sid); trk = bt.get(sid)
+        for key, P in keys.items():
+            if key == 'OFF': continue
+            for L, q in P.items():
+                tL = t0 + dt.timedelta(hours=L)
+                b = bt_at(trk, tL) if trk else None
+                if b and not re.match(r'^CHP\d$', key): c = TR[(Y, rg, key, L)]; c[0] += 1; c[1] += km(q[0], q[1], b[0], b[1])
+                w = bw_at(sid, tL)
+                if q[2] and w and (w >= 35 or q[2] >= 35): c = IN[(Y, rg, key, L)]; c[0] += 1; c[1] += q[2] - w; c[2] += (q[2] - w) ** 2
+    def weights(Y, rg, L):
+        tk, ik = defaultdict(lambda: [0, 0.0]), defaultdict(lambda: [0, 0.0, 0.0])
+        for (y, r, k, l), c in TR.items():
+            if y != Y and r == rg and l == L: a = tk[k]; a[0] += c[0]; a[1] += c[1]
+        for (y, r, k, l), c in IN.items():
+            if y != Y and r == rg and l == L: a = ik[k]; a[0] += c[0]; a[1] += c[1]; a[2] += c[2]
+        tw, iw = {}, {}
+        e = [(k, c[1] / c[0]) for k, c in tk.items() if c[0] >= 15]
+        if len(e) >= 3:
+            med = sorted(x[1] for x in e)[len(e) // 2]
+            for k, v in e: tw[k] = max(0.4, min(2.5, (med / max(v, 20)) ** 1.5))
+        e = [(k, math.sqrt(max(0, c[2] / c[0] - (c[1] / c[0]) ** 2)), c[1] / c[0]) for k, c in ik.items() if c[0] >= 15]
+        if len(e) >= 3:
+            med = sorted(x[1] for x in e)[len(e) // 2]
+            for k, sp, b in e: iw[k] = (max(0.4, min(2.5, (med / max(sp, 3)) ** 1.5)), b)
+        return tw, iw
+    WC = {}
+    variants = ['equal, no Google', 'weighted, no Google', 'weighted, with Google', 'FNV3 alone']
+    R = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))   # R[(rg, kind, variant)][L] = [n, sum |error|]
+    for sid, init, rg, keys in CASES:
+        t0 = dt.datetime.strptime(init, '%Y%m%d%H'); Y = season_sid(sid); trk = bt.get(sid)
+        if not trk: continue
+        for L in LEADS:
+            if 'FNV3' not in keys or L not in keys['FNV3']: continue          # same cases for every variant
+            if (Y, rg, L) not in WC: WC[(Y, rg, L)] = weights(Y, rg, L)
+            tw, iw = WC[(Y, rg, L)]
+            mem = {k: P[L] for k, P in keys.items() if k != 'OFF' and L in P and not re.match(r'^CHP\d$', k) and not dup(k, keys)}
+            nonG = {k: q for k, q in mem.items() if k not in GOOGLE}
+            if len(nonG) < 3: continue
+            tL = t0 + dt.timedelta(hours=L); b = bt_at(trk, tL); w = bw_at(sid, tL)
+            def pos(M, wf):
+                sw = sum(wf(k) for k in M); lat = sum(M[k][0] * wf(k) for k in M) / sw
+                ref = M[next(iter(M))][1]; lon = sum((((M[k][1] - ref + 180) % 360) - 180) * wf(k) for k in M) / sw + ref
+                return lat, lon
+            def strength(M):
+                P2 = [(M[k][2] - iw[k][1], iw[k][0]) for k in M if M[k][2] and k in iw]
+                if len(P2) < 2: return None
+                return sum(v * x for v, x in P2) / sum(x for v, x in P2)
+            sets = {'equal, no Google': (nonG, lambda k: 1), 'weighted, no Google': (nonG, lambda k: tw.get(k, 1)),
+                    'weighted, with Google': (mem, lambda k: tw.get(k, 1)), 'FNV3 alone': ({'FNV3': mem['FNV3']}, lambda k: 1)}
+            for v, (M, wf) in sets.items():
+                if b:
+                    la, lo = pos(M, wf); c = R[(rg, 'track', v)][L]; c[0] += 1; c[1] += km(la, lo, b[0], b[1])
+                if w and w >= 35:
+                    sv = strength(M) if v != 'FNV3 alone' else (M['FNV3'][2] - iw['FNV3'][1] if M['FNV3'][2] and 'FNV3' in iw else None)
+                    if sv is not None and v != 'equal, no Google': c = R[(rg, 'strength', v)][L]; c[0] += 1; c[1] += abs(sv - w)
+    names = {'WA': 'WA (90-135°E)', 'NAUS': 'Northern Australia east (135-160°E)', 'SP': 'South Pacific (160°E+)', 'SWIO': 'South-west Indian Ocean (<90°E)'}
+    md = ['# Blend replay: our weighted mean track and strength, seasons ' + ', '.join('%d-%02d' % (y - 1, y % 100) for y in SEASONS), '',
+          'Same forecasts for every row (FNV3 and at least 3 other models present). Weights from the other two seasons each time.',
+          'No ECMWF or JTWC in these archives. Strength: each model\'s usual error taken off, weighted average.', '']
+    for rg in ['WA', 'NAUS', 'SP', 'SWIO']:
+        for kind, unit in (('track', 'km'), ('strength', 'kt')):
+            rows = [(v, R[(rg, kind, v)]) for v in variants if R.get((rg, kind, v))]
+            if not rows: continue
+            md += ['## ' + names[rg] + ' — ' + kind + ' error (' + unit + ')', '', '| Blend | 24 h | 48 h | 72 h | 96 h | 120 h |', '|---|---|---|---|---|---|']
+            for v, D in rows: md.append('| ' + v + ' | ' + ' | '.join(('%d (%d)' % (round(D[L][1] / D[L][0]), D[L][0])) if D.get(L) and D[L][0] else '-' for L in LEADS) + ' |')
+            md.append('')
+    open(os.path.join(OUT, 'tc-blend-replay.md'), 'w').write('\n'.join(md))
     print('\n'.join(md))
 
 if __name__ == '__main__':
