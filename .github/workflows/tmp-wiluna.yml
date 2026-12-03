@@ -4,15 +4,12 @@ jobs:
   look:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
           sudo apt-get install -y -qq poppler-utils >/dev/null || true
-          curl -sL "https://sowcrpublic.blob.core.windows.net/cr-public?restype=container&comp=list&prefix=Public/Road" -o l.xml
-          python3 - <<'PY'
-          import re, email.utils, urllib.request, urllib.parse, subprocess
-          x=open('l.xml',encoding='utf-8-sig').read()
-          b=[(email.utils.parsedate_to_datetime(m), n) for n,m in re.findall(r'<Name>([^<]+)</Name>.*?<Last-Modified>([^<]+)<',x) if n.lower().endswith('.pdf')]
-          b.sort(); print(len(b),'pdfs'); [print(t,n) for t,n in b[-6:]]
-          n=b[-1][1]; u='https://sowcrpublic.blob.core.windows.net/cr-public/'+urllib.parse.quote(n)
-          open('r.pdf','wb').write(urllib.request.urlopen(u).read())
-          print(subprocess.run(['pdftotext','-layout','r.pdf','-'],capture_output=True,text=True).stdout)
-          PY
+          cd rivers && python3 -c "
+          import rivers, datetime as dt, json
+          f, w = rivers.shire_wiluna('Wiluna', '', dt.datetime.now(rivers.AWST), [])
+          print('updated', w)
+          for x in f: print(json.dumps(x['properties']))
+          "

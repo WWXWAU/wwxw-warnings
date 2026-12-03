@@ -14,7 +14,7 @@ Every 15 minutes (GitHub Actions):
     rivers-daily.json).
 Writes rivers.json (now) and rivers-history.json (the record) into the output folder.
 """
-import concurrent.futures as cf, csv, datetime as dt, ftplib, io, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import concurrent.futures as cf, csv, datetime as dt, email.utils, ftplib, io, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
 
 UA = {'User-Agent': 'Mozilla/5.0 (West WX Watchers river levels; westweatherwatchers.com)'}
 DWER = 'https://kumina.water.wa.gov.au/waterinformation'
@@ -385,7 +385,7 @@ def flood_roads(out_dir):
 SHIRE_API = [('www.swek.wa.gov.au', 'Wyndham–East Kimberley'), ('www.sdwk.wa.gov.au', 'Derby–West Kimberley'), ('eastpilbara.wa.gov.au', 'East Pilbara'),
              ('www.porthedland.wa.gov.au', 'Port Hedland'), ('www.ashburton.wa.gov.au', 'Ashburton'), ('www.exmouth.wa.gov.au', 'Exmouth'),
              ('www.carnarvon.wa.gov.au', 'Carnarvon'), ('www.uppergascoyne.wa.gov.au', 'Upper Gascoyne'),
-             ('www.meekashire.wa.gov.au', 'Meekatharra'), ('www.wiluna.wa.gov.au', 'Wiluna'),
+             ('www.meekashire.wa.gov.au', 'Meekatharra'),
              ('www.murchison.wa.gov.au', 'Murchison'), ('www.cue.wa.gov.au', 'Cue'), ('www.sandstone.wa.gov.au', 'Sandstone'), ('www.yalgoo.wa.gov.au', 'Yalgoo'), ('www.northampton.wa.gov.au', 'Northampton'),
              ('www.chapmanvalley.wa.gov.au', 'Chapman Valley'), ('www.cgg.wa.gov.au', 'Greater Geraldton'), ('www.morawa.wa.gov.au', 'Morawa'),
              ('www.perenjori.wa.gov.au', 'Perenjori'), ('www.dalwallinu.wa.gov.au', 'Dalwallinu'), ('www.leonora.wa.gov.au', 'Leonora'), ('www.yilgarn.wa.gov.au', 'Yilgarn'),
@@ -399,7 +399,8 @@ SHIRE_TABLES = [('Coolgardie', 'https://www.coolgardie.wa.gov.au/roads.aspx'),
                 ('Shark Bay', 'https://www.sharkbay.wa.gov.au/property/works/road-conditions.aspx')]
 # Shires whose report needs its own reader (a PDF, or a few lines of page text); still listed with a link if it fails
 SHIRE_DOCS = [('Ashburton', 'https://www.ashburton.wa.gov.au/services/emergency-safety/road-report.aspx', 'shire_ashburton'),
-              ('Laverton', 'https://laverton.wa.gov.au/living/road-condition-reports/', 'shire_laverton')]
+              ('Laverton', 'https://laverton.wa.gov.au/living/road-condition-reports/', 'shire_laverton'),
+              ('Wiluna', 'https://www.wiluna.wa.gov.au/documents/?path=%2fPublic%2fRoad+Condition+Report+-+Current', 'shire_wiluna')]
 # Shires whose report is only a document or a page we can't read: listed with a link
 SHIRE_LINKS = [('Broome', 'https://www.broome.wa.gov.au/Shire-Services/Infrastructure/Road-Condition-Report-and-Planned-Maintenance'),
                ('Halls Creek', 'https://www.hallscreek.wa.gov.au/services/road-conditions'),
@@ -599,6 +600,69 @@ def shire_laverton(shire, url, now, old):
             closed = not re.search(r'heavy|truck|tonne|over \d|4wd', n); caution = True
         else: closed = False; caution = bool(re.search(r'passable|caution|heavy|truck|4wd|restrict|water over|flood|limited|seek', n))
         if caution and not NOT_WEATHER.search(status): feats.append(shire_feat(shire, url, road, road, status, closed, when))
+    return feats, when
+
+
+WILUNA_BLOBS = 'https://sowcrpublic.blob.core.windows.net/cr-public'
+
+
+def wiluna_rows(txt):
+    """Rows of Wiluna's report as pdftotext -layout gives them: "Road    Open with caution    CLOSED    Comment".
+    A road starts at the left edge; indented lines (a status or comment that wrapped) and "(...)" lines belong
+    to the road above."""
+    rows, cur, on = [], None, False
+    ST = re.compile(r'(?i)\b(closed|open with caution|open|4wd only)\b')
+    for line in txt.splitlines():
+        if re.match(r'\s*ROAD\s*(Trucks)?\s*$', line) or re.search(r'Light Vehicles', line): on = True; continue
+        if re.search(r'(?i)always drive to road', line): break
+        if not on or not line.strip(): continue
+        if line[:1] != ' ' and not re.match(r'\(|\S+\)', line):
+            m = re.match(r'(.*?)(?:\s{2,}|$)', line); cur = {'road': m.group(1).strip(), 'st': [], 'c': ''}; rows.append(cur)
+            rest = line[m.end():]
+        elif cur is None: continue
+        else:
+            m = re.match(r'(\(.*?\)|\S+\))', line)
+            if m and line[:1] != ' ': cur['road'] += ' ' + m.group(1); rest = line[m.end():]
+            else: rest = line
+        cur['st'] += [x.lower() for x in ST.findall(rest)]
+        c = ST.sub('', rest).strip()
+        if c: cur['c'] = (cur['c'] + ' ' + re.sub(r'\s{2,}', ' ', c)).strip()
+    return rows
+
+
+def shire_wiluna(shire, url, now, old):
+    """Wiluna posts its report as a PDF in its document centre (a public file store we can list): the newest
+    one, "DATE: Wednesday, 2 December 2026 at 6.00pm", Road | Light Vehicles & Trucks | 4WD Only | Comment."""
+    x = urllib.request.urlopen(urllib.request.Request(WILUNA_BLOBS + '?restype=container&comp=list&prefix=Public/Road+Condition+Report+-+Current/',
+                                                      headers=BROWSER), timeout=60).read().decode('utf-8-sig', 'replace')
+    b = sorted((email.utils.parsedate_to_datetime(m), n) for n, m in re.findall(r'<Name>([^<]+)</Name>.*?<Last-Modified>([^<]+)<', x)
+               if n.lower().endswith('.pdf'))
+    if not b: raise ValueError('no report PDF')
+    doc = WILUNA_BLOBS + '/' + urllib.parse.quote(b[-1][1])
+    raw = urllib.request.urlopen(urllib.request.Request(doc, headers=BROWSER), timeout=60).read()
+    txt = subprocess.run(['pdftotext', '-layout', '-', '-'], input=raw, capture_output=True, check=True).stdout.decode('utf-8', 'replace')
+    m = re.search(r'(?i)DATE:\s*\w+,?\s+(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})(?:\s+at\s+(\d{1,2})[.:](\d\d)\s*([ap]m))?', txt)
+    if m:
+        d = dt.datetime.strptime('%s %s %s' % m.group(1, 2, 3), '%d %B %Y')
+        if m.group(4): d = d.replace(hour=int(m.group(4)) % 12 + (12 if m.group(6).lower() == 'pm' else 0), minute=int(m.group(5)))
+        when = d.strftime('%Y-%m-%dT%H:%M') if m.group(4) else d.strftime('%Y-%m-%d')
+    else: when = b[-1][0].astimezone(AWST).strftime('%Y-%m-%dT%H:%M')
+    rows = wiluna_rows(txt)
+    if not rows: raise ValueError('no roads found in the report PDF')
+    feats = []
+    for r in rows:
+        st = r['st']
+        if not st: continue                                                # Goldfields Hwy: see Main Roads
+        lv, wd = st[0], st[1] if len(st) > 1 else st[0]
+        if lv == 'open' and wd == 'open': continue
+        closed = lv == 'closed' and wd == 'closed'
+        if closed: status = 'CLOSED'
+        elif lv == 'closed': status = 'Closed to light vehicles and trucks; 4WD only' + (' with caution' if 'caution' in wd else '')
+        else: status = 'Open with caution'
+        c = r['c']                                                         # mostly "Refer to the Shire of ... beyond Wiluna boundary"
+        if re.search(r'(?i)water|flood|wash|soft|boggy|damage|4wd|truck|tonne|heavy', c) and not re.search(r'(?i)refer to|boundary', c): status += '; ' + c
+        road = re.sub(r'\s+', ' ', r['road'])
+        feats.append(shire_feat(shire, doc, road, road, status, closed, when))
     return feats, when
 
 
