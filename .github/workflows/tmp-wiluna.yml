@@ -5,11 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sudo apt-get install -y -qq poppler-utils >/dev/null || true
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          curl -sL -A "$UA" "https://www.wiluna.wa.gov.au/documents/?path=%2fPublic%2fRoad+Condition+Report+-+Current" -o d.html; wc -c d.html
-          grep -oiE '(href|data-[a-z]+)="[^"]*"' d.html | grep -iE 'pdf|blob|road|download' | sort -u | head -40
-          grep -oiE 'https?://[^" ]*\.(pdf|jpg|png)' d.html | sort -u | head
-          grep -oiE 'api/[^"]*' d.html | sort -u | head
-          u=$(grep -oiE 'https://sowcrpublic[^"]*Road[^"]*\.pdf' d.html | head -1); echo "PDF: $u"
-          if [ -n "$u" ]; then curl -sL -A "$UA" "${u// /%20}" -o r.pdf; file r.pdf; pdftotext -layout r.pdf - | head -80; fi
+          curl -sL -A "$UA" "https://www.wiluna.wa.gov.au/documents/?path=%2fPublic%2fRoad+Condition+Report+-+Current" -o d.html
+          echo "== doc-ish lines"; grep -n -iE 'document|folder|path|ajax|/api/' d.html | grep -viE 'font|\.css|favicon' | cut -c1-300 | head -60
+          for u in "https://www.wiluna.wa.gov.au/api/documents/getfolder?path=%2fPublic%2fRoad+Condition+Report+-+Current" "https://www.wiluna.wa.gov.au/api/documents/GetDocuments?path=/Public/Road%20Condition%20Report%20-%20Current" "https://sowcrpublic.blob.core.windows.net/cr-public?restype=container&comp=list&prefix=Public/Road"; do echo "== $u"; curl -sL -A "$UA" "$u" | head -c 2500; echo; done
