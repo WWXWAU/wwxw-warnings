@@ -250,18 +250,19 @@ def blend_replay(bt):
             if y != Y and r == rg and l == L: a = tk[k]; a[0] += c[0]; a[1] += c[1]
         for (y, r, k, l), c in IN.items():
             if y != Y and r == rg and l == L: a = ik[k]; a[0] += c[0]; a[1] += c[1]; a[2] += c[2]
-        tw, iw = {}, {}
+        tw, iw, tw3, iw3 = {}, {}, {}, {}
         e = [(k, c[1] / c[0]) for k, c in tk.items() if c[0] >= 15]
         if len(e) >= 3:
             med = sorted(x[1] for x in e)[len(e) // 2]
-            for k, v in e: tw[k] = max(0.4, min(2.5, (med / max(v, 20)) ** 1.5))
+            for k, v in e: tw[k] = max(0.4, min(2.5, (med / max(v, 20)) ** 1.5)); tw3[k] = (med / max(v, 20)) ** 3
         e = [(k, math.sqrt(max(0, c[2] / c[0] - (c[1] / c[0]) ** 2)), c[1] / c[0]) for k, c in ik.items() if c[0] >= 15]
         if len(e) >= 3:
             med = sorted(x[1] for x in e)[len(e) // 2]
-            for k, sp, b in e: iw[k] = (max(0.4, min(2.5, (med / max(sp, 3)) ** 1.5)), b)
-        return tw, iw
+            for k, sp, b in e: iw[k] = (max(0.4, min(2.5, (med / max(sp, 3)) ** 1.5)), b); iw3[k] = ((med / max(sp, 3)) ** 3, b)
+        return tw, iw, tw3, iw3
     WC = {}
-    variants = ['equal, no Google', 'weighted, no Google', 'weighted, with Google', 'FNV3 alone']
+    variants = ['equal, no Google', 'weighted, no Google', 'weighted, with Google', 'strong weights (cubed, no cap), with Google',
+                'best 3 models', 'best 2 models', 'FNV3 alone']
     R = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))   # R[(rg, kind, variant)][L] = [n, sum |error|]
     for sid, init, rg, keys in CASES:
         t0 = dt.datetime.strptime(init, '%Y%m%d%H'); Y = season_sid(sid); trk = bt.get(sid)
@@ -269,7 +270,7 @@ def blend_replay(bt):
         for L in LEADS:
             if 'FNV3' not in keys or L not in keys['FNV3']: continue          # same cases for every variant
             if (Y, rg, L) not in WC: WC[(Y, rg, L)] = weights(Y, rg, L)
-            tw, iw = WC[(Y, rg, L)]
+            tw, iw, tw3, iw3 = WC[(Y, rg, L)]
             mem = {k: P[L] for k, P in keys.items() if k != 'OFF' and L in P and not re.match(r'^CHP\d$', k) and not dup(k, keys)}
             nonG = {k: q for k, q in mem.items() if k not in GOOGLE}
             if len(nonG) < 3: continue
@@ -278,18 +279,24 @@ def blend_replay(bt):
                 sw = sum(wf(k) for k in M); lat = sum(M[k][0] * wf(k) for k in M) / sw
                 ref = M[next(iter(M))][1]; lon = sum((((M[k][1] - ref + 180) % 360) - 180) * wf(k) for k in M) / sw + ref
                 return lat, lon
-            def strength(M):
-                P2 = [(M[k][2] - iw[k][1], iw[k][0]) for k in M if M[k][2] and k in iw]
-                if len(P2) < 2: return None
+            def strength(M, W, top=None):
+                P2 = [(M[k][2] - W[k][1], W[k][0]) for k in M if M[k][2] and k in W]
+                if top: P2 = sorted(P2, key=lambda x: -x[1])[:top]
+                if len(P2) < (1 if top == 1 else 2): return None
                 return sum(v * x for v, x in P2) / sum(x for v, x in P2)
-            sets = {'equal, no Google': (nonG, lambda k: 1), 'weighted, no Google': (nonG, lambda k: tw.get(k, 1)),
-                    'weighted, with Google': (mem, lambda k: tw.get(k, 1)), 'FNV3 alone': ({'FNV3': mem['FNV3']}, lambda k: 1)}
-            for v, (M, wf) in sets.items():
+            def best(M, W, n): return {k: M[k] for k in sorted([k for k in M if k in W], key=lambda k: -W[k])[:n]} or M
+            sets = {'equal, no Google': (nonG, lambda k: 1, None, None), 'weighted, no Google': (nonG, lambda k: tw.get(k, 1), iw, None),
+                    'weighted, with Google': (mem, lambda k: tw.get(k, 1), iw, None),
+                    'strong weights (cubed, no cap), with Google': (mem, lambda k: tw3.get(k, 0.1), iw3, None),
+                    'best 3 models': (best(mem, tw, 3), lambda k: tw.get(k, 1), iw, 3), 'best 2 models': (best(mem, tw, 2), lambda k: tw.get(k, 1), iw, 2),
+                    'FNV3 alone': ({'FNV3': mem['FNV3']}, lambda k: 1, iw, 1)}
+            for v, (M, wf, W, top) in sets.items():
                 if b:
                     la, lo = pos(M, wf); c = R[(rg, 'track', v)][L]; c[0] += 1; c[1] += km(la, lo, b[0], b[1])
-                if w and w >= 35:
-                    sv = strength(M) if v != 'FNV3 alone' else (M['FNV3'][2] - iw['FNV3'][1] if M['FNV3'][2] and 'FNV3' in iw else None)
-                    if sv is not None and v != 'equal, no Google': c = R[(rg, 'strength', v)][L]; c[0] += 1; c[1] += abs(sv - w)
+                if w and w >= 35 and W is not None:
+                    MS = mem if top and v != 'FNV3 alone' else M      # strength: best n by strength weight, from every model
+                    sv = strength(MS, W, top)
+                    if sv is not None: c = R[(rg, 'strength', v)][L]; c[0] += 1; c[1] += abs(sv - w)
     names = {'WA': 'WA (90-135°E)', 'NAUS': 'Northern Australia east (135-160°E)', 'SP': 'South Pacific (160°E+)', 'SWIO': 'South-west Indian Ocean (<90°E)'}
     md = ['# Blend replay: our weighted mean track and strength, seasons ' + ', '.join('%d-%02d' % (y - 1, y % 100) for y in SEASONS), '',
           'Same forecasts for every row (FNV3 and at least 3 other models present). Weights from the other two seasons each time.',
