@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#EEF4F5;--surface:#FFFFFF;--soft:#E3ECEE;--text:#0E2A33;--muted:#4A6470;--line:#C9D8DC;--accent:#0E7C86;--onAccent:#FFFFFF;--warn:#C8372B;--ok:#2E7D32;
-  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-storm:#7B3FA0;--c-road:#B8560B;--c-quiet:#4A6470;color-scheme:light;}
+  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-storm:#7B3FA0;--c-road:#B8560B;--c-quiet:#4A6470;--c-temp:#D84315;color-scheme:light;}
 @media (prefers-color-scheme: dark){:root{--bg:#10232A;--surface:#16303A;--soft:#1D3A45;--text:#E2EEF0;--muted:#9DB6BD;--line:#28434D;--accent:#3FC1C9;--onAccent:#08181D;--warn:#FF8A80;--ok:#A5D6A7;color-scheme:dark;}}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:"Lexend","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;
@@ -69,6 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lbl{font-size:12.5px;color:var(--muted);margin-bottom:6px;display:block;}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
 .chips.c4{grid-template-columns:repeat(4,minmax(0,1fr));}
+.chips.c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;}
 .chips.c7{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
 .chips.c2{grid-template-columns:repeat(2,minmax(0,1fr));}
 .chips button{padding:6px 4px;font-size:14px;}
@@ -188,6 +189,7 @@ var P = {   // choices (same shape as Push.gs pushPrefs_)
   river: { on: false, g: [], wave: true, rise: false, road: true },
   cy: { on: false, lows: true, cat: true },
   rip: { on: false, when: 'eve', hr: 19, days: [5, 6], towns: [], best: true, only: false },
+  temp: { on: false, hi: 40, lo: 2, frost: true, pl: [] },   // temperature and frost-now alerts (free, 4 Dec)
   storm: { on: false, lv: 'likely', eve: true, eh: 18, am: true, ah: 7 },   // Plus: storm outlook alerts (StormAlerts.gs)
   road: { on: false, area: 'near', km: 50, regions: [], what: 'closed', reopen: true },   // Plus: road closure alerts (RoadAlerts.gs)
   quiet: { on: false, from: 22, to: 6 }
@@ -294,6 +296,7 @@ var ICON = {
   cy: '<path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M12 3c-5 0-8 3-8 6m8 12c5 0 8-3 8-6M4 15c0 3 3 6 8 6M20 9c0-3-3-6-8-6"/>',
   rip: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   quiet: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  temp: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   storm: '<path d="M7 17a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 9 4 4 0 0 1 18 17"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>',
   road: '<path d="M4 6h16v5H4z"/><path d="M7 6l3 5M12 6l3 5M17 6l3 5"/><path d="M6 11v9M18 11v9"/>'
 };
@@ -302,7 +305,7 @@ var KINDS = [
   ['warn', 'Severe storm warnings', ''],
   ['rain', 'Heavy rainfall', ''], ['wind', 'Damaging winds', ''],
   ['river', 'River levels', ''],   // cyclones: taken out for now (17 Nov), back when the Bureau's cyclone data can be used
-  ['rip', 'Ripper Weather', ''], ['quiet', 'Quiet hours', '']
+  ['temp', 'Temperature & frost', ''], ['rip', 'Ripper Weather', ''], ['quiet', 'Quiet hours', '']
 ];
 var KM = [[25, 'Near me'], [50, '50 km'], [100, '100 km'], [200, '200 km'], [300, '300 km'], [0, 'Whole state']];
 var DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -327,8 +330,15 @@ function summary(k) {
     return wh + ' · ' + (P.road.what === 'all' ? 'closures and restrictions' : 'closures') + (P.road.reopen ? ', and reopenings' : '');
   }
   if (k === 'quiet') return hh(P.quiet.from) + ' to ' + hh(P.quiet.to) + ', except Bureau warnings';
+  if (k === 'temp') return [P.temp.hi ? P.temp.hi + ' °C+' : '', P.temp.lo !== null ? P.temp.lo + ' °C or less' : '', P.temp.frost ? 'frost now' : ''].filter(Boolean).join(' · ') + ' · ' + tempPl().length + ' place' + (tempPl().length === 1 ? '' : 's');
   return '';
 }
+// Temperature alerts: up to 5 of the alert places (by name; none ticked = the first 5)
+function tempPl() { var n = places.map(function (p) { return p.name; }), m = P.temp.pl.filter(function (x) { return n.indexOf(x) >= 0; }); return m.length ? m : n.slice(0, 5); }
+function tempTog(name) { var a = P.temp.pl.filter(function (x) { return places.some(function (p) { return p.name === x; }); }), j = a.indexOf(name);
+  if (!a.length) a = tempPl().slice(); j = a.indexOf(name);
+  if (j >= 0) a.splice(j, 1); else if (a.length < 5) a.push(name); else { say('Up to 5 places for temperature alerts.', 'info'); return; }
+  P.temp.pl = a; drawKinds(); }
 function chips(name, list, val, cls) {
   return '<div class="chips ' + (cls || '') + '" role="group">' + list.map(function (c) {
     return '<button type="button" aria-pressed="' + (c[0] === val) + '" onclick="setv(\'' + name + '\',' + JSON.stringify(c[0]).replace(/"/g, '&quot;') + ')">' + c[1] + '</button>';
@@ -415,6 +425,16 @@ function body(k) {
         return '<span class="tag">' + esc(t) + '<button aria-label="Remove ' + esc(t) + '" onclick="P.rip.towns.splice(' + i + ',1);drawKinds()">×</button></span>'; }).join('') + '</div>'
       + (P.rip.towns.length < 10 ? '<div class="row"><span class="sugwrap"><input id="townIn" type="text" autocomplete="off" placeholder="Add a town: start typing" aria-label="Add a town" oninput="sugTown(this.value)"><div class="sug" id="townSug" hidden></div></span></div>' : '') + '</div>'
       + ck('rip.best', 'Best in WA too', 'The top 3 ripper towns statewide') + ck('rip.only', 'Only when it\'s a ripper', 'Skip days when none of your towns score 70 or more out of 100');
+  }
+  if (k === 'temp') {
+    var tp = tempPl();
+    return '<div><span class="lbl">Hot: when it reaches</span>' + chips('temp.hi', [[35, '35°'], [38, '38°'], [40, '40°'], [42, '42°'], [44, '44°'], [0, 'Off']], P.temp.hi, 'c6') + '</div>'
+      + '<div><span class="lbl">Cold: when it drops to</span>' + chips('temp.lo', [[5, '5°'], [3, '3°'], [2, '2°'], [0, '0°'], [-2, '-2°'], [null, 'Off']], P.temp.lo, 'c6') + '</div>'
+      + ck('temp.frost', 'Frost possible now', 'Midnight to 9 am, when the nearest station reads 2 °C or less (frost likely at 0 °C or less). Frost forecasts come with WWXW Plus.')
+      + '<div><span class="lbl">For these places (up to 5)</span>' + (places.length ? '<div class="chips c2" role="group">' + places.map(function (p) {
+          return '<button type="button" aria-pressed="' + (tp.indexOf(p.name) >= 0) + '" onclick="tempTog(' + JSON.stringify(p.name).replace(/"/g, '&quot;') + ')">' + esc(p.name) + '</button>'; }).join('') + '</div>'
+        : '<p class="hint">Add your places above first.</p>')
+      + '<p class="hint" style="margin-top:6px">From the nearest Bureau or DPIRD station within 40 km. Each place at most once a day for each.</p></div>';
   }
   if (k === 'quiet') {
     var sel = function (path, v) { var o = ''; for (var h3 = 0; h3 < 24; h3++) o += '<option value="' + h3 + '"' + (v === h3 ? ' selected' : '') + '>' + hh(h3) + '</option>'; return '<select onchange="setv(\'' + path + '\',+this.value)">' + o + '</select>'; };
