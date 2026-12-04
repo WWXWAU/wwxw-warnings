@@ -1,0 +1,7 @@
+# Members' pages: the browser (and the app's web view) must check for a newer copy each time, so changes show at once
+# (4 Dec: the app kept showing the old storm map page). Unchanged pages come back as a quick "not modified".
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
