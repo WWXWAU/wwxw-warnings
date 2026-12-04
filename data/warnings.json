@@ -1,6 +1,354 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-01T16:20:57+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Gascoyne, Goldfields and South Interior forecast districts",
+   "sent": "2026-12-04T07:56:31+00:00",
+   "expires": "2026-12-04T10:56:30+00:00",
+   "hazards": [
+    "damaging winds"
+   ],
+   "districts": [
+    "Gascoyne",
+    "Goldfields",
+    "South Interior"
+   ],
+   "towns": [
+    "Meekatharra",
+    "Mount Magnet",
+    "Cue",
+    "Leinster",
+    "Paynes Find",
+    "Wiluna"
+   ],
+   "townsPlaced": [
+    "Meekatharra",
+    "Mount Magnet",
+    "Cue",
+    "Leinster",
+    "Paynes Find",
+    "Wiluna"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds in the warning area over the next several hours. Locations which may be affected include Meekatharra, Mount Magnet, Cue, Leinster, Paynes Find and Wiluna.  \n          \n          \n          A 98 km/h wind gust was recorded at Meekatharra at 3:46 pm.",
+   "areaSource": "image",
+   "area": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        122.356,
+        -27.609
+       ],
+       [
+        122.314,
+        -27.688
+       ],
+       [
+        122.051,
+        -28.006
+       ],
+       [
+        121.767,
+        -28.258
+       ],
+       [
+        121.689,
+        -28.305
+       ],
+       [
+        121.58,
+        -28.4
+       ],
+       [
+        121.345,
+        -28.525
+       ],
+       [
+        121.216,
+        -28.635
+       ],
+       [
+        120.793,
+        -28.863
+       ],
+       [
+        120.399,
+        -29.119
+       ],
+       [
+        120.155,
+        -29.247
+       ],
+       [
+        120.018,
+        -29.291
+       ],
+       [
+        120.017,
+        -26.001
+       ],
+       [
+        122.365,
+        -27.601
+       ],
+       [
+        122.356,
+        -27.609
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        116.818,
+        -28.261
+       ],
+       [
+        116.913,
+        -28.049
+       ],
+       [
+        116.987,
+        -27.939
+       ],
+       [
+        117.065,
+        -27.865
+       ],
+       [
+        117.159,
+        -27.723
+       ],
+       [
+        117.37,
+        -27.492
+       ],
+       [
+        117.497,
+        -27.402
+       ],
+       [
+        117.729,
+        -27.195
+       ],
+       [
+        117.88,
+        -26.954
+       ],
+       [
+        118.422,
+        -26.47
+       ],
+       [
+        118.482,
+        -26.438
+       ],
+       [
+        118.594,
+        -26.338
+       ],
+       [
+        118.789,
+        -26.231
+       ],
+       [
+        118.856,
+        -26.21
+       ],
+       [
+        118.954,
+        -26.123
+       ],
+       [
+        119.151,
+        -26.012
+       ],
+       [
+        119.679,
+        -25.755
+       ],
+       [
+        120.066,
+        -25.623
+       ],
+       [
+        120.2,
+        -25.621
+       ],
+       [
+        120.267,
+        -25.6
+       ],
+       [
+        120.87,
+        -25.6
+       ],
+       [
+        120.932,
+        -25.621
+       ],
+       [
+        121.066,
+        -25.623
+       ],
+       [
+        121.502,
+        -25.71
+       ],
+       [
+        121.717,
+        -25.796
+       ],
+       [
+        121.894,
+        -25.91
+       ],
+       [
+        122.15,
+        -26.141
+       ],
+       [
+        122.292,
+        -26.335
+       ],
+       [
+        122.483,
+        -26.678
+       ],
+       [
+        122.536,
+        -26.853
+       ],
+       [
+        122.54,
+        -26.932
+       ],
+       [
+        122.561,
+        -26.989
+       ],
+       [
+        122.561,
+        -27.189
+       ],
+       [
+        122.511,
+        -27.363
+       ],
+       [
+        122.463,
+        -27.472
+       ],
+       [
+        122.365,
+        -27.601
+       ],
+       [
+        120.016,
+        -26.0
+       ],
+       [
+        120.017,
+        -29.291
+       ],
+       [
+        119.869,
+        -29.339
+       ],
+       [
+        119.677,
+        -29.434
+       ],
+       [
+        119.409,
+        -29.519
+       ],
+       [
+        118.971,
+        -29.604
+       ],
+       [
+        118.704,
+        -29.604
+       ],
+       [
+        118.435,
+        -29.562
+       ],
+       [
+        117.739,
+        -29.562
+       ],
+       [
+        117.564,
+        -29.498
+       ],
+       [
+        117.421,
+        -29.391
+       ],
+       [
+        117.284,
+        -29.256
+       ],
+       [
+        117.255,
+        -29.186
+       ],
+       [
+        117.206,
+        -29.14
+       ],
+       [
+        117.173,
+        -29.074
+       ],
+       [
+        117.036,
+        -28.954
+       ],
+       [
+        116.935,
+        -28.8
+       ],
+       [
+        116.844,
+        -28.598
+       ],
+       [
+        116.817,
+        -28.484
+       ],
+       [
+        116.818,
+        -28.261
+       ]
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 3602,
+   "peopleTowns": [
+    "Leinster",
+    "Meekatharra",
+    "Mount Magnet",
+    "Cue",
+    "Wiluna",
+    "Paynes Find",
+    "Sandstone",
+    "Agnew"
+   ],
+   "post": "img/IDW21033-202612040756-post.png",
+   "story": "img/IDW21033-202612040756-story.png"
+  }
+ ],
+ "updated": "2026-12-04T07:58:04+00:00"
 }
