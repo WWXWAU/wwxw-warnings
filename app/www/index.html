@@ -135,7 +135,13 @@ body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: t
 <body>
 <div class="top"><div class="in"><b>WEST WX WATCHERS</b><span id="tabName" style="font-size:13.5px;color:#E2EEF0">Alerts</span></div></div>
 <div id="sPlus" class="screen"><div class="wrap" id="plusWrap"></div></div>
-<div id="sWeb" class="screen" style="position:relative"><iframe id="web" title="West WX Watchers" allow="geolocation; fullscreen" allowfullscreen></iframe></div>
+<div id="sWeb" class="screen" style="position:relative"><iframe id="web" title="West WX Watchers" allow="geolocation; fullscreen" allowfullscreen></iframe>
+  <div id="webFail" hidden style="position:absolute;inset:0;background:var(--bg,#EEF3F5);padding:28px 22px;overflow:auto">
+    <h2 style="margin:0 0 10px">This page didn't load</h2>
+    <p>Your internet connection may be blocking westweatherwatchers.com. Home internet filters (from your provider, router or a family filter) sometimes block newer websites.</p>
+    <p>Try turning wifi off and using mobile data, or add westweatherwatchers.com to your filter's allowed list.</p>
+    <div class="row" style="display:flex;gap:10px;margin-top:16px"><button class="main" type="button" onclick="var p=webPath;webPath=null;showTab(curTab||'home',p)">Try again</button><a href="#" onclick="this.href=$('web').src;return true;" target="_blank" rel="noopener" style="align-self:center">Open in browser</a></div>
+  </div></div>
 <div id="sAlerts" class="screen on">
 <div class="wrap">
   <h1>Alerts</h1>
@@ -580,6 +586,11 @@ function appBack() {
   if (A && A.addListener) A.addListener('appStateChange', function (s) { if (s && s.isActive) appBack(); else appAway(); });
   else document.addEventListener('visibilitychange', function () { if (document.hidden) appAway(); else appBack(); });
 })();
+// A page that never says it loaded (4 Dec: a home internet filter blocked the site, and Android showed a bare
+// "ERR_BLOCKED_BY_RESPONSE") gets a plain message after 15 s instead. Every site page posts { wwxwPath } when it loads in the app.
+var webTimer = null;
+function webOk() { clearTimeout(webTimer); webTimer = null; $('webFail').hidden = true; }
+function webArm() { clearTimeout(webTimer); $('webFail').hidden = true; webTimer = setTimeout(function () { if (navigator.onLine !== false) $('webFail').hidden = false; }, 15000); }
 function showTab(id, path) {
   var t = TABS.filter(function (x) { return x[0] === id; })[0] || TABS[TABS.length - 1];
   $('tabName').textContent = t[1];
@@ -591,6 +602,7 @@ function showTab(id, path) {
     if (p !== webPath) {   // the query goes before any #part (4 Dec: /plus/storms/#p=... put it after, so the page was never fetched fresh)
       webPath = p; var hs = p.indexOf('#'), base = hs < 0 ? p : p.substring(0, hs), hash = hs < 0 ? '' : p.substring(hs);
       $('web').src = SITE + base + (base.indexOf('?') < 0 ? '?' : '&') + 'app=1&v=' + (t[0] === 'home' && path ? Date.now().toString(36) : APP_T) + hash;
+      webArm();
     }   // app=1: the site hides its own menu; v: a fresh copy of each page once per app start
   }
 }
@@ -697,6 +709,7 @@ window.addEventListener('load', function () {
       PLUS.owned = !!e.data.wwxwPlus.plus; try { localStorage.setItem('wwxwPlus', PLUS.owned ? '1' : '0'); } catch (x) {} drawTabs(); var b = document.querySelector('#tabs button[data-id="' + curTab + '"]'); if (b) b.setAttribute('aria-selected', 'true'); return;
     }
     if (!/^https:\/\/(www\.)?westweatherwatchers\.com$/.test(e.origin) || !e.data || typeof e.data.wwxwPath !== 'string') return;
+    webOk();
     if (/^\/plus\/?($|[?#])/.test(e.data.wwxwPath) && plusBuyable()) { webPath = null; openPlus(); return; }   // /plus/storms/ stays a page
     var t = tabFor(e.data.wwxwPath); webPath = e.data.wwxwPath;
     if (t[0] === 'alerts') return;
