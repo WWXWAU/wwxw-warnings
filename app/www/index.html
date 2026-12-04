@@ -176,6 +176,7 @@ body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: t
   <p class="note" style="margin-top:8px"><b>Privacy:</b> we keep only what's needed to send your alerts — this device's alert address, your places
     (rounded to about 1 km) and your choices. Nothing else is collected, and "Turn off" stops all alerts to this device.</p>
   <p class="note" style="margin-top:8px"><b>Not for the protection of life or property.</b> © West WX Watchers — content and data may not be copied, reposted or redistributed (including on other social media pages) without written consent. <a href="/terms/">Terms of use</a></p>
+  <p class="note" id="appVer" style="margin-top:4px;opacity:.75"></p>
 </div>
 
 </div>
@@ -666,6 +667,7 @@ window.addEventListener('load', function () {
   notice();
   if (saved.places) places = saved.places;
   if (saved.prefs) P = norm(saved.prefs);
+  try { var CA = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; if (CA && CA.getInfo) CA.getInfo().then(function (i) { $('appVer').textContent = 'App version ' + i.version + ' (build ' + i.build + ')'; }).catch(function () {}); } catch (e) {}   // 4 Dec: so testers can say which version they have
   drawTabs(); showTab('alerts'); loadPlus(); drawPlaces(); drawKinds(); loadLists(); setupPush();
   // A page's "Save image" (Live Obs, Rivers, Ripper) can't download inside the app: the page sends the picture here,
   // and it opens the phone's share menu (save to Photos or Files, or post it straight to Facebook)
