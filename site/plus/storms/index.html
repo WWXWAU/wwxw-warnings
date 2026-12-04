@@ -111,7 +111,10 @@
     }
     function extra(x) {
       var t = [];
-      if (x[0] >= 1 && x[6]) t.push('Main threat: ' + { hail: 'large hail', wind: 'damaging winds', rain: 'heavy rain and flash flooding' }[x[6]] + '.');
+      var thz = String(x[6] || '').split(',').filter(Boolean).map(function (k) {   // every Moderate+ threat, strongest first (4 Dec)
+        return (x[0] >= 1 ? { hail: 'large hail', wind: 'damaging winds', rain: 'heavy rain and flash flooding' } : { hail: 'hail', wind: 'strong wind gusts', rain: 'heavy downpours' })[k];
+      }).filter(Boolean);
+      if (thz.length) t.push((thz.length > 1 ? 'Main threats' : 'Main threat') + (x[0] >= 1 ? '' : ' if storms form') + ': ' + (thz.length > 1 ? thz.slice(0, -1).join(', ') + ' and ' + thz[thz.length - 1] : thz[0]) + '.');
       t.push('Confidence: <b>' + esc(x[12]) + '</b> · ' + x[1] + ' of ' + x[2] + ' models' + (x[4] !== '' ? ' · ECMWF ensemble ' + x[4] + '%' : ''));
       return t.join(' ');
     }
