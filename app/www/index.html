@@ -567,7 +567,10 @@ function showTab(id, path) {
   $('sAlerts').classList.toggle('on', t[0] === 'alerts'); $('sPlus').classList.toggle('on', locked); $('sWeb').classList.toggle('on', t[0] !== 'alerts' && !locked);
   if (t[0] !== 'alerts' && !locked) {
     var p = path || t[2];
-    if (p !== webPath) { webPath = p; $('web').src = SITE + p + (p.indexOf('?') < 0 ? '?' : '&') + 'app=1&v=' + APP_T; }   // app=1: the site hides its own menu; v: a fresh copy of each page once per app start
+    if (p !== webPath) {   // the query goes before any #part (4 Dec: /plus/storms/#p=... put it after, so the page was never fetched fresh)
+      webPath = p; var hs = p.indexOf('#'), base = hs < 0 ? p : p.substring(0, hs), hash = hs < 0 ? '' : p.substring(hs);
+      $('web').src = SITE + base + (base.indexOf('?') < 0 ? '?' : '&') + 'app=1&v=' + (t[0] === 'home' && path ? Date.now().toString(36) : APP_T) + hash;
+    }   // app=1: the site hides its own menu; v: a fresh copy of each page once per app start
   }
 }
 function tabFor(url) {
