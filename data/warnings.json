@@ -8,8 +8,8 @@
    "type": "Severe Thunderstorm Warning",
    "status": "current",
    "headline": "Severe Thunderstorm Warning for Goldfields, South East Coastal, Great Southern and Central Wheat Belt forecast districts",
-   "sent": "2026-12-05T11:41:57+00:00",
-   "expires": "2026-12-05T14:41:50+00:00",
+   "sent": "2026-12-05T12:05:48+00:00",
+   "expires": "2026-12-05T15:05:43+00:00",
    "hazards": [
     "damaging winds"
    ],
@@ -228,8 +228,8 @@
     "Grass Patch",
     "Scaddan"
    ],
-   "post": "img/IDW21033-0-202612051141-post.png",
-   "story": "img/IDW21033-0-202612051141-story.png"
+   "post": "img/IDW21033-0-202612051205-post.png",
+   "story": "img/IDW21033-0-202612051205-story.png"
   },
   {
    "id": "IDW21033-1",
@@ -237,8 +237,8 @@
    "type": "Severe Thunderstorm Warning",
    "status": "cancelled",
    "headline": "Cancellation of Severe Thunderstorm Warning for South Coastal forecast district",
-   "sent": "2026-12-05T11:41:57+00:00",
-   "expires": "2026-12-05T14:41:50+00:00",
+   "sent": "2026-12-05T12:05:48+00:00",
+   "expires": "2026-12-05T15:05:43+00:00",
    "hazards": [],
    "districts": [
     "South Coastal"
@@ -1073,5 +1073,5 @@
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
   }
  ],
- "updated": "2026-12-05T11:43:05+00:00"
+ "updated": "2026-12-05T12:07:04+00:00"
 }
