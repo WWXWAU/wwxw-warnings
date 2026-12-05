@@ -1,89 +1,89 @@
 {
- "updated": "2026-12-05T19:24Z",
+ "updated": "2026-12-05T19:56Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
    "id": "05S",
    "name": "Bertrand",
    "kind": "Tropical Cyclone",
-   "warning": 6,
-   "issued": "2026-12-05T06:00:00Z",
+   "warning": 7,
+   "issued": "2026-12-05T18:00:00Z",
    "move": [
-    270,
+    245,
     4
    ],
    "pts": [
     {
      "h": 0,
-     "t": "2026-12-05T06:00:00Z",
-     "lat": -5.0,
-     "lng": 86.3,
-     "kt": 75,
-     "gust": 90
-    },
-    {
-     "h": 12,
      "t": "2026-12-05T18:00:00Z",
-     "lat": -5.0,
+     "lat": -5.2,
      "lng": 85.5,
      "kt": 85,
      "gust": 105
     },
     {
-     "h": 24,
+     "h": 12,
      "t": "2026-12-06T06:00:00Z",
-     "lat": -5.1,
-     "lng": 84.7,
-     "kt": 90,
-     "gust": 110
-    },
-    {
-     "h": 36,
-     "t": "2026-12-06T18:00:00Z",
-     "lat": -5.2,
-     "lng": 83.9,
+     "lat": -5.3,
+     "lng": 84.6,
      "kt": 95,
      "gust": 115
     },
     {
-     "h": 48,
-     "t": "2026-12-07T06:00:00Z",
+     "h": 24,
+     "t": "2026-12-06T18:00:00Z",
      "lat": -5.3,
-     "lng": 83.2,
-     "kt": 100,
-     "gust": 125
-    },
-    {
-     "h": 60,
-     "t": "2026-12-07T18:00:00Z",
-     "lat": -5.6,
-     "lng": 82.5,
+     "lng": 83.8,
      "kt": 105,
      "gust": 130
     },
     {
-     "h": 72,
+     "h": 36,
+     "t": "2026-12-07T06:00:00Z",
+     "lat": -5.3,
+     "lng": 83.1,
+     "kt": 105,
+     "gust": 130
+    },
+    {
+     "h": 48,
+     "t": "2026-12-07T18:00:00Z",
+     "lat": -5.7,
+     "lng": 82.4,
+     "kt": 105,
+     "gust": 130
+    },
+    {
+     "h": 60,
      "t": "2026-12-08T06:00:00Z",
-     "lat": -6.2,
-     "lng": 81.7,
+     "lat": -6.3,
+     "lng": 81.6,
+     "kt": 110,
+     "gust": 135
+    },
+    {
+     "h": 72,
+     "t": "2026-12-08T18:00:00Z",
+     "lat": -7.0,
+     "lng": 80.8,
      "kt": 110,
      "gust": 135
     },
     {
      "h": 96,
-     "t": "2026-12-09T06:00:00Z",
-     "lat": -7.4,
-     "lng": 80.5,
+     "t": "2026-12-09T18:00:00Z",
+     "lat": -8.0,
+     "lng": 79.5,
      "kt": 110,
      "gust": 135
     },
     {
      "h": 120,
-     "t": "2026-12-10T06:00:00Z",
-     "lat": -8.7,
-     "lng": 79.2,
-     "kt": 110,
-     "gust": 135
+     "t": "2026-12-10T18:00:00Z",
+     "lat": -9.3,
+     "lng": 77.7,
+     "kt": 115,
+     "gust": 140
     }
    ],
    "src": "https://www.metoc.navy.mil/jtwc/products/sh0527web.txt",
@@ -147,6 +147,12 @@
      "lat": -5.0,
      "lng": 85.8,
      "kt": 80
+    },
+    {
+     "t": "2026-12-05T18:00:00Z",
+     "lat": -5.2,
+     "lng": 85.5,
+     "kt": 85
     }
    ],
    "models": [
@@ -416,7 +422,14 @@
    "hpa": 100,
    "text": "PREVIOUSLY LOCATED NEAR 4.4N 83.2E IS NOW LOCATED NEAR 4.5N 83.1E, APPROXIMATELY 240 NM SOUTH- SOUTHEAST OF COLOMBO. ANIMATED ENHANCED INFRARED (EIR) SATELLITE IMAGERY DEPICTS FRAGMENTED BANDS OF CONVECTION ALONG THE NORTHERN AND SOUTHERN PERIPHERIES OF THE BROAD LOW-LEVEL CIRCULATION CENTER (LLCC) SITUATED SOUTHEAST OF SRI LANKA. THE DISTURBANCE LIES IN A FAVORABLE ENVIRONMENT WITH LOW VERTICAL WIND SHEAR (10-15 KTS), MODERATE POLEWARD UPPER-LEVEL OUTFLOW, AND WARM SEA SURFACE TEMPERATURES (29-30 C). DETERMINISTIC AND ENSEMBLE MODELS AGREE ON FURTHER DEVELOPMENT OVER THE NEXT 48 HOURS AS THE SYSTEM TRACKS SLOWLY WESTWARD. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 18 TO 23 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 100 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS REMAINS LOW.",
    "src": "https://www.metoc.navy.mil/jtwc/products/abioweb.txt",
-   "past": [],
+   "past": [
+    {
+     "t": "2026-12-05T18:00:00Z",
+     "lat": 4.7,
+     "lng": 84.1,
+     "kt": 20
+    }
+   ],
    "models": []
   },
   {
