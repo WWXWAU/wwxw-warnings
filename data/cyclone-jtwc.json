@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T19:54Z",
+ "updated": "2026-12-06T21:21Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -184,78 +184,78 @@
      "t": "2026-12-06T12:00:00Z",
      "h": 0,
      "lat": -4.9,
-     "lng": 83.9,
-     "n": 63
+     "lng": 83.8,
+     "n": 86
     },
     {
      "t": "2026-12-07T00:00:00Z",
      "h": 12,
      "lat": -5.1,
-     "lng": 83.6,
-     "n": 63
+     "lng": 83.5,
+     "n": 86
     },
     {
      "t": "2026-12-07T12:00:00Z",
      "h": 24,
      "lat": -5.7,
-     "lng": 83.1,
-     "n": 63
+     "lng": 82.9,
+     "n": 86
     },
     {
      "t": "2026-12-08T00:00:00Z",
      "h": 36,
-     "lat": -6.0,
+     "lat": -6.2,
      "lng": 82.3,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-08T12:00:00Z",
      "h": 48,
-     "lat": -6.7,
+     "lat": -7.0,
      "lng": 81.6,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-09T00:00:00Z",
      "h": 60,
-     "lat": -7.5,
+     "lat": -8.1,
      "lng": 80.9,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-09T12:00:00Z",
      "h": 72,
-     "lat": -8.3,
+     "lat": -9.1,
      "lng": 80.2,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-10T00:00:00Z",
      "h": 84,
-     "lat": -9.1,
+     "lat": -9.8,
      "lng": 79.6,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-10T12:00:00Z",
      "h": 96,
-     "lat": -9.5,
+     "lat": -10.7,
      "lng": 78.9,
-     "n": 63
+     "n": 86
     },
     {
      "t": "2026-12-11T00:00:00Z",
      "h": 108,
-     "lat": -10.8,
-     "lng": 77.8,
-     "n": 63
+     "lat": -11.8,
+     "lng": 78.1,
+     "n": 86
     },
     {
      "t": "2026-12-11T12:00:00Z",
      "h": 120,
-     "lat": -11.6,
-     "lng": 76.4,
-     "n": 63
+     "lat": -13.2,
+     "lng": 77.0,
+     "n": 86
     }
    ]
   }
@@ -309,93 +309,90 @@
     {
      "t": "2026-12-06T12:00:00Z",
      "h": 0,
-     "lat": 5.2,
+     "lat": 5.1,
      "lng": 83.7,
-     "n": 56
+     "n": 73
     },
     {
      "t": "2026-12-07T00:00:00Z",
      "h": 12,
-     "lat": 4.7,
+     "lat": 4.6,
      "lng": 82.7,
-     "n": 56
+     "n": 73
     },
     {
      "t": "2026-12-07T12:00:00Z",
      "h": 24,
-     "lat": 4.4,
-     "lng": 81.8,
-     "n": 55
+     "lat": 4.3,
+     "lng": 81.9,
+     "n": 71
     },
     {
      "t": "2026-12-08T00:00:00Z",
      "h": 36,
      "lat": 3.6,
-     "lng": 80.7,
-     "n": 55
+     "lng": 80.9,
+     "n": 70
     },
     {
      "t": "2026-12-08T12:00:00Z",
      "h": 48,
      "lat": 2.7,
      "lng": 80.3,
-     "n": 55
+     "n": 69
     },
     {
      "t": "2026-12-09T00:00:00Z",
      "h": 60,
-     "lat": 2.0,
-     "lng": 80.0,
-     "n": 55
+     "lat": 2.1,
+     "lng": 79.6,
+     "n": 67
     },
     {
      "t": "2026-12-09T12:00:00Z",
      "h": 72,
      "lat": 1.7,
-     "lng": 79.2,
-     "n": 51
+     "lng": 78.9,
+     "n": 63
     },
     {
      "t": "2026-12-10T00:00:00Z",
      "h": 84,
      "lat": 1.9,
      "lng": 78.3,
-     "n": 49
+     "n": 60
     },
     {
      "t": "2026-12-10T12:00:00Z",
      "h": 96,
      "lat": 2.3,
-     "lng": 77.7,
-     "n": 48
+     "lng": 77.3,
+     "n": 59
     },
     {
      "t": "2026-12-11T00:00:00Z",
      "h": 108,
      "lat": 2.6,
-     "lng": 76.8,
-     "n": 48
+     "lng": 75.5,
+     "n": 59
     },
     {
      "t": "2026-12-11T12:00:00Z",
      "h": 120,
-     "lat": 2.8,
-     "lng": 75.9,
-     "n": 46
+     "lat": 2.9,
+     "lng": 74.8,
+     "n": 56
     }
    ]
   },
   {
    "id": "92W",
-   "lat": 13.2,
+   "lat": 13.3,
    "lng": 111.6,
-   "chance": "high",
-   "kt": [
-    18,
-    23
-   ],
-   "hpa": 1008,
-   "text": "PREVIOUSLY LOCATED NEAR 13.3N 111.6E IS NOW LOCATED NEAR 13.2N 111.6E, APPROXIMATELY 262 NM SOUTHEAST OF DA NANG, VIETNAM. ANIMATED MULTISPECTRAL SATELLITE IMAGERY (MSI) DEPICTS A HIGHLY ASYMMETRIC LOW-LEVEL CIRCULATION WITH THE STRONGEST WINDS CONFINED TO AN AREA OF CONVERGENCE WITHIN THE EASTERN PERIPHERY. DEEP CONVECTION HAS REMAINED PERSISTENT AND IS PRIMARILY LOCATED WITHIN THE NORTHEASTERN QUADRANT. A 060105Z METOP-B ASCAT SCATTEROMETER PASS REVEALED THAT THE SYSTEM HAS GAINED WEAK (5-10 KTS) WESTERLIES WRAPPING INTO THE CENTER AND IS THEREFORE NO LONGER CLASSIFIED AS A TROPICAL WAVE. THE ASCAT DATA ALSO SHOWED A SWATH OF 20- 25 KNOT SOUTHEASTERLY WINDS, INDICATING THAT THE SYSTEM IS CLOSE TO WARNING CRITERIA. ENVIRONMENTAL ANALYSIS INDICATES A FAVORABLE ENVIRONMENT CHARACTERIZED BY STRONG POLEWARD OUTFLOW ALOFT, LOW TO MODERATE (15-20 KTS) SOUTHERLY VERTICAL WIND SHEAR, AND WARM (28 -29 C) SEA SURFACE TEMPERATURES. CURRENTLY, THE PRIMARY HINDRANCE FOR THE SYSTEM IS THE SEVERE VORTEX ASYMMETRY. THE WINDOW OF OPPORTUNITY FOR 92W IS SHORT DUE TO SOUTHERLY SHEAR AND DRY AIR ENTRAINMENT INCREASING OVER THE NEXT 24 HOURS, LEADING TO QUICK DISSIPATION SOUTH OF HAINAN. DETERMINISTIC AND ENSEMBLE MODELS CONTINUE TO SHOW LITTLE TO NO DEVELOPMENT OF THE SYSTEM AS IT TRACKS NORTH-NORTHWESTWARD OVER THE NEXT 24 HOURS. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 18 TO 23 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1008 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS IS HIGH.",
+   "chance": "",
+   "kt": null,
+   "hpa": null,
+   "text": "PREVIOUSLY LOCATED NEAR 13.3N 111.6E HAS DISSIPATED AND IS NO LONGER SUSPECT FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE IN THE NEXT 24 HOURS.",
    "src": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt"
   }
  ]
