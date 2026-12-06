@@ -1,10 +1,10 @@
 """Facebook story (1080 x 1920) and square post (1080 x 1080) images for the Rainfall project's extreme alerts:
-heavy rainfall at gauges, and damaging wind gusts at stations. Drawn like the warning images (warnimg.py): the
+heavy rainfall at gauges, damaging wind gusts at stations, and rising rivers (6 Dec 2026). Drawn like the warning images (warnimg.py): the
 site's header, a plain map with rivers and the places around, each station marked with its value, then the
 readings, what to do, and the source line.
 
 Input: the alert queue the Rainfall web app serves (?page=alertimg): a list of
-  {id, kind: 'rain' | 'gust', title, time (ISO), items: [{name, district, src, lat, lng, vals: [{v, unit, label}]}]}
+  {id, kind: 'rain' | 'gust' | 'river', title, time (ISO), items: [{name, district, src, lat, lng, vals: [{v, unit, label}]}]}
 Usage: python alertimg.py <queue.json> <out dir> [--all]   (draws alerts not yet drawn into <out dir>, or all)
 """
 import datetime as dt, json, os, re, sys
@@ -15,7 +15,16 @@ S = W.S
 KIND = {   # chip colour, title, what to do
     'rain': ((21, 101, 192), 'Heavy Rainfall Alert', 'Be alert for flash flooding. Avoid low-lying areas and never drive, walk or ride through floodwater.'),
     'gust': ((211, 47, 47), 'Damaging Wind Gust Alert', 'Secure loose items, keep clear of trees and powerlines, and take care on the roads.'),
+    'river': ((0, 121, 107), 'Rising River Alert', 'Stay away from swollen creeks and rivers. Never drive, walk or ride through floodwater, and check road closures before you travel.'),
 }
+HEAD = {'rain': 'Heavy rainfall', 'gust': 'Damaging winds', 'river': 'Rising rivers'}
+FOOT = {'rain': 'Gauges: BoM, DPIRD, DWER', 'gust': 'Stations: BoM, DPIRD', 'river': 'River gauges: DWER, BoM'}
+
+
+def pill(a, v):   # the text on a value pill: 31.4 mm in 1 hr / 92 km/h / up 38 cm/hr, now 3.42 m
+    if a['kind'] == 'rain': return val(v) + ' in ' + v['label']
+    if a['kind'] == 'river': return v['label'] + ' ' + val(v)
+    return val(v)
 SRC = {'BOM': 'BoM', 'DPIRD': 'DPIRD', 'DWER': 'DWER'}
 
 
@@ -40,6 +49,11 @@ def summary(a):
     where = i['name'] + (' (' + i['district'] + ')' if i.get('district') else '')
     if a['kind'] == 'gust':
         s = where + ' has recorded a wind gust of ' + val(i['vals'][0]) + '.'
+    elif a['kind'] == 'river':
+        V = {v['label']: v for v in i['vals']}
+        fl = [v for v in i['vals'] if 'flood level' in v['label']]
+        s = where + (' is rising ' + ('%g' % V['up']['v']) + ' cm an hour' if 'up' in V else ' is rising') + (', now ' + val(V['now']) if 'now' in V else '')
+        s += (', ' + fl[0]['label'] + ' (' + val(fl[0]) + ').' if fl else '.')
     else:
         parts = [val(v) + ' in ' + v['label'] for v in i['vals']]
         s = where + ' has recorded heavy rainfall of ' + (', '.join(parts[:-1]) + ' and ' + parts[-1] if len(parts) > 1 else parts[0]) + '.'
@@ -97,13 +111,13 @@ def render(a, story_path, post_path, style='light'):
             '_near': nearby([lo[0] - 1.5, lo[1] + 1.5], [la[0] - 1.5, la[1] + 1.5], pts),
             '_lines': rivers([lo[0] - 2, lo[1] + 2], [la[0] - 2, la[1] + 2]),
             '_marks': [{'lat': i['lat'], 'lng': i['lng'], 'col': col, 'name': i['name'],
-                        'label': val(i['vals'][0]) + (' in ' + i['vals'][0]['label'] if a['kind'] == 'rain' else ' gust'), 'when': hm(i.get('at')) or at}
+                        'label': pill(a, i['vals'][0]) + (' gust' if a['kind'] == 'gust' else ''), 'when': hm(i.get('at')) or at}
                        for i in items if i.get('lat') is not None]}
     sub = when(a['time'])
 
     def panel(d, Wd, y, pad, size, story):
         fp, fl, fs = W.font(700, size * 1.05), W.font(600, size * 0.86), W.font(400, size * 0.72)
-        y = W.textbox(d, pad, y, Wd - 2 * pad, 'Heavy rainfall' if a['kind'] == 'rain' else 'Damaging winds', summary(a), size * (0.95 if story else 0.85), 4, th['accent'], th) + int(16 * S)
+        y = W.textbox(d, pad, y, Wd - 2 * pad, HEAD.get(a['kind'], 'Heavy rainfall'), summary(a), size * (0.95 if story else 0.85), 4, th['accent'], th) + int(16 * S)
         nums = {mk['name']: mk.get('num') for mk in item['_marks'] if mk.get('num')}
         for i in items:
             hh = int(size * 2.0 * S); x = pad
@@ -111,14 +125,16 @@ def render(a, story_path, post_path, style='light'):
                 d.ellipse([x, y, x + hh, y + hh], fill=th['text']); d.text((x + hh / 2, y + hh / 2 + 1 * S), str(nums[i['name']]), font=fp, fill=th['bg'], anchor='mm')
                 x += hh + 12 * S
             for v in i['vals'][:3]:                        # value pills: 31.4 mm in 1 hr
-                t = val(v) + (' in ' + v['label'] if a['kind'] == 'rain' else '')
+                t = pill(a, v)
                 tw = d.textlength(t, font=fp) + 34 * S
+                if x > pad and x + tw > Wd - pad:          # no room: the next row (river alerts have longer pills)
+                    x = pad + (hh + 12 * S if nums.get(i['name']) else 0); y += hh + 8 * S
                 d.rounded_rectangle([x, y, x + tw, y + hh], radius=hh // 2, fill=col)
                 d.text((x + 17 * S, y + hh / 2), t, font=fp, fill=(255, 255, 255), anchor='lm')
                 x += tw + 12 * S
             y += hh + 8 * S
             d.text((pad, y), i['name'], font=fl, fill=th['text'])
-            meta = ' · '.join(t for t in (i.get('district'), SRC.get(i.get('src'), i.get('src') or '') + ' station') if t)
+            meta = ' · '.join(t for t in (i.get('district'), SRC.get(i.get('src'), i.get('src') or '') + (' gauge' if a['kind'] == 'river' else ' station')) if t)
             d.text((pad + d.textlength(i['name'], font=fl) + 14 * S, y + size * 0.16 * S), meta, font=fs, fill=th['muted'])
             y += int(size * 1.55 * S) + (14 if story else 8) * S
         y += 8 * S
@@ -127,7 +143,7 @@ def render(a, story_path, post_path, style='light'):
 
     def footer(d, Wd, Hd, pad, fh, size):
         d.line([pad, Hd - fh, Wd - pad, Hd - fh], fill=th['rule'], width=int(1.5 * S))
-        d.text((pad, Hd - fh / 2), 'Gauges: BoM, DPIRD, DWER' if a['kind'] == 'rain' else 'Stations: BoM, DPIRD', font=W.font(500, size), fill=th['muted'], anchor='lm')
+        d.text((pad, Hd - fh / 2), FOOT.get(a['kind'], FOOT['rain']), font=W.font(500, size), fill=th['muted'], anchor='lm')
         d.text((Wd - pad, Hd - fh / 2), 'Unofficial · warnings: bom.gov.au', font=W.font(400, size), fill=th['muted'], anchor='rm')
 
     for path, Wd, Hd, hh, tsize, size, story in ((post_path, 1080, 1080, 130, 44, 28, False), (story_path, 1080, 1920, 170, 50, 38, True)):
