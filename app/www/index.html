@@ -138,8 +138,8 @@ body.full .tabs,body.full .top{display:none;}   /* a map's full-screen button: t
 <div id="sWeb" class="screen" style="position:relative"><iframe id="web" title="West WX Watchers" allow="geolocation; fullscreen" allowfullscreen></iframe>
   <div id="webFail" hidden style="position:absolute;inset:0;background:var(--bg,#EEF3F5);padding:28px 22px;overflow:auto">
     <h2 style="margin:0 0 10px">This page didn't load</h2>
-    <p>Your internet connection may be blocking westweatherwatchers.com. Home internet filters (from your provider, router or a family filter) sometimes block newer websites.</p>
-    <p>Try turning wifi off and using mobile data, or add westweatherwatchers.com to your filter's allowed list.</p>
+    <p>Your internet connection couldn't reach westweatherwatchers.com. Home internet filters (from your provider, router or a family filter) sometimes block newer websites, and now and then our web host's security briefly turns a home connection away.</p>
+    <p>Try turning wifi off and using mobile data, or add westweatherwatchers.com to your filter's allowed list. If it keeps happening on your wifi, let us know so we can clear it.</p>
     <div class="row" style="display:flex;gap:10px;margin-top:16px"><button class="main" type="button" onclick="var p=webPath;webPath=null;showTab(curTab||'home',p)">Try again</button><a href="#" onclick="this.href=$('web').src;return true;" target="_blank" rel="noopener" style="align-self:center">Open in browser</a></div>
   </div></div>
 <div id="sAlerts" class="screen on">
@@ -589,8 +589,14 @@ function appBack() {
 // A page that never says it loaded (4 Dec: a home internet filter blocked the site, and Android showed a bare
 // "ERR_BLOCKED_BY_RESPONSE") gets a plain message after 15 s instead. Every site page posts { wwxwPath } when it loads in the app.
 var webTimer = null;
-function webOk() { clearTimeout(webTimer); webTimer = null; $('webFail').hidden = true; }
-function webArm() { clearTimeout(webTimer); $('webFail').hidden = true; webTimer = setTimeout(function () { if (navigator.onLine !== false) $('webFail').hidden = false; }, 15000); }
+var webSeq = 0, webBad = false;
+function webOk() { clearTimeout(webTimer); webTimer = null; if (!webBad) $('webFail').hidden = true; }   // a page that loaded is fine, unless the site refused us (that loads Android's error page)
+function webArm() {
+  clearTimeout(webTimer); $('webFail').hidden = true; webTimer = setTimeout(function () { if (navigator.onLine !== false) $('webFail').hidden = false; }, 15000);
+  // a refused or blocked connection loads Android's own error page, which counts as loaded (7 Dec): ask the site directly too
+  var mine = ++webSeq; webBad = false;
+  try { fetch(SITE + '/favicon.ico?x=' + Date.now().toString(36), { mode: 'no-cors', cache: 'no-store' }).catch(function () { if (mine === webSeq && navigator.onLine !== false) { webBad = true; $('webFail').hidden = false; } }); } catch (e) {}
+}
 function showTab(id, path) {
   var t = TABS.filter(function (x) { return x[0] === id; })[0] || TABS[TABS.length - 1];
   $('tabName').textContent = t[1];
