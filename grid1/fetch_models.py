@@ -597,10 +597,19 @@ def fetch_ukmo():
                 # Open-Meteo's UKMO CAPE came back impossible in the first test (up to 17,660 J/kg, 7 Dec), and its CIN 0, so
                 # both are left out: CAPE is worked out from the profile like AIFS; CIN blank like ECMWF
                 own, cape = g('cape'), ''
+                # UKMO's 2 m humidity via Open-Meteo is far too moist in places (7 Dec: 80-89% RH, dewpoint 31 C at 8 pm in the
+                # Pilbara where ECMWF had 14-36%; its pressure levels look right), so the 2 m dewpoint is kept within 8 C of the
+                # lowest pressure level above the ground (matched ECMWF within ~2 C at four test points)
+                td2 = g('dew_point_2m')
+                try:
+                    ps = float(g('surface_pressure')); lowp = [p for p in PLEVELS if p < ps - 10 and g('dew_point_%dhPa' % p) != '']
+                    if td2 != '' and lowp: td2 = round(min(float(td2), float(g('dew_point_%dhPa' % lowp[0])) + 8.0), 1)
+                except (TypeError, ValueError):
+                    pass
                 try:
                     prof = [(p, float(g('temperature_%dhPa' % p)), float(g('dew_point_%dhPa' % p)))
                             for p in sorted(PLEVELS + UKMO_EXTRA, reverse=True) if g('temperature_%dhPa' % p) != '' and g('dew_point_%dhPa' % p) != '']
-                    c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(g('dew_point_2m')), prof)
+                    c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(td2), prof)
                     if c == c:
                         cape = round(c * CAPE_SCALE, 1); derived += 1
                         if own != '' and c >= 250: UKMO_CAPE.append((float(own), c * CAPE_SCALE))
@@ -611,7 +620,7 @@ def fetch_ukmo():
                     row += [g('%s_%dhPa' % (k, p)) for p in PLEVELS]
                 row += [cape, '', g('lifted_index'), g('wind_gusts_10m'), g('precipitation'), g('surface_pressure'),
                         g('relative_humidity_850hPa'), g('relative_humidity_700hPa'), g('relative_humidity_500hPa'), g('relative_humidity_300hPa'),
-                        g('temperature_2m'), g('dew_point_2m'), g('wind_speed_10m'), g('wind_direction_10m'),
+                        g('temperature_2m'), td2, g('wind_speed_10m'), g('wind_direction_10m'),
                         g('boundary_layer_height'), g('freezing_level_height'), g('vertical_velocity_700hPa'), g('geopotential_height_500hPa'),
                         '', '', '', g('relative_humidity_1000hPa'), g('relative_humidity_925hPa'), g('total_column_integrated_water_vapour')]
                 rows.append(row)
