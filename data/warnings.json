@@ -258,7 +258,29 @@
    ],
    "post": "img/IDW21033-202612070639-post.png",
    "story": "img/IDW21033-202612070639-story.png"
+  },
+  {
+   "id": "IDW21035",
+   "product": "IDW21035",
+   "type": "Severe Thunderstorm Warning (Perth Area)",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Greater Perth and Surrounds",
+   "sent": "2026-12-07T06:42:19+00:00",
+   "expires": "2026-12-07T07:42:12+00:00",
+   "hazards": [
+    "damaging winds",
+    "heavy rainfall"
+   ],
+   "districts": [],
+   "towns": [],
+   "townsPlaced": [],
+   "description": "The Bureau of Meteorology warns that, at 2:40 pm, a severe thunderstorm likely to produce damaging winds and heavy rainfall that may lead to flash flooding was detected near Gidgegannup and Beechina. This thunderstorm is moving towards the southeast.",
+   "areaSource": "none",
+   "area": null,
+   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml",
+   "post": "img/IDW21035-202612070642-post.png",
+   "story": "img/IDW21035-202612070642-story.png"
   }
  ],
- "updated": "2026-12-07T06:41:01+00:00"
+ "updated": "2026-12-07T06:43:26+00:00"
 }
