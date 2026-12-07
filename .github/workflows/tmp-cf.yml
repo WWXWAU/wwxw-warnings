@@ -1,0 +1,14 @@
+name: tmp-cf
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { T: '${{ secrets.CLOUDFLARE_API_TOKEN }}', A: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', FS: '${{ secrets.FTP_SERVER }}', FU: '${{ secrets.FTP_USERNAME }}', FP: '${{ secrets.FTP_PASSWORD }}', FD: '${{ secrets.FTP_DIR }}' }
+        run: |
+          echo "token length ${#T}, spaces: $(printf %s "$T" | tr -cd ' \n\r\t' | wc -c); account length ${#A}"
+          curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify | python3 -c "import json,sys; d=json.load(sys.stdin); print('VERIFY', d.get('success'), (d.get('result') or {}).get('status'), [e.get('code') for e in d.get('errors',[])])"
+          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects" | python3 -c "import json,sys; d=json.load(sys.stdin); print('PAGES', d.get('success'), [ (e.get('code'), e.get('message')) for e in d.get('errors',[])], len(d.get('result') or []))"
+          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | python3 -c "import json,sys; d=json.load(sys.stdin); print('ACCOUNTS', d.get('success'), len(d.get('result') or []))"
+          sudo apt-get install -y -qq lftp >/dev/null
+          lftp -u "$FU,$FP" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 1; set net:timeout 20; cls -1 ${FD:-public_html/} | wc -l; quit" "$FS" 2>&1 | sed -E "s/$FU//g" | tail -4
