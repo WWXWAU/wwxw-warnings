@@ -1055,221 +1055,39 @@
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
   },
   {
-   "id": "IDW21035",
+   "id": "IDW21035-0",
    "product": "IDW21035",
    "type": "Severe Thunderstorm Warning (Perth Area)",
-   "status": "current",
-   "headline": "Severe Thunderstorm Warning for Western Australia Anonymous Locale 1",
-   "sent": "2026-12-07T07:02:32+00:00",
-   "expires": "2026-12-07T08:02:23+00:00",
+   "status": "cancelled",
+   "headline": "Cancellation of Severe Thunderstorm Warning for Greater Perth and Surrounds",
+   "sent": "2026-12-07T07:40:59+00:00",
+   "expires": "2026-12-07T08:40:54+00:00",
    "hazards": [],
    "districts": [],
    "towns": [],
    "townsPlaced": [],
-   "description": "Severe thunderstorms in the warning area have temporarily eased. However, the redevelopment of severe thunderstorms remains possible. The situation is being closely monitored and further detailed warnings will be issued as necessary.",
-   "areaSource": "image",
-   "area": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       116.333,
-       -32.362
-      ],
-      [
-       116.396,
-       -32.19
-      ],
-      [
-       116.441,
-       -32.124
-      ],
-      [
-       116.515,
-       -32.047
-      ],
-      [
-       116.687,
-       -31.942
-      ],
-      [
-       116.889,
-       -31.862
-      ],
-      [
-       116.968,
-       -31.855
-      ],
-      [
-       117.461,
-       -31.639
-      ],
-      [
-       117.607,
-       -31.611
-      ],
-      [
-       117.766,
-       -31.611
-      ],
-      [
-       118.094,
-       -31.664
-      ],
-      [
-       118.455,
-       -31.758
-      ],
-      [
-       118.885,
-       -31.967
-      ],
-      [
-       119.225,
-       -32.214
-      ],
-      [
-       119.318,
-       -32.32
-      ],
-      [
-       119.44,
-       -32.54
-      ],
-      [
-       119.458,
-       -32.688
-      ],
-      [
-       119.396,
-       -32.802
-      ],
-      [
-       119.245,
-       -32.929
-      ],
-      [
-       118.997,
-       -33.045
-      ],
-      [
-       118.93,
-       -33.058
-      ],
-      [
-       118.834,
-       -33.113
-      ],
-      [
-       118.769,
-       -33.125
-      ],
-      [
-       118.683,
-       -33.112
-      ],
-      [
-       118.592,
-       -33.165
-      ],
-      [
-       118.399,
-       -33.18
-      ],
-      [
-       118.081,
-       -33.233
-      ],
-      [
-       117.799,
-       -33.304
-      ],
-      [
-       117.725,
-       -33.289
-      ],
-      [
-       117.656,
-       -33.307
-      ],
-      [
-       117.282,
-       -33.308
-      ],
-      [
-       117.045,
-       -33.268
-      ],
-      [
-       116.846,
-       -33.192
-      ],
-      [
-       116.639,
-       -33.059
-      ],
-      [
-       116.521,
-       -32.961
-      ],
-      [
-       116.395,
-       -32.768
-      ],
-      [
-       116.376,
-       -32.626
-      ],
-      [
-       116.333,
-       -32.523
-      ],
-      [
-       116.333,
-       -32.362
-      ]
-     ]
-    ]
-   },
-   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml",
-   "cells": null,
-   "threat": null,
-   "zone": null,
-   "tracks": [],
-   "fit": [
-    [
-     114.93,
-     -31.16
-    ],
-    [
-     116.78,
-     -31.16
-    ],
-    [
-     116.78,
-     -32.75
-    ],
-    [
-     114.93,
-     -32.75
-    ]
-   ],
-   "partOf": "IDW21033-0",
-   "image": "img/IDW21047.png",
-   "people": 20047,
-   "peopleTowns": [
-    "Narrogin",
-    "Boddington",
-    "Kellerberrin",
-    "Williams",
-    "Beverley",
-    "Pingelly",
-    "Corrigin",
-    "Brookton"
-   ],
-   "post": "img/IDW21035-202612070702-post.png",
-   "story": "img/IDW21035-202612070702-story.png"
+   "description": "Severe thunderstorms are no longer affecting Greater Perth. This warning is now cancelled.",
+   "areaSource": "none",
+   "area": null,
+   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml"
+  },
+  {
+   "id": "IDW21035-1",
+   "product": "IDW21035",
+   "type": "Severe Thunderstorm Warning (Perth Area)",
+   "status": "cancelled",
+   "headline": "Cancellation of Severe Thunderstorm Warning for Western Australia Anonymous Locale 1",
+   "sent": "2026-12-07T07:40:59+00:00",
+   "expires": "2026-12-07T08:40:54+00:00",
+   "hazards": [],
+   "districts": [],
+   "towns": [],
+   "townsPlaced": [],
+   "description": "",
+   "areaSource": "none",
+   "area": null,
+   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml"
   }
  ],
- "updated": "2026-12-07T07:38:06+00:00"
+ "updated": "2026-12-07T07:42:04+00:00"
 }
