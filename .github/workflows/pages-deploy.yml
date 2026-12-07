@@ -33,7 +33,8 @@ jobs:
           sudo apt-get install -y -qq lftp >/dev/null
           mkdir -p build
           lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30;
-            mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob */.* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz --exclude-glob *.tar --exclude-glob *.bak --exclude-glob *.log --exclude-glob *.ini --exclude-glob *.env --exclude cgi-bin/ --exclude-glob error_log ${FTP_DIR:-public_html/} build/; quit" "$FTP_SERVER" >/dev/null 2>&1 || echo "Host copy had errors (carrying on with what came down)"
+            mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob */.* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz --exclude-glob *.tar --exclude-glob *.bak --exclude-glob *.log --exclude-glob *.ini --exclude-glob *.env --exclude cgi-bin/ --exclude-glob error_log ${FTP_DIR:-public_html/} build/; quit" "$FTP_SERVER" > lftp.log 2>&1 || echo "Host copy had errors (carrying on with what came down)"
+          grep -i -E "error|fatal|denied|refused|login|cert|access" lftp.log | sed -E "s/[\`'][^\`']*'//g" | sort | uniq -c | head -8; rm -f lftp.log
           echo "From the host: $(find build -type f | wc -l) files, $(du -sh build | cut -f1)"
           find build -type f -size +24M -delete   # Pages limit 25 MiB a file
       - name: Add site/
@@ -46,5 +47,8 @@ jobs:
         if: steps.ok.outputs.go
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: |
-          npx -y wrangler@3 pages project create westweatherwatchers --production-branch main >/dev/null 2>&1 || true
-          npx -y wrangler@3 pages deploy build --project-name westweatherwatchers --branch main --commit-dirty=true 2>&1 | grep -v -i token | tail -5
+          echo "Account ID: ${#CLOUDFLARE_ACCOUNT_ID} characters (should be 32)"
+          npx -y wrangler@3 pages project list 2>&1 | grep -v -i "token" | sed -E 's/[0-9a-f]{32}/<id>/g' | tail -8 || true
+          npx -y wrangler@3 pages project create westweatherwatchers --production-branch main 2>&1 | grep -v -i "token" | sed -E 's/[0-9a-f]{32}/<id>/g' | tail -6 || true
+          npx -y wrangler@3 pages deploy build --project-name westweatherwatchers --branch main --commit-dirty=true 2>&1 | grep -v -i "token" | sed -E 's/[0-9a-f]{32}/<id>/g' | tail -12
+          test "${PIPESTATUS[0]}" = 0
