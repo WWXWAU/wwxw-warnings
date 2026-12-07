@@ -48,7 +48,10 @@ def day_of(start_utc):          # the 9am-9am AWST day a half-hour belongs to (n
 
 
 def listing(d):                 # the half-hour files for one UTC date: {start_utc: name}
-    html = get(BASE + d.strftime('%Y/%j/') + 'contents.html')
+    # 7 Dec 2026: the OPeNDAP contents.html pages came back empty from ~6 Dec 13Z, so the plain archive folder
+    # (/data/, same file names) is listed first and contents.html is the fallback. Downloads still use OPeNDAP subsets.
+    html = get(BASE.replace('/opendap/', '/data/') + d.strftime('%Y/%j/'), tries=2)
+    if not html or b'3B-HHR' not in html: html = get(BASE + d.strftime('%Y/%j/') + 'contents.html')
     out = {}
     if not html: return out
     for n in set(re.findall(r'3B-HHR-' + ('L' if RUN == 'late' else 'E') + r'\.MS\.MRG\.3IMERG\.\d{8}-S\d{6}-E\d{6}\.\d{4}\.V\w+\.HDF5', html.decode('utf-8', 'replace'))):

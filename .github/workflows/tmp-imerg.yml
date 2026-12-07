@@ -9,14 +9,13 @@ jobs:
       - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
         run: |
           printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
-          cd sat && python3 - <<'PY'
+          cd sat && for r in early late; do IMERG_RUN=$r python3 - <<'PY'
           import imerg, datetime as dt
           imerg.login()
-          for base in [imerg.BASE, 'https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHE.07/', 'https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGHHL.07/']:
-              for u in [base + '2026/339/contents.html', base + '2026/339/', base + '2026/']:
-                  try:
-                      r = imerg.op.open(u, timeout=60); b = r.read()
-                      print('OK', r.status, u, '->', r.geturl()[:100], len(b)); print('  ', b[:400].decode('utf-8','replace').replace('\n',' '))
-                  except Exception as e: print('ERR', u, e)
+          L = imerg.listing(dt.datetime(2026,12,5,tzinfo=dt.timezone.utc))
+          print(imerg.RUN, 'listed', len(L))
+          if L:
+              s = sorted(L)[20]; a = imerg.fetch(s, L[s]); print(imerg.RUN, 'fetch', s, None if a is None else (a.shape, round(float(a.max()),1)))
           PY
+          done
           rm -f ~/.netrc
