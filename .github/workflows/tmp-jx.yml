@@ -6,10 +6,7 @@ jobs:
     steps:
       - env: { U: '${{ secrets.JAXA_USER }}', P: '${{ secrets.JAXA_PASS }}' }
         run: |
-          sudo apt-get install -y -qq lftp >/dev/null 2>&1
-          L() { lftp -u "$U,$P" -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 25; $1; quit" sftp://ftp.gportal.jaxa.jp:2051 2>&1 | head -${2:-30} | sed 's/^/LS /'; }
-          echo "== root"; L "cls -1 /"
-          echo "== standard"; L "cls -1 /standard"
-          echo "== nrt?"; L "cls -1 /nrt" 10; L "cls -1 /realtime" 10
-          echo "== gsmap"; L "cls -1 /standard/GSMaP" 20
-          echo "== gsmap nrt"; L "cls -1 /nrt/GSMaP" 20; L "cls -1 /standard/GSMaP/3.GSMAP.H" 20
+          sudo apt-get install -y -qq sshpass >/dev/null 2>&1
+          timeout 15 bash -c "</dev/tcp/ftp.gportal.jaxa.jp/2051" && echo "NET port 2051 open" || echo "NET port 2051 closed"
+          printf 'ls /\nls /standard\nls /standard/GSMaP\nls /nrt\nls /realtime\n' > cmds
+          SSHPASS="$P" timeout 60 sshpass -e sftp -oBatchMode=no -oStrictHostKeyChecking=no -oPubkeyAuthentication=no -P 2051 -b cmds "$U@ftp.gportal.jaxa.jp" 2>&1 | sed "s/$U/<u>/g" | head -40 | sed 's/^/LS /'
