@@ -13,7 +13,9 @@ NASA data: free, no restrictions on use (credit: NASA GPM IMERG).
 import base64, datetime as dt, gzip, io, json, os, re, sys, time, urllib.request, http.cookiejar
 import numpy as np
 
-BASE = 'https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGHHE.07/'
+RUN = os.environ.get('IMERG_RUN', 'early')   # 'late' (7 Dec, Tom): IMERG Late, ~14 h behind, better calibrated; a test alongside Early
+BASE = 'https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/' + ('GPM_3IMERGHHL.07/' if RUN == 'late' else 'GPM_3IMERGHHE.07/')
+TAG = '-late' if RUN == 'late' else ''
 LON0_I, LON1_I, LAT0_I, LAT1_I = 2920, 3094, 540, 769      # 112.05..129.45 E, -35.95..-13.05 (cell centres)
 NLON, NLAT = LON1_I - LON0_I + 1, LAT1_I - LAT0_I + 1
 KEEP_DAYS, MAX_FILES = 35, 220
@@ -49,7 +51,7 @@ def listing(d):                 # the half-hour files for one UTC date: {start_u
     html = get(BASE + d.strftime('%Y/%j/') + 'contents.html')
     out = {}
     if not html: return out
-    for n in set(re.findall(r'3B-HHR-E\.MS\.MRG\.3IMERG\.\d{8}-S\d{6}-E\d{6}\.\d{4}\.V\w+\.HDF5', html.decode('utf-8', 'replace'))):
+    for n in set(re.findall(r'3B-HHR-' + ('L' if RUN == 'late' else 'E') + r'\.MS\.MRG\.3IMERG\.\d{8}-S\d{6}-E\d{6}\.\d{4}\.V\w+\.HDF5', html.decode('utf-8', 'replace'))):
         m = re.search(r'(\d{8})-S(\d{6})', n)
         out[dt.datetime.strptime(m.group(1) + m.group(2), '%Y%m%d%H%M%S').replace(tzinfo=dt.timezone.utc)] = n
     return out
@@ -72,7 +74,7 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else 'out'
     os.makedirs(out, exist_ok=True)
     login()
-    sp = os.path.join(out, 'state.npz')
+    sp = os.path.join(out, 'state' + TAG + '.npz')
     sums, have = {}, {}
     if os.path.exists(sp):
         z = np.load(sp, allow_pickle=False)
@@ -100,14 +102,14 @@ def main():
     print('%d added; days held: %s' % (n, ', '.join('%s (%d/48)' % (k, len(have[k])) for k in sorted(sums)[-5:])))
     meta = {'days': sorted(sums), 'have': {k: sorted(have[k]) for k in sums}}
     np.savez_compressed(sp, meta=json.dumps(meta), **{'s_' + k.replace('-', ''): sums[k] for k in sums})
-    pub = {'made': now.strftime('%Y-%m-%dT%H:%MZ'), 'src': 'NASA GPM IMERG Early Run V07 (half-hourly, 0.1 degree)',
+    pub = {'made': now.strftime('%Y-%m-%dT%H:%MZ'), 'src': 'NASA GPM IMERG ' + ('Late' if RUN == 'late' else 'Early') + ' Run V07 (half-hourly, 0.1 degree)',
            'grid': {'lat0': -35.95, 'lon0': 112.05, 'd': 0.1, 'nlat': NLAT, 'nlon': NLON, 'unit': '0.1 mm', 'order': 'rows south to north, west to east'},
            'days': {}}
     for k in sorted(sums):
         t = np.minimum(np.round(sums[k] / 10.0), 65535).astype('<u2')
         pub['days'][k] = {'n': len(have[k]), 'max': round(float(t.max()) / 10, 1), 'v': base64.b64encode(gzip.compress(t.tobytes())).decode()}
-    json.dump(pub, open(os.path.join(out, 'imerg.json'), 'w'), separators=(',', ':'))
-    print('Saved imerg.json: %d days' % len(pub['days']))
+    json.dump(pub, open(os.path.join(out, 'imerg' + TAG + '.json'), 'w'), separators=(',', ':'))
+    print('Saved imerg%s.json: %d days' % (TAG, len(pub['days'])))
 
 
 if __name__ == '__main__':
