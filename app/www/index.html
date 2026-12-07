@@ -745,7 +745,7 @@ window.addEventListener('load', function () {
 // any phone; the server checks RevenueCat ('sync') and keeps the members sheet. iPhone: not until Apple payments
 // are set up (App Store rule 3.1.1), so the screen is Android only. The app shares its sign-in with its pages (plus.js).
 // iPhone (7 Dec, Tom): Plus through Apple once RevenueCat's App Store key is in RC_KEY.ios (empty = no Plus on iPhone yet)
-var RC_KEY = { android: 'goog_OtbJZVENWGIbwiROEJxgWaynlxB', ios: '' }, RC_ENT = 'west_weather_watchers_plus';
+var RC_KEY = { android: 'goog_OtbJZVENWGIbwiROEJxgWaynlxB', ios: 'appl_GWiUHyjCRbnIOtwLJTroeKCinZe' }, RC_ENT = 'west_weather_watchers_plus';
 var PLAT = (window.Capacitor && Capacitor.getPlatform) ? Capacitor.getPlatform() : 'web';
 var RC = window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins.Purchases : null;
 var STORE = PLAT === 'ios' ? 'the App Store' : 'Google Play';
