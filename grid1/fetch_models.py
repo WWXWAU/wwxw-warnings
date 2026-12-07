@@ -864,6 +864,7 @@ def main():
             if res and res['rows']:
                 with open(os.path.join(OUT_DIR, 'shadow_UKMO.json'), 'w') as fh:
                     json.dump(res, fh, separators=(',', ':'))
+                ok += 1
             log('UKMO took %.0f s' % (time.time() - t0))
             continue
         try:
