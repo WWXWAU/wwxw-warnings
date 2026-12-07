@@ -597,7 +597,9 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
                     mm = tk['at'] + f; hh_, mi_ = (mm // 60) % 24, mm % 60
                     lab = '%d:%02d %s' % ((hh_ - 1) % 12 + 1, mi_, 'pm' if hh_ >= 12 else 'am')
                     side = 1 if abs(math.cos(ang)) < 0.85 else (1 if math.sin(ang) >= 0 else -1)   # labels to the east (inland, clear of Perth's names) unless the storm runs east-west
-                    sd.text((px_ + side * 46 * S, py_), lab, font=font(700, 24), fill=(20, 24, 34, 255), anchor='lm' if side > 0 else 'rm',
+                    edge = [q[0] for zr in (rings(item['zone']) if item.get('zone') else []) for q in zr if abs(q[1] - py_) < 12 * S]
+                    lx = (max(edge) + 12 * S if side > 0 else min(edge) - 12 * S) if edge else px_ + side * 46 * S
+                    sd.text((lx, py_), lab, font=font(700, 24), fill=(20, 24, 34, 255), anchor='lm' if side > 0 else 'rm',
                             stroke_width=int(3 * S), stroke_fill=(255, 255, 255, 255))
         layer = Image.alpha_composite(layer, sv); d = ImageDraw.Draw(layer)
     # towns: the ones named in the warning first, then a few big ones for bearings
@@ -977,10 +979,13 @@ def render_brand(item, post_path, story_path, style):
         """Draws the legend panel from y down; returns the bottom. Run once on a scratch image to measure."""
         y0 = y
         y = legend(d, pad, y, OUT_SEV[0] if 'Severe Thunderstorm' in item.get('type', '') else col, 'Warning area', ppl or ('Includes ' + ', '.join(towns[:3]) if towns else ''), th, size) + int(18 * S)
-        if item.get('cells'):   # Perth storms: the storm now and its next hour, beside the warning area
+        if item.get('cells'):   # Perth storms: the storm now and its next hour (beside the warning area; on stories, a row of their own)
             tk = (item.get('tracks') or [{}])[0]
-            legend(d, pad + int(Wd * 0.47), y0, (214, 24, 24), 'Storm now', 'Bureau radar position', th, size)
-            legend(d, pad + int(Wd * 0.72), y0, (255, 150, 20), 'Next hour', ({'north': 'N', 'north-northeast': 'NNE', 'northeast': 'NE', 'east-northeast': 'ENE', 'east': 'E', 'east-southeast': 'ESE', 'southeast': 'SE', 'south-southeast': 'SSE', 'south': 'S', 'south-southwest': 'SSW', 'southwest': 'SW', 'west-southwest': 'WSW', 'west': 'W', 'west-northwest': 'WNW', 'northwest': 'NW', 'north-northwest': 'NNW'}.get(tk['heading'], tk['heading']) + ' at ~' + str(tk['kmh']) + ' km/h') if tk.get('heading') else '', th, size)
+            if extra: ys, xa, xb = y - int(6 * S), pad, pad + int(Wd * 0.5)
+            else: ys, xa, xb = y0, pad + int(Wd * 0.47), pad + int(Wd * 0.72)
+            yb = legend(d, xa, ys, (214, 24, 24), 'Storm now', 'Bureau radar position', th, size)
+            yb = max(yb, legend(d, xb, ys, (255, 150, 20), 'Next hour', ({'north': 'N', 'north-northeast': 'NNE', 'northeast': 'NE', 'east-northeast': 'ENE', 'east': 'E', 'east-southeast': 'ESE', 'southeast': 'SE', 'south-southeast': 'SSE', 'south': 'S', 'south-southwest': 'SSW', 'southwest': 'SW', 'west-southwest': 'WSW', 'west': 'W', 'west-northwest': 'WNW', 'northwest': 'NW', 'north-northwest': 'NNW'}.get(tk['heading'], tk['heading']) + ' at ~' + str(tk['kmh']) + ' km/h') if tk.get('heading') else '', th, size))
+            if extra: y = yb + int(18 * S)
         if hz: y = chips(d, hz, pad, y, Wd - 2 * pad, size * 0.82) + int(18 * S)
         if reps: y = rep_pills(d, reps[:4 if extra else 2], pad, y, Wd - 2 * pad, th, size * 0.9) + int(20 * S)
         y = textbox(d, pad, y, Wd - 2 * pad, 'Weather situation', situ, size * 0.92, situ_lines, th['accent'] if th is DARK else ACCENT, th) + int(10 * S)
