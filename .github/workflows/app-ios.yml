@@ -91,6 +91,14 @@ jobs:
           TEAM=$(python3 -c "import json;d=json.load(open('/tmp/b.json')).get('data') or [];print(d[0]['attributes'].get('seedId','') if d else '')" 2>/dev/null)
           [ -n "$TEAM" ] || TEAM=LA4K2BX85N   # Tom's Team ID (shown on his Apple membership page; not secret)
           echo "Team: $TEAM"
+          # Each build on a fresh Mac makes its own signing certificates, and Apple allows only a few (7 Dec: "maximum number of
+          # certificates" stopped the build). Revoke the ones earlier builds made ("Created via API") first; apps already on the
+          # App Store and TestFlight aren't affected, and alerts use the APNs key, not these.
+          curl -g -s -H "Authorization: Bearer $JWT" "https://api.appstoreconnect.apple.com/v1/certificates?limit=200&fields[certificates]=name,displayName,certificateType" -o /tmp/certs.json
+          for c in $(python3 -c "import json;d=json.load(open('/tmp/certs.json')).get('data') or [];print(' '.join(x['id'] for x in d if 'Created via API' in (x['attributes'].get('name') or '') + (x['attributes'].get('displayName') or '')))" 2>/dev/null); do
+            curl -s -o /dev/null -w "Old build certificate revoked: HTTP %{http_code}\n" -X DELETE -H "Authorization: Bearer $JWT" "https://api.appstoreconnect.apple.com/v1/certificates/$c"
+          done
+          python3 -c "import json;d=json.load(open('/tmp/certs.json')).get('data') or [];print('Certificates before:', len(d), [x['attributes'].get('certificateType') + ':' + (x['attributes'].get('displayName') or '')[:24] for x in d])" 2>/dev/null || true
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/WWXW.xcarchive \
             DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH -quiet archive   # needs at least one iPhone registered in the Apple account (Devices)
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>%s</string><key>signingStyle</key><string>automatic</string></dict></plist>\n' "$TEAM" > /tmp/export.plist
