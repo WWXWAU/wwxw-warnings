@@ -188,4 +188,10 @@ def perth_storms(png_bytes, cal=None):
                                       'heading': names[int((brg + 11.25) // 22.5) % 16], 'kmh': int(round(km / 5.0) * 5)})
     cells = [c for c in cells if c is not None]
     out['cells'] = unary_union(cells) if cells else None
+    # One smooth zone around each storm's path for the next hour (Tom, 7 Dec: an outline around the storm, its
+    # threat and the arrow, rather than the ragged orange pieces): storm + threat + the track, padded ~4 km and rounded
+    from shapely.geometry import LineString
+    parts = [g for g in (out['cells'], out['threat']) if g is not None]
+    parts += [LineString([t['now'], t['to']]).buffer(0.02, 16) for t in out['tracks']]
+    out['zone'] = unary_union(parts).buffer(0.05, 16).buffer(-0.015, 16) if parts else None
     return out

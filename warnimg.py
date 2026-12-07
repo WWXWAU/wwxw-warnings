@@ -568,7 +568,13 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
     # Perth-area warnings (7 Dec): the Bureau's storms now (red), their next-hour threat (orange) and track arrows (relay perth_storms)
     if item.get('threat') or item.get('cells'):
         sv = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sv)
-        if item.get('threat'):
+        if item.get('zone'):   # the next-hour zone: a light fill and a bold outline (dark casing, bright orange line)
+            for r in rings(item['zone']):
+                if len(r) > 2:
+                    sd.polygon(r, fill=(255, 170, 40, 120))
+                    sd.line(r + [r[0]], fill=(20, 20, 30, 255), width=int(7 * S), joint='curve')
+                    sd.line(r + [r[0]], fill=(255, 150, 20, 255), width=int(4 * S), joint='curve')
+        elif item.get('threat'):
             for r in rings(item['threat']):
                 if len(r) > 2: sd.polygon(r, fill=(255, 140, 0, 150), outline=(200, 90, 0, 255))
         if item.get('cells'):

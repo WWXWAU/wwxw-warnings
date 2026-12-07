@@ -584,6 +584,7 @@ def main():
             }
             if ps and item['status'] == 'current':
                 item['cells'], item['threat'] = geojson(ps.get('cells')), geojson(ps.get('threat'))
+                item['zone'] = geojson(ps.get('zone'))   # the outlined next-hour zone around each storm's path
                 item['tracks'] = ps.get('tracks', [])
                 if ps.get('fit'): item['fit'] = [[round(x, 3), round(y, 3)] for x, y in ps['fit']]
                 if parent: item['partOf'] = parent
