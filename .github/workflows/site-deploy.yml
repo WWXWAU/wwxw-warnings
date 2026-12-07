@@ -3,10 +3,8 @@ name: Website upload (cPanel)
 # Only changed files are sent; files on the host that aren't in site/ (images, the app pages etc.) are left alone.
 # Secrets (Settings > Secrets and variables > Actions): FTP_SERVER, FTP_USERNAME, FTP_PASSWORD,
 # and optionally FTP_DIR (the folder the site lives in, as the FTP account sees it; default public_html/).
+# 7 Dec 2026: switched off automatic uploads. The live site is now Cloudflare Pages (pages-deploy.yml); run by hand only.
 on:
-  push:
-    branches: [main]
-    paths: ['site/**']
   workflow_dispatch:
     inputs:
       dry:
