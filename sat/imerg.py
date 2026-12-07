@@ -93,8 +93,9 @@ def main():
         files.update(listing(d)); d += dt.timedelta(days=1)
     todo = sorted(s for s in files if day_of(s) >= oldest and s.strftime('%H%M') not in have.get(day_of(s), set()))
     print('%d half-hour files listed, %d new' % (len(files), len(todo)))
-    n = 0
+    n, t0 = 0, time.time()
     for s in todo[:MAX_FILES]:
+        if time.time() - t0 > 60 * 13: print('  time budget used (13 min): the rest next run'); break   # 7 Dec: both passes fit in the job's limit
         a = fetch(s, files[s])
         if a is None: continue
         k = day_of(s)
