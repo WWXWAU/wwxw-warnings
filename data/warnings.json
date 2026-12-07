@@ -768,41 +768,7 @@
     ]
    },
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
-  },
-  {
-   "id": "IDW21035-0",
-   "product": "IDW21035",
-   "type": "Severe Thunderstorm Warning (Perth Area)",
-   "status": "cancelled",
-   "headline": "Cancellation of Severe Thunderstorm Warning for Greater Perth and Surrounds",
-   "sent": "2026-12-07T07:40:59+00:00",
-   "expires": "2026-12-07T08:40:54+00:00",
-   "hazards": [],
-   "districts": [],
-   "towns": [],
-   "townsPlaced": [],
-   "description": "Severe thunderstorms are no longer affecting Greater Perth. This warning is now cancelled.",
-   "areaSource": "none",
-   "area": null,
-   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml"
-  },
-  {
-   "id": "IDW21035-1",
-   "product": "IDW21035",
-   "type": "Severe Thunderstorm Warning (Perth Area)",
-   "status": "cancelled",
-   "headline": "Cancellation of Severe Thunderstorm Warning for Western Australia Anonymous Locale 1",
-   "sent": "2026-12-07T07:40:59+00:00",
-   "expires": "2026-12-07T08:40:54+00:00",
-   "hazards": [],
-   "districts": [],
-   "towns": [],
-   "townsPlaced": [],
-   "description": "",
-   "areaSource": "none",
-   "area": null,
-   "bomUrl": "https://www.bom.gov.au/products/IDW21035.shtml"
   }
  ],
- "updated": "2026-12-07T09:35:14+00:00"
+ "updated": "2026-12-07T10:22:07+00:00"
 }
