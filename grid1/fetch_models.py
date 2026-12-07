@@ -546,6 +546,81 @@ def fetch_ecens():
     return {'model': 'ECENS', 'run': 'Open-Meteo ' + dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%MZ'), 'rows': rows, 'missing': []}
 
 
+# ---------------------------------------------------------------- UKMO: UK Met Office Global 10 km, via Open-Meteo (SHADOW)
+# 7 Dec 2026 (Tom: "shadow it for sure"): a 6th storm model on test. Written as shadow_UKMO.json (not raw_*), so the
+# build step's index run for the live map never sees it; grid1.yml turns it into ukmo_1deg.json.gz on its own, and the
+# outlook (Lightning Verify.gs) scores it against the lightning next to the live five. Nothing on the map changes.
+# Open-Meteo's UKMO has no CAPE of its own for the global model, so it is worked out from the profile like AIFS.
+UKMO_IDS = ['ukmo_global_deterministic_10km', 'ukmo_seamless']
+UKMO_EXTRA = [600, 400, 150, 100]
+UKMO_VARS = ([('temperature_%dhPa' % p) for p in PLEVELS + UKMO_EXTRA] + [('dew_point_%dhPa' % p) for p in PLEVELS + UKMO_EXTRA]
+             + [('wind_speed_%dhPa' % p) for p in PLEVELS] + [('wind_direction_%dhPa' % p) for p in PLEVELS]
+             + ['relative_humidity_850hPa', 'relative_humidity_700hPa', 'relative_humidity_500hPa', 'relative_humidity_300hPa',
+                'cape', 'convective_inhibition', 'lifted_index', 'wind_gusts_10m', 'precipitation', 'surface_pressure',
+                'temperature_2m', 'dew_point_2m', 'wind_speed_10m', 'wind_direction_10m', 'boundary_layer_height',
+                'freezing_level_height', 'geopotential_height_500hPa', 'vertical_velocity_700hPa',
+                'relative_humidity_1000hPa', 'relative_humidity_925hPa', 'total_column_integrated_water_vapour'])
+OPEN_METEO_FC = 'https://api.open-meteo.com/v1/forecast'
+
+
+def fetch_ukmo():
+    pts = [(la, lo) for la in LATS for lo in LNGS]
+    rows, used, done, derived = [], None, 0, 0
+    for b in range(0, len(pts), 100):
+        batch = pts[b:b + 100]
+        data = None
+        for mid in ([used] if used else UKMO_IDS):
+            url = (OPEN_METEO_FC + '?latitude=' + ','.join('%g' % p[0] for p in batch) + '&longitude=' + ','.join('%g' % p[1] for p in batch)
+                   + '&hourly=' + ','.join(UKMO_VARS) + '&forecast_days=8&timezone=Australia%2FPerth&wind_speed_unit=kmh&models=' + mid)
+            try:
+                d = om_get(url)
+            except Exception as e:  # noqa: BLE001
+                log('UKMO (%s): %s' % (mid, e))
+                continue
+            d = d if isinstance(d, list) else [d]
+            if any(any(v is not None for v in ((x.get('hourly') or {}).get('temperature_850hPa') or [])) for x in d):
+                data, used = d, mid
+                break
+        if not data:
+            log('UKMO: points %d-%d not fetched.' % (b, b + len(batch) - 1))
+            continue
+        for (la, lo), d in zip(batch, data):
+            h = d.get('hourly') or {}
+            times = h.get('time') or []
+            t = 2   # 02:00 AWST = 18 UTC, the same times as the other models
+            while t < len(times):
+                g = lambda k: near(h.get(k), t)  # noqa: E731
+                if g('temperature_850hPa') == '':
+                    t += 3 if t < 48 else 6
+                    continue
+                cape = g('cape')
+                if cape == '':
+                    try:
+                        prof = [(p, float(g('temperature_%dhPa' % p)), float(g('dew_point_%dhPa' % p)))
+                                for p in sorted(PLEVELS + UKMO_EXTRA, reverse=True) if g('temperature_%dhPa' % p) != '' and g('dew_point_%dhPa' % p) != '']
+                        c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(g('dew_point_2m')), prof)
+                        cape = round(c * CAPE_SCALE, 1) if c == c else ''
+                        derived += 1
+                    except (TypeError, ValueError):
+                        cape = ''
+                row = [la, lo, str(times[t]).replace('T', ' ')]
+                for k in ('temperature', 'dew_point', 'wind_speed', 'wind_direction'):
+                    row += [g('%s_%dhPa' % (k, p)) for p in PLEVELS]
+                row += [cape, g('convective_inhibition'), g('lifted_index'), g('wind_gusts_10m'), g('precipitation'), g('surface_pressure'),
+                        g('relative_humidity_850hPa'), g('relative_humidity_700hPa'), g('relative_humidity_500hPa'), g('relative_humidity_300hPa'),
+                        g('temperature_2m'), g('dew_point_2m'), g('wind_speed_10m'), g('wind_direction_10m'),
+                        g('boundary_layer_height'), g('freezing_level_height'), g('vertical_velocity_700hPa'), g('geopotential_height_500hPa'),
+                        '', '', '', g('relative_humidity_1000hPa'), g('relative_humidity_925hPa'), g('total_column_integrated_water_vapour')]
+                rows.append(row)
+                t += 3 if t < 48 else 6
+        done += len(batch)
+        time.sleep(3)
+    log('UKMO: %d rows for %d of %d points (Open-Meteo model %s; CAPE worked out from the profile for %d)' % (len(rows), done, len(pts), used, derived))
+    if not rows:
+        return None
+    return {'model': 'UKMO', 'run': 'Open-Meteo ' + dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%MZ'), 'rows': rows, 'missing': [], 'shadow': True}
+
+
 # ---------------------------------------------------------------- shared
 def sat_vap(t):
     return 6.112 * math.exp(17.67 * t / (t + 243.5))
@@ -779,6 +854,17 @@ def main():
         DEADLINE = min(START + JOB_BUDGET, t0 + MODEL_BUDGET.get(kind, JOB_BUDGET))
         if left() <= 60:
             log('%s skipped: the run is out of time.' % kind)
+            continue
+        if kind == 'UKMO':   # shadow model: its own file name, no stand-in from an earlier run
+            try:
+                res = fetch_ukmo()
+            except Exception as e:  # noqa: BLE001
+                log('UKMO failed: %s' % e)
+                res = None
+            if res and res['rows']:
+                with open(os.path.join(OUT_DIR, 'shadow_UKMO.json'), 'w') as fh:
+                    json.dump(res, fh, separators=(',', ':'))
+            log('UKMO took %.0f s' % (time.time() - t0))
             continue
         try:
             res = (fetch_gfs(kind) if kind in ('GFS', 'GEFS') else fetch_ecens() if kind == 'ECENS' else fetch_ecmwf(kind))

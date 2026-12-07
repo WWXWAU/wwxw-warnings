@@ -76,7 +76,7 @@ jobs:
           JOB_BUDGET_MIN: '100'
         run: |
           case "${{ matrix.part }}" in
-            NOAA) python grid1/fetch_models.py GFS GEFS ECENS ;;
+            NOAA) python grid1/fetch_models.py GFS GEFS ECENS UKMO ;;   # UKMO: shadow model on test (7 Dec), never in the live grid
             *)    python grid1/fetch_models.py ${{ matrix.part }} ;;
           esac
       - uses: actions/upload-artifact@v4
@@ -85,6 +85,7 @@ jobs:
           name: raw-${{ matrix.part }}
           path: |
             data/grid1/raw_*.json
+            data/grid1/shadow_*.json
             data/grid1/cape_check.json
           if-no-files-found: ignore
           retention-days: 2
@@ -132,6 +133,8 @@ jobs:
           mkdir -p /tmp/pub && cp data/grid1/outlook_1deg.json.gz status.json /tmp/pub/
           cp data/grid1/cape_check.json /tmp/pub/ 2>/dev/null || true   # derived AIFS CAPE (fetch_models.py)
           for f in data/grid1/raw_*.json; do gzip -c "$f" > "/tmp/pub/$(basename "$f").gz"; done   # stand-ins for next time
+          # UKMO shadow (7 Dec): its own index file, ukmo_1deg.json.gz, scored by the outlook beside the live five; not on the map
+          if [ -f data/grid1/shadow_UKMO.json ]; then mkdir -p data/ukmo && cp data/grid1/shadow_UKMO.json data/ukmo/raw_UKMO.json && node grid1/indices.js data/ukmo && cp data/ukmo/outlook_1deg.json.gz /tmp/pub/ukmo_1deg.json.gz || echo 'UKMO shadow not built'; fi
           ls -la /tmp/pub
           cd /tmp/pub
           git init -q -b grid1-data

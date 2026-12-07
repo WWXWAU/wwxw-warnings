@@ -1,0 +1,21 @@
+name: tmp-ukmo
+on: workflow_dispatch
+jobs:
+  c:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: pip install -q numpy
+      - run: |
+          python grid1/fetch_models.py UKMO
+          ls -la data/grid1
+          python3 -c "
+          import json; d=json.load(open('data/grid1/shadow_UKMO.json')); r=d['rows']; print(len(r), r[0][:3], r[0][35:]); 
+          import collections; print('times', sorted(set(x[2] for x in r))[:6], '...', sorted(set(x[2] for x in r))[-2:])
+          caps=[x[35] for x in r if x[35]!='']; print('cape n',len(caps),'max',max(caps) if caps else None)
+          blank=[i for i in range(len(r[0])) if all(x[i]=='' for x in r[:500])]; print('blank cols', blank)"
+          mkdir -p data/ukmo && cp data/grid1/shadow_UKMO.json data/ukmo/raw_UKMO.json && node grid1/indices.js data/ukmo && ls -la data/ukmo
