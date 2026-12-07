@@ -566,7 +566,7 @@ def main():
                     if w2['product'] in ('IDW21033', 'IDW21034') and w2['status'] == 'current' and w2.get('area'):
                         g2 = shape(w2['area'])
                         if g2.intersects(g) and g2.intersection(g).area > 0.3 * g.area:
-                            g, parent = unary_union([g, g2]).buffer(0.01).buffer(-0.01), w2['id']
+                            g, parent = g2, w2['id']   # exactly the state warning's area (a union left slivers and a double outline on the maps)
                             break
                 area, how, placed = g, 'image', []
             else:

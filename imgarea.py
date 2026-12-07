@@ -158,7 +158,7 @@ def perth_storms(png_bytes, cal=None):
     a = rgb.astype(int); R, G, B = a[..., 0], a[..., 1], a[..., 2]
     body = np.zeros((H, W), bool); body[:int(H * 0.935), :] = True             # the legend bar along the bottom is left out
     body[:int(H * 0.06), int(W * 0.65):] = False                                 # the issued/valid box, top right
-    red = (R > 180) & (G < 60) & (B < 60) & body                                 # severe storm now (filled red)
+    red = (R > 205) & (G < 70) & (B < 70) & body                                 # severe storm now (filled bright red; the track's arcs are darker)
     dark = (R > 110) & (R < 200) & (G < 40) & (B < 40) & body                    # track arrow and forecast arcs
     orange = (R > 225) & (G > 110) & (G < 190) & (B < 90) & body                 # immediate threat (orange hatching)
     yel = (R > 225) & (G > 185) & (G < 235) & (B < 90) & body                    # warning area
@@ -172,7 +172,8 @@ def perth_storms(png_bytes, cal=None):
     dy_, dx_ = np.nonzero(dark)
     for i in range(1, n + 1):
         m = lab == i
-        if m.sum() < 60: continue
+        ys_, xs_ = np.nonzero(m)
+        if m.sum() < 150 or m.sum() < 0.45 * (np.ptp(ys_) + 1) * (np.ptp(xs_) + 1): continue   # a storm is a filled blob, not a thin arc
         cells.append(_mask_poly(m, cal, 7))   # closed over the Bureau's town names printed across the storm
         cy, cx = [float(v.mean()) for v in np.nonzero(m)]
         if dx_.size:   # the arrow tip: the dark-red pixel farthest from this storm (within ~150 px)
