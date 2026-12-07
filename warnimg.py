@@ -449,7 +449,7 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
     st = MAPS.get(style, MAPS['classic']); credit = ''
     ga = item.get('area') or None
     polys = (ga['coordinates'] if ga['type'] == 'MultiPolygon' else [ga['coordinates']]) if ga else []
-    pts = [pt for poly in polys for ring in poly[:1] for pt in ring] or item.get('_frame') or []   # (_frame: points to fit when there's no area)
+    pts = item.get('fit') or [pt for poly in polys for ring in poly[:1] for pt in ring] or item.get('_frame') or []   # (fit: Perth warnings zoom on the Bureau's Perth map; _frame: points to fit when there's no area)
     if pts:
         a, c = min(p[0] for p in pts), max(p[0] for p in pts); b, e = min(p[1] for p in pts), max(p[1] for p in pts)
     else:

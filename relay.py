@@ -551,9 +551,20 @@ def main():
                     log('  Perth map: %d storm(s) %s' % (len(ps['tracks']), ps['tracks']))
                 except Exception as e:  # noqa: BLE001
                     log('  Perth map failed:', e)
+            parent = None
             if ps and ps.get('area') is not None and not ps['area'].is_empty:
                 g = ps['area'].buffer(0.02, 16).buffer(-0.02, 16)
-                area, how, placed = (g.intersection(wa) if g.intersects(wa) else g), 'image', []
+                g = g.intersection(wa) if g.intersects(wa) else g
+                ps['fit'] = [list(c) for c in g.envelope.exterior.coords]   # the post images stay zoomed on the Perth map's frame
+                # The Perth map's yellow is the larger state warning (IDW21033/34) cut off at the map's edge (Tom, 7 Dec):
+                # take that warning's whole area when they overlap
+                for w2 in warnings:
+                    if w2['product'] in ('IDW21033', 'IDW21034') and w2['status'] == 'current' and w2.get('area'):
+                        g2 = shape(w2['area'])
+                        if g2.intersects(g) and g2.intersection(g).area > 0.3 * g.area:
+                            g, parent = unary_union([g, g2]).buffer(0.01).buffer(-0.01), w2['id']
+                            break
+                area, how, placed = g, 'image', []
             else:
                 area, how, placed = warning_area(w, places, shapes, wa, pic)
             if how == 'image':
@@ -574,6 +585,8 @@ def main():
             if ps and item['status'] == 'current':
                 item['cells'], item['threat'] = geojson(ps.get('cells')), geojson(ps.get('threat'))
                 item['tracks'] = ps.get('tracks', [])
+                if ps.get('fit'): item['fit'] = [[round(x, 3), round(y, 3)] for x, y in ps['fit']]
+                if parent: item['partOf'] = parent
             if wtype is None:
                 item['hazards'] = (['flooding'] if 'Flood' in kind else ['frost']) + [h for h in item['hazards'] if h == 'heavy rainfall']
             if img and files.get(img + '.png') and item['status'] == 'current':
