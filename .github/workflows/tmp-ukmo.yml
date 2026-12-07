@@ -5,28 +5,4 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: { python-version: '3.12' }
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: pip install -q numpy
-      - run: |
-          python grid1/fetch_models.py UKMO
-          ls -la data/grid1
-          cat > /tmp/c.py <<'PY'
-          import json
-          d = json.load(open('data/grid1/shadow_UKMO.json')); r = d['rows']; print('rows', len(r), r[0][:3], r[0][35:])
-          ts = sorted(set(x[2] for x in r)); print('times', ts[:5], ts[-2:], len(ts))
-          caps = [x[35] for x in r if x[35] != '']; print('cape n', len(caps), 'max', max(caps) if caps else None)
-          print('blank cols', [i for i in range(len(r[0])) if all(x[i] == '' for x in r[:2000])])
-          PY
-          python3 /tmp/c.py
-          python3 -c "import json;r=json.load(open('data/grid1/shadow_UKMO.json'))['rows'];import numpy as np;c=np.array([x[35] for x in r if x[35]!='']);print('ours',np.percentile(c,[50,90,99]).round(),c.max())"
-          cat > /tmp/d.py <<'PY'
-          import json, numpy as np
-          r = json.load(open('data/grid1/shadow_UKMO.json'))['rows']
-          c = np.array([x[35] if x[35] != '' else 0 for x in r]); print('share >6000', round(float((c > 6000).mean()), 4), 'n', int((c > 6000).sum()))
-          for k in np.argsort(-c)[:4]:
-              x = r[k]; print(x[:3], 'cape', x[35], 'T', x[3:11], 'Td', x[11:19], 'psfc', x[40], 't2', x[45], 'td2', x[46])
-          PY
-          python3 /tmp/d.py
+      - run: python3 grid1/ukdiag.py
