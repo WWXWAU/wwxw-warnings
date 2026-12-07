@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q numpy netCDF4
       - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
         run: |
           printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
