@@ -32,9 +32,8 @@ jobs:
         run: |
           sudo apt-get install -y -qq lftp >/dev/null
           mkdir -p build
-          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30;
-            mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob */.* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz --exclude-glob *.tar --exclude-glob *.bak --exclude-glob *.log --exclude-glob *.ini --exclude-glob *.env --exclude cgi-bin/ --exclude-glob error_log ${FTP_DIR:-public_html/} build/; quit" "$FTP_SERVER" > lftp.log 2>&1 || echo "Host copy had errors (carrying on with what came down)"
-          grep -i -E "error|fatal|denied|refused|login|cert|access" lftp.log | sed -E "s/[\`'][^\`']*'//g" | sort | uniq -c | head -8; rm -f lftp.log
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30; mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz --exclude-glob *.tar --exclude-glob *.bak --exclude-glob *.log --exclude-glob *.ini --exclude-glob error_log --exclude-glob cgi-bin ${FTP_DIR:-public_html/} build/; quit" "$FTP_SERVER" > lftp.log 2>&1 || echo "Host copy had errors (carrying on with what came down): $(wc -l < lftp.log) lines"
+          rm -f lftp.log
           echo "From the host: $(find build -type f | wc -l) files, $(du -sh build | cut -f1)"
           find build -type f -size +24M -delete   # Pages limit 25 MiB a file
       - name: Add site/
