@@ -1,6 +1,264 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-05T18:21:02+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Central West, Lower West, Great Southern and Central Wheat Belt forecast districts",
+   "sent": "2026-12-07T06:39:38+00:00",
+   "expires": "2026-12-07T09:39:34+00:00",
+   "hazards": [
+    "damaging winds",
+    "heavy rainfall"
+   ],
+   "districts": [
+    "Central West",
+    "Lower West",
+    "Great Southern",
+    "Central Wheat Belt"
+   ],
+   "towns": [
+    "Merredin",
+    "Northam",
+    "Corrigin",
+    "Dowerin",
+    "Hyden",
+    "Southern Cross"
+   ],
+   "townsPlaced": [
+    "Merredin",
+    "Northam",
+    "Corrigin",
+    "Dowerin",
+    "Hyden",
+    "Southern Cross"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Merredin, Northam, Corrigin, Dowerin, Hyden and Southern Cross.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       116.101,
+       -31.914
+      ],
+      [
+       116.117,
+       -31.768
+      ],
+      [
+       116.191,
+       -31.601
+      ],
+      [
+       116.289,
+       -31.463
+      ],
+      [
+       116.441,
+       -31.335
+      ],
+      [
+       116.627,
+       -31.267
+      ],
+      [
+       116.606,
+       -31.359
+      ],
+      [
+       116.627,
+       -31.267
+      ],
+      [
+       117.059,
+       -31.056
+      ],
+      [
+       117.452,
+       -30.937
+      ],
+      [
+       117.625,
+       -30.92
+      ],
+      [
+       117.684,
+       -30.883
+      ],
+      [
+       118.22,
+       -30.684
+      ],
+      [
+       118.533,
+       -30.604
+      ],
+      [
+       118.768,
+       -30.563
+      ],
+      [
+       118.889,
+       -30.563
+      ],
+      [
+       119.013,
+       -30.607
+      ],
+      [
+       119.238,
+       -30.813
+      ],
+      [
+       119.336,
+       -30.953
+      ],
+      [
+       119.362,
+       -31.042
+      ],
+      [
+       119.409,
+       -31.107
+      ],
+      [
+       119.428,
+       -31.181
+      ],
+      [
+       119.425,
+       -31.258
+      ],
+      [
+       119.489,
+       -31.449
+      ],
+      [
+       119.474,
+       -31.614
+      ],
+      [
+       119.489,
+       -31.683
+      ],
+      [
+       119.487,
+       -31.858
+      ],
+      [
+       119.535,
+       -32.021
+      ],
+      [
+       119.536,
+       -32.09
+      ],
+      [
+       119.502,
+       -32.202
+      ],
+      [
+       119.381,
+       -32.305
+      ],
+      [
+       118.825,
+       -32.547
+      ],
+      [
+       118.578,
+       -32.67
+      ],
+      [
+       117.657,
+       -32.841
+      ],
+      [
+       117.286,
+       -32.841
+      ],
+      [
+       117.081,
+       -32.803
+      ],
+      [
+       116.771,
+       -32.789
+      ],
+      [
+       116.611,
+       -32.762
+      ],
+      [
+       116.533,
+       -32.736
+      ],
+      [
+       116.404,
+       -32.654
+      ],
+      [
+       116.336,
+       -32.596
+      ],
+      [
+       116.286,
+       -32.528
+      ],
+      [
+       116.249,
+       -32.426
+      ],
+      [
+       116.175,
+       -32.324
+      ],
+      [
+       116.101,
+       -31.914
+      ]
+     ],
+     [
+      [
+       116.574,
+       -31.308
+      ],
+      [
+       116.57,
+       -31.31
+      ],
+      [
+       116.57,
+       -31.311
+      ],
+      [
+       116.574,
+       -31.308
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 52644,
+   "peopleTowns": [
+    "Northam",
+    "Mount Helena",
+    "Merredin",
+    "Glen Forrest",
+    "Gidgegannup",
+    "Wooroloo",
+    "York",
+    "Parkerville"
+   ],
+   "post": "img/IDW21033-202612070639-post.png",
+   "story": "img/IDW21033-202612070639-story.png"
+  }
+ ],
+ "updated": "2026-12-07T06:41:01+00:00"
 }
