@@ -457,7 +457,8 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
     # frame: the area plus a margin; at least 6 degrees across; as wide or tall as the box allows
     cx, cm = (a + c) / 2, (merc(b) + merc(e)) / 2
     mn = item.get('_span', 1.8 if item.get('cells') else 6.0)   # at least this many degrees across (alert images and the Perth storm maps zoom in closer)
-    span = max((c - a) * 1.5, mn); mspan = max((merc(e) - merc(b)) * 1.45, math.radians(mn) * 0.9)
+    mg = 1.0 if item.get('fit') else 1.5   # (fit: the Bureau's own Perth frame, shown as it is)
+    span = max((c - a) * mg, mn); mspan = max((merc(e) - merc(b)) * (1.0 if item.get('fit') else 1.45), math.radians(mn) * 0.9)
     k = min(W / span, H / math.degrees(mspan))           # pixels per degree
     X = lambda lng: x0 + W / 2 + (lng - cx) * k
     Y = lambda lat: y0 + H / 2 - math.degrees(merc(lat) - cm) * k
@@ -522,7 +523,8 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
     if m is not None:
         if brand:
             # like the outlook's areas: a strong fill and a darker edge (a bright edge over dark maps)
-            layer.paste(Image.new('RGBA', (W, H), col + (255,)), (0, 0), m.point(lambda v: int(v * (0.62 if style == 'light' else 0.42 if st['img'] else 0.55))))
+            fa = 0.2 if item.get('cells') else (0.62 if style == 'light' else 0.42 if st['img'] else 0.55)   # under a Perth storm: a soft wash, so the storm stands out
+            layer.paste(Image.new('RGBA', (W, H), col + (255,)), (0, 0), m.point(lambda v: int(v * fa)))
             e1 = m.filter(ImageFilter.FIND_EDGES)
             if style != 'light':
                 layer.paste(Image.new('RGBA', (W, H), (13, 29, 35, 255)), (0, 0), e1.filter(ImageFilter.MaxFilter(9)).point(lambda v: int(v * 0.6)))
@@ -548,7 +550,7 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
                 layer.paste(Image.new('RGBA', (W, H), col + (255,)), (0, 0), m.point(lambda v: int(v * (0.30 if st['img'] else 0.40))))
             layer.paste(Image.new('RGBA', (W, H), (0, 0, 0, 255)), (0, 0), m.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(11)).point(lambda v: int(v * 0.55)))
             layer.paste(Image.new('RGBA', (W, H), col + (255,)), (0, 0), m.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(7)))
-    if m is not None and sev:
+    if m is not None and sev and not item.get('cells'):
         hk = hatch_keys(item); step = int(17 * S); lw = max(2, int(2.4 * S))
         for hz_k in hk:   # (not 'k': that's the map scale)
             hm = ImageChops.multiply(m, hatch_mask(hz_k, W, H, step, lw))
@@ -568,25 +570,34 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
     # Perth-area warnings (7 Dec): the Bureau's storms now (red), their next-hour threat (orange) and track arrows (relay perth_storms)
     if item.get('threat') or item.get('cells'):
         sv = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sv)
-        if item.get('zone'):   # the next-hour zone: a light fill and a bold outline (dark casing, bright orange line)
+        if item.get('zone'):   # the next hour: a cyclone-style cone, light fill and a crisp outline (dark casing, bright orange line)
             for r in rings(item['zone']):
                 if len(r) > 2:
-                    sd.polygon(r, fill=(255, 170, 40, 120))
-                    sd.line(r + [r[0]], fill=(20, 20, 30, 255), width=int(7 * S), joint='curve')
-                    sd.line(r + [r[0]], fill=(255, 150, 20, 255), width=int(4 * S), joint='curve')
+                    sd.polygon(r, fill=(255, 170, 40, 95))
+                    sd.line(r + [r[0]], fill=(20, 20, 30, 230), width=int(6 * S), joint='curve')
+                    sd.line(r + [r[0]], fill=(255, 150, 20, 255), width=int(3.5 * S), joint='curve')
         elif item.get('threat'):
             for r in rings(item['threat']):
                 if len(r) > 2: sd.polygon(r, fill=(255, 140, 0, 150), outline=(200, 90, 0, 255))
         if item.get('cells'):
             for r in rings(item['cells']):
-                if len(r) > 2: sd.polygon(r, fill=(214, 24, 24, 235), outline=(90, 0, 0, 255), width=max(2, int(2 * S)))
+                if len(r) > 2: sd.polygon(r, fill=(214, 24, 24, 240), outline=(90, 0, 0, 255), width=max(2, int(2 * S)))
         for tk in item.get('tracks', []):
             x0_, y0_, x1_, y1_ = X(tk['now'][0]) - ox, Y(tk['now'][1]) - oy, X(tk['to'][0]) - ox, Y(tk['to'][1]) - oy
-            lw_ = max(4, int(5 * S)); sd.line([(x0_, y0_), (x1_, y1_)], fill=(110, 0, 0, 255), width=lw_)
-            ang = math.atan2(y1_ - y0_, x1_ - x0_); hl = 22 * S
-            sd.polygon([(x1_ + math.cos(ang) * hl * 0.4, y1_ + math.sin(ang) * hl * 0.4),
-                        (x1_ - math.cos(ang - 0.5) * hl, y1_ - math.sin(ang - 0.5) * hl),
-                        (x1_ - math.cos(ang + 0.5) * hl, y1_ - math.sin(ang + 0.5) * hl)], fill=(110, 0, 0, 255))
+            ang = math.atan2(y1_ - y0_, x1_ - x0_); hl = 24 * S
+            sd.line([(x0_, y0_), (x1_ - math.cos(ang) * hl * 0.6, y1_ - math.sin(ang) * hl * 0.6)], fill=(110, 0, 0, 255), width=max(4, int(5 * S)))
+            sd.polygon([(x1_, y1_), (x1_ - math.cos(ang - 0.45) * hl, y1_ - math.sin(ang - 0.45) * hl),
+                        (x1_ - math.cos(ang + 0.45) * hl, y1_ - math.sin(ang + 0.45) * hl)], fill=(110, 0, 0, 255))
+            if tk.get('at') is not None:   # where the storm should be in 30 and 60 minutes, like a cyclone track's points
+                for f, pt in ((30, tk.get('mid')), (60, tk['to'])):
+                    if not pt: continue
+                    px_, py_ = X(pt[0]) - ox, Y(pt[1]) - oy; rr = 7 * S
+                    sd.ellipse([px_ - rr, py_ - rr, px_ + rr, py_ + rr], fill=(255, 255, 255, 255), outline=(110, 0, 0, 255), width=int(3 * S))
+                    mm = tk['at'] + f; hh_, mi_ = (mm // 60) % 24, mm % 60
+                    lab = '%d:%02d %s' % ((hh_ - 1) % 12 + 1, mi_, 'pm' if hh_ >= 12 else 'am')
+                    side = 1 if math.cos(ang) <= 0.3 else -1   # the label on the side away from the arrow
+                    sd.text((px_ + side * 16 * S, py_), lab, font=font(700, 24), fill=(20, 24, 34, 255), anchor='lm' if side > 0 else 'rm',
+                            stroke_width=int(3 * S), stroke_fill=(255, 255, 255, 255))
         layer = Image.alpha_composite(layer, sv); d = ImageDraw.Draw(layer)
     # towns: the ones named in the warning first, then a few big ones for bearings
     named = [t for t in item.get('towns', []) if norm(t) in G['places']]
@@ -963,7 +974,12 @@ def render_brand(item, post_path, story_path, style):
 
     def panel(d, Wd, y, pad, size, situ_lines, extra):
         """Draws the legend panel from y down; returns the bottom. Run once on a scratch image to measure."""
+        y0 = y
         y = legend(d, pad, y, OUT_SEV[0] if 'Severe Thunderstorm' in item.get('type', '') else col, 'Warning area', ppl or ('Includes ' + ', '.join(towns[:3]) if towns else ''), th, size) + int(18 * S)
+        if item.get('cells'):   # Perth storms: the storm now and its next hour, beside the warning area
+            tk = (item.get('tracks') or [{}])[0]
+            legend(d, pad + int(Wd * 0.47), y0, (214, 24, 24), 'Storm now', 'Bureau radar position', th, size)
+            legend(d, pad + int(Wd * 0.72), y0, (255, 150, 20), 'Next hour', (''.join(x[0].upper() for x in tk['heading'].replace('-', ' ').split()) + ' at ~' + str(tk['kmh']) + ' km/h') if tk.get('heading') else '', th, size)
         if hz: y = chips(d, hz, pad, y, Wd - 2 * pad, size * 0.82) + int(18 * S)
         if reps: y = rep_pills(d, reps[:4 if extra else 2], pad, y, Wd - 2 * pad, th, size * 0.9) + int(20 * S)
         y = textbox(d, pad, y, Wd - 2 * pad, 'Weather situation', situ, size * 0.92, situ_lines, th['accent'] if th is DARK else ACCENT, th) + int(10 * S)
@@ -977,8 +993,8 @@ def render_brand(item, post_path, story_path, style):
         d.text((pad, Hd - fh / 2), 'Warning © Bureau of Meteorology', font=font(500, size), fill=th['muted'], anchor='lm')
         d.text((Wd - pad, Hd - fh / 2), 'Unofficial copy · official warnings: bom.gov.au', font=font(400, size), fill=th['muted'], anchor='rm')
 
-    for path, Wd, Hd, hh, tsize, size, lines, extra in ((post_path, 1080, 1080, 130, 42, 19, 2, False),
-                                                         (story_path, 1080, 1920, 170, 44, 30, 5, True)):
+    for path, Wd, Hd, hh, tsize, size, lines, extra in ((post_path, 1080, 1080, 130, 42, 19, 5, False),     # 5 lines: the situation isn't cut off (Tom, 7 Dec)
+                                                         (story_path, 1080, 1920, 170, 44, 30, 9, True)):
         if not path: continue
         Wd, Hd, hh = Wd * S, Hd * S, hh * S
         pad, fh = 36 * S, 66 * S

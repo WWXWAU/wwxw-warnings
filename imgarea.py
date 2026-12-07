@@ -188,10 +188,23 @@ def perth_storms(png_bytes, cal=None):
                                       'heading': names[int((brg + 11.25) // 22.5) % 16], 'kmh': int(round(km / 5.0) * 5)})
     cells = [c for c in cells if c is not None]
     out['cells'] = unary_union(cells) if cells else None
-    # One smooth zone around each storm's path for the next hour (Tom, 7 Dec: an outline around the storm, its
-    # threat and the arrow, rather than the ragged orange pieces): storm + threat + the track, padded ~4 km and rounded
-    from shapely.geometry import LineString
-    parts = [g for g in (out['cells'], out['threat']) if g is not None]
-    parts += [LineString([t['now'], t['to']]).buffer(0.02, 16) for t in out['tracks']]
-    out['zone'] = unary_union(parts).buffer(0.05, 16).buffer(-0.015, 16) if parts else None
+    # The next hour as a cyclone-style cone (Tom, 7 Dec: "clean crisp with a cyclone type warning cone"): circles along
+    # each storm's track, from the storm's own size now to wider at the arrow tip (~60 min), joined smoothly. Worked
+    # in a local frame (longitude scaled by cos(latitude)) so the circles are round on the ground.
+    from shapely.geometry import Point
+    from shapely import affinity
+    cones = []
+    cell_list = [c for c in cells if c is not None]
+    for t in out['tracks']:
+        c0 = math.cos(math.radians(t['now'][1]))
+        (x0, y0), (x1, y1) = (t['now'][0] * c0, t['now'][1]), (t['to'][0] * c0, t['to'][1])
+        L = math.hypot(x1 - x0, y1 - y0)
+        near = [c for c in cell_list if c.distance(Point(t['now'])) < 0.05]
+        r0 = max(0.03, math.sqrt(affinity.scale(near[0], c0, 1, origin=(0, 0)).area / math.pi)) if near else 0.04
+        r1 = r0 + 0.45 * L
+        circ = [Point(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f).buffer(r0 + (r1 - r0) * f, 32) for f in [i / 10 for i in range(11)]]
+        cone = unary_union([unary_union([circ[i], circ[i + 1]]).convex_hull for i in range(10)])
+        cones.append(affinity.scale(cone, 1 / c0, 1, origin=(0, 0)))
+        t['mid'] = [round(t['now'][0] + (t['to'][0] - t['now'][0]) / 2, 3), round(t['now'][1] + (t['to'][1] - t['now'][1]) / 2, 3)]   # ~30 min
+    out['zone'] = unary_union(cones) if cones else None
     return out

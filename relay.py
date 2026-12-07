@@ -555,7 +555,11 @@ def main():
             if ps and ps.get('area') is not None and not ps['area'].is_empty:
                 g = ps['area'].buffer(0.02, 16).buffer(-0.02, 16)
                 g = g.intersection(wa) if g.intersects(wa) else g
-                ps['fit'] = [list(c) for c in g.envelope.exterior.coords]   # the post images stay zoomed on the Perth map's frame
+                ps['fit'] = [[114.93, -31.16], [116.78, -31.16], [116.78, -32.75], [114.93, -32.75]]   # the images show the Bureau's own Perth frame
+                tm = re.search(r'\bat (\d{1,2})[:.](\d{2})\s*([ap])\.?m', w['description'], re.I)   # "at 2:40 pm": the time the map is for
+                if tm:
+                    m0 = (int(tm.group(1)) % 12 + (12 if tm.group(3).lower() == 'p' else 0)) * 60 + int(tm.group(2))
+                    for t in ps['tracks']: t['at'] = m0
                 # The Perth map's yellow is the larger state warning (IDW21033/34) cut off at the map's edge (Tom, 7 Dec):
                 # take that warning's whole area when they overlap
                 for w2 in warnings:
