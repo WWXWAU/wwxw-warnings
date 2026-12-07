@@ -1,0 +1,50 @@
+name: Website to Cloudflare Pages
+# Tom (7 Dec 2026): the cPanel host's firewall turns some home internet addresses away (ERR_CONNECTION_REFUSED), so
+# the website moves to Cloudflare Pages. Each run builds the site from:
+#   1. the files that only live on the cPanel host (images, brand, app pages etc. that were never in site/), copied
+#      down over FTP while the host still exists (scripts, backups, archives and hidden files are left out), then
+#   2. site/ from this repo on top, plus site/_headers,
+# and publishes it to the Pages project "westweatherwatchers" (westweatherwatchers.pages.dev until the domain is moved).
+# Secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit), CLOUDFLARE_ACCOUNT_ID; FTP_* as the old upload.
+# No file names are printed (public repo): only counts.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: pages-deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ready?
+        id: ok
+        run: |
+          if [ -n "$CF_T" ] && [ -n "$CF_A" ]; then echo "go=1" >> $GITHUB_OUTPUT; else echo "Cloudflare secrets not set yet, nothing to do"; fi
+          if [ -n "$FTP_S" ]; then echo "ftp=1" >> $GITHUB_OUTPUT; fi
+        env: { CF_T: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CF_A: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', FTP_S: '${{ secrets.FTP_SERVER }}' }
+      - uses: actions/checkout@v4
+        if: steps.ok.outputs.go
+      - name: Copy the host-only files
+        if: steps.ok.outputs.go && steps.ok.outputs.ftp
+        env: { FTP_SERVER: '${{ secrets.FTP_SERVER }}', FTP_USERNAME: '${{ secrets.FTP_USERNAME }}', FTP_PASSWORD: '${{ secrets.FTP_PASSWORD }}', FTP_DIR: '${{ secrets.FTP_DIR }}' }
+        run: |
+          sudo apt-get install -y -qq lftp >/dev/null
+          mkdir -p build
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30;
+            mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob */.* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz --exclude-glob *.tar --exclude-glob *.bak --exclude-glob *.log --exclude-glob *.ini --exclude-glob *.env --exclude cgi-bin/ --exclude-glob error_log ${FTP_DIR:-public_html/} build/; quit" "$FTP_SERVER" >/dev/null 2>&1 || echo "Host copy had errors (carrying on with what came down)"
+          echo "From the host: $(find build -type f | wc -l) files, $(du -sh build | cut -f1)"
+          find build -type f -size +24M -delete   # Pages limit 25 MiB a file
+      - name: Add site/
+        if: steps.ok.outputs.go
+        run: |
+          mkdir -p build && cp -a site/. build/ && rm -f build/plus/.htaccess
+          find build -name '.git*' -prune -exec rm -rf {} +
+          echo "To publish: $(find build -type f | wc -l) files, $(du -sh build | cut -f1)"; find build -type f | sed -E 's/.*\.([A-Za-z0-9]+)$/\1/' | sort | uniq -c | sort -rn | head -12
+      - name: Publish
+        if: steps.ok.outputs.go
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          npx -y wrangler@3 pages project create westweatherwatchers --production-branch main >/dev/null 2>&1 || true
+          npx -y wrangler@3 pages deploy build --project-name westweatherwatchers --branch main --commit-dirty=true 2>&1 | grep -v -i token | tail -5

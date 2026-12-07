@@ -1,0 +1,4 @@
+# Cloudflare Pages headers (7 Dec 2026; replaces site/plus/.htaccess, which only the old cPanel host reads).
+# Members' pages: the browser (and the app's web view) checks for a newer copy each time, so changes show at once.
+/plus/*
+  Cache-Control: no-cache
