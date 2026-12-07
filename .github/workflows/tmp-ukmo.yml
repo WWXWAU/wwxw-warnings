@@ -21,4 +21,5 @@ jobs:
           print('blank cols', [i for i in range(len(r[0])) if all(x[i] == '' for x in r[:2000])])
           PY
           python3 /tmp/c.py
+          python3 -c "import json;r=json.load(open('data/grid1/shadow_UKMO.json'))['rows'];import numpy as np;c=np.array([x[35] for x in r if x[35]!='']);print('ours',np.percentile(c,[50,90,99]).round(),c.max())"
           mkdir -p data/ukmo && cp data/grid1/shadow_UKMO.json data/ukmo/raw_UKMO.json && node grid1/indices.js data/ukmo && ls -la data/ukmo

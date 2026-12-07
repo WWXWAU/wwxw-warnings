@@ -561,6 +561,7 @@ UKMO_VARS = ([('temperature_%dhPa' % p) for p in PLEVELS + UKMO_EXTRA] + [('dew_
                 'freezing_level_height', 'geopotential_height_500hPa', 'vertical_velocity_700hPa',
                 'relative_humidity_1000hPa', 'relative_humidity_925hPa', 'total_column_integrated_water_vapour'])
 OPEN_METEO_FC = 'https://api.open-meteo.com/v1/forecast'
+UKMO_CAPE = []   # (Open-Meteo's UKMO CAPE, ours) where ours is 250+, logged as a check
 
 
 def fetch_ukmo():
@@ -593,20 +594,22 @@ def fetch_ukmo():
                 if g('temperature_850hPa') == '':
                     t += 3 if t < 48 else 6
                     continue
-                cape = g('cape')
-                if cape == '':
-                    try:
-                        prof = [(p, float(g('temperature_%dhPa' % p)), float(g('dew_point_%dhPa' % p)))
-                                for p in sorted(PLEVELS + UKMO_EXTRA, reverse=True) if g('temperature_%dhPa' % p) != '' and g('dew_point_%dhPa' % p) != '']
-                        c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(g('dew_point_2m')), prof)
-                        cape = round(c * CAPE_SCALE, 1) if c == c else ''
-                        derived += 1
-                    except (TypeError, ValueError):
-                        cape = ''
+                # Open-Meteo's UKMO CAPE came back impossible in the first test (up to 17,660 J/kg, 7 Dec), and its CIN 0, so
+                # both are left out: CAPE is worked out from the profile like AIFS; CIN blank like ECMWF
+                own, cape = g('cape'), ''
+                try:
+                    prof = [(p, float(g('temperature_%dhPa' % p)), float(g('dew_point_%dhPa' % p)))
+                            for p in sorted(PLEVELS + UKMO_EXTRA, reverse=True) if g('temperature_%dhPa' % p) != '' and g('dew_point_%dhPa' % p) != '']
+                    c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(g('dew_point_2m')), prof)
+                    if c == c:
+                        cape = round(c * CAPE_SCALE, 1); derived += 1
+                        if own != '' and c >= 250: UKMO_CAPE.append((float(own), c * CAPE_SCALE))
+                except (TypeError, ValueError):
+                    pass
                 row = [la, lo, str(times[t]).replace('T', ' ')]
                 for k in ('temperature', 'dew_point', 'wind_speed', 'wind_direction'):
                     row += [g('%s_%dhPa' % (k, p)) for p in PLEVELS]
-                row += [cape, g('convective_inhibition'), g('lifted_index'), g('wind_gusts_10m'), g('precipitation'), g('surface_pressure'),
+                row += [cape, '', g('lifted_index'), g('wind_gusts_10m'), g('precipitation'), g('surface_pressure'),
                         g('relative_humidity_850hPa'), g('relative_humidity_700hPa'), g('relative_humidity_500hPa'), g('relative_humidity_300hPa'),
                         g('temperature_2m'), g('dew_point_2m'), g('wind_speed_10m'), g('wind_direction_10m'),
                         g('boundary_layer_height'), g('freezing_level_height'), g('vertical_velocity_700hPa'), g('geopotential_height_500hPa'),
@@ -616,6 +619,8 @@ def fetch_ukmo():
         done += len(batch)
         time.sleep(3)
     log('UKMO: %d rows for %d of %d points (Open-Meteo model %s; CAPE worked out from the profile for %d)' % (len(rows), done, len(pts), used, derived))
+    if len(UKMO_CAPE) > 50:
+        r = np.array([a / b for a, b in UKMO_CAPE]); log('UKMO own CAPE / ours (ours 250+): median %.2f, 10-90%% %.2f-%.2f' % (np.median(r), np.percentile(r, 10), np.percentile(r, 90)))
     if not rows:
         return None
     return {'model': 'UKMO', 'run': 'Open-Meteo ' + dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%MZ'), 'rows': rows, 'missing': [], 'shadow': True}

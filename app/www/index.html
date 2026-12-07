@@ -560,7 +560,7 @@ var TABS = [['home', 'Home', '/', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14
 // WWXW Plus: tabs that can be locked. The switch lives on the website (/app-config.json, "plusLock"), so it can be
 // turned on without a new app release. Until Plus can be bought in the app, Farm stays open as a free preview.
 var PLUS_TABS = { farm: 1 }, PLUS = { lock: false, owned: false, tabs: [] }, curTab = 'alerts';   // PLUS_TABS: tabs with the Plus badge
-try { if (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios') PLUS_TABS = {}; } catch (e) {}   // iPhone: no Plus badge until Plus can be bought through Apple (App Store rule 3.1.1)
+try { if (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && !RC_KEY.ios) PLUS_TABS = {}; } catch (e) {}   // iPhone: no Plus badge until Plus can be bought through Apple (App Store rule 3.1.1); RC_KEY.ios set = it can
 function loadPlus() {
   fetch(SITE + '/app-config.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (c) {
     PLUS.lock = !!(c && c.plusLock); PLUS.tabs = c && c.plusTabs || []; drawTabs(); showTab(curTab, webPath);
@@ -740,16 +740,18 @@ window.addEventListener('load', function () {
 </script>
 <script>
 // ---------------------------------------------------------------------------------
-// WWXW Plus in the app (Dec 2026). Sign in with email + code (Plus.gs), then buy through Google Play via RevenueCat.
+// WWXW Plus in the app (Dec 2026). Sign in with email + code (Plus.gs), then buy through Google Play or the App Store via RevenueCat.
 // The purchase belongs to the email (RevenueCat user = rcid from the server), so Plus also works on the website and
 // any phone; the server checks RevenueCat ('sync') and keeps the members sheet. iPhone: not until Apple payments
 // are set up (App Store rule 3.1.1), so the screen is Android only. The app shares its sign-in with its pages (plus.js).
-var RC_KEY = { android: 'goog_OtbJZVENWGIbwiROEJxgWaynlxB' }, RC_ENT = 'west_weather_watchers_plus';
+// iPhone (7 Dec, Tom): Plus through Apple once RevenueCat's App Store key is in RC_KEY.ios (empty = no Plus on iPhone yet)
+var RC_KEY = { android: 'goog_OtbJZVENWGIbwiROEJxgWaynlxB', ios: '' }, RC_ENT = 'west_weather_watchers_plus';
 var PLAT = (window.Capacitor && Capacitor.getPlatform) ? Capacitor.getPlatform() : 'web';
 var RC = window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins.Purchases : null;
+var STORE = PLAT === 'ios' ? 'the App Store' : 'Google Play';
 var PS = { token: null, email: '', plus: false, plan: '', until: '', rcid: '', pkgs: null, step: 'email', sentTo: '', msg: '', err: false, busy: false, rcUser: null };
 try { PS.token = localStorage.getItem("wwxwAppPlusToken"); var _pc = JSON.parse(localStorage.getItem("wwxwAppPlusSt") || "null"); if (_pc) { PS.email = _pc.email; PS.plus = _pc.plus; PS.plan = _pc.plan; PS.until = _pc.until; PS.rcid = _pc.rcid; } } catch (e) {}
-function plusBuyable() { return PLAT === 'android' && !!RC; }
+function plusBuyable() { return !!RC && (PLAT === 'android' || (PLAT === 'ios' && !!RC_KEY.ios)); }
 function plusPost(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
 function plusSave() {
   try {
@@ -793,19 +795,19 @@ function rcReady() {
   if (PS.rcUser === PS.rcid) return Promise.resolve();
   var first = PS.rcUser === null && !window._rcConf;
   var p;
-  try { p = first ? RC.configure({ apiKey: RC_KEY.android, appUserID: PS.rcid }) : RC.logIn({ appUserID: PS.rcid }); }
+  try { p = first ? RC.configure({ apiKey: RC_KEY[PLAT], appUserID: PS.rcid }) : RC.logIn({ appUserID: PS.rcid }); }
   catch (e) { return Promise.reject(new Error((first ? 'setup' : 'log in') + ': ' + (e && e.message || e))); }
   window._rcConf = true;
-  return rcTime(Promise.resolve(p), first ? 'Setting up Google Play' : 'Signing in to Google Play').then(function () { PS.rcUser = PS.rcid; });
+  return rcTime(Promise.resolve(p), first ? 'Setting up ' + STORE : 'Signing in to ' + STORE).then(function () { PS.rcUser = PS.rcid; });
 }
 function rcLoad() {
   if (!plusBuyable() || !PS.token || PS.plus) return;
   PS.pkgs = null; PS.pkErr = '';
-  rcReady().then(function () { return rcTime(RC.getOfferings(), 'Loading the plans from Google Play'); }).then(function (o) {
+  rcReady().then(function () { return rcTime(RC.getOfferings(), 'Loading the plans from ' + STORE); }).then(function (o) {
     var cur = o && o.current; PS.pkgs = cur ? cur.availablePackages || [] : [];
-    if (!PS.pkgs.length) { PS.pkgs = null; PS.pkErr = 'No plans came back from Google Play (offering "default" empty or not found).'; }
+    if (!PS.pkgs.length) { PS.pkgs = null; PS.pkErr = 'No plans came back from ' + STORE + ' (offering "default" empty or not found).'; }
     plusDraw();
-  }).catch(function (e) { PS.pkgs = null; PS.pkErr = 'Google Play: ' + (e && (e.message || e.code) || e); plusDraw(); });
+  }).catch(function (e) { PS.pkgs = null; PS.pkErr = STORE + ': ' + (e && (e.message || e.code) || e); plusDraw(); });
 }
 function rcTime(p, what, ms) {
   return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error(what + ' took too long')); }, ms || 15000); })]);
@@ -822,7 +824,7 @@ function plusSync(ci, tries) {   // the server checks RevenueCat and adds the me
 }
 function plusBuy(i) {
   var pk = PS.pkgs && PS.pkgs[i]; if (!pk || PS.busy) return;
-  PS.busy = true; plusMsg('Opening Google Play…');
+  PS.busy = true; plusMsg('Opening ' + STORE + '…');
   rcReady().then(function () { return RC.purchasePackage({ aPackage: pk }); }).then(function (r) {
     PS.busy = false; return plusSync(r && r.customerInfo);
   }).catch(function (e) {
@@ -832,9 +834,9 @@ function plusBuy(i) {
   });
 }
 function plusRestore() {
-  if (PS.busy) return; PS.busy = true; plusMsg('Checking Google Play for a Plus purchase…');
+  if (PS.busy) return; PS.busy = true; plusMsg('Checking ' + STORE + ' for a Plus purchase…');
   rcReady().then(function () { return RC.restorePurchases(); }).then(function (r) { PS.busy = false; return plusSync(r && r.customerInfo); })
-    .catch(function (e) { PS.busy = false; plusMsg('Couldn\'t check Google Play (' + (e && e.message || e) + ').', true); });
+    .catch(function (e) { PS.busy = false; plusMsg('Couldn\'t check ' + STORE + ' (' + (e && e.message || e) + ').', true); });
 }
 function plusCode() {
   var em = ($('psEmail') || {}).value || ''; if (!/^\S+@\S+\.\S+$/.test(em.trim())) { plusMsg('Please type your full email address.', true); return; }
@@ -851,6 +853,13 @@ function plusVerify() {
     else plusMsg(d && d.msg || 'That code didn\'t work.', true);
   }, function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
 }
+function plusDelete() {
+  if (!PS.token || PS.busy) return; PS.busy = true;
+  plusPost({ plus: 'delete', token: PS.token }).then(function (d) {
+    PS.busy = false; PS.del = false;
+    if (d && d.ok) { plusSignOut(); plusMsg('Your account has been deleted.'); } else plusMsg(d && d.msg || 'Couldn\'t delete the account. Please try again.', true);
+  }).catch(function () { PS.busy = false; plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
+}
 function plusShowMsg() { try { $('sPlus').scrollTop = 0; var m = $('psMsg'); if (m && m.textContent) m.scrollIntoView({ block: 'center' }); } catch (e) {} }
 function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); if (t) try { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }
 function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
@@ -863,7 +872,7 @@ function plusPkgHtml(pk, i) {
 function plusDraw() {
   var signIn = '';
   if (!PS.token) {
-    signIn = (plusBuyable() ? '<div class="pk" style="cursor:default"><b>7 days free</b><small>then A$4.99 a month, or A$39.99 a year (save a third). Cancel any time in Google Play.</small></div>' : '')
+    signIn = (plusBuyable() ? '<div class="pk" style="cursor:default"><b>7 days free</b><small>then A$4.99 a month, or A$39.99 a year (save a third). Cancel any time in ' + STORE + '.</small></div>' : '')
       + '<p>Sign in with your email, so Plus also works on the website. Members are signed in straight away; anyone else gets a code by email, then picks monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
     if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
       + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
@@ -878,6 +887,7 @@ function plusDraw() {
     h += '<p class="pmsg"><b>You\'re a WWXW Plus member</b> (' + esc(PS.email) + ').<br>'
       + (PS.plan === 'founder' ? 'Founding member: free for life. Thank you!' : PS.plan === 'free' ? (PS.until ? 'Free until ' + plusDate(PS.until) + '.' : 'Free for life.') : PS.plan === 'team' ? 'On a team plan' + (PS.until ? ', paid up to ' + plusDate(PS.until) : '') + '.' : PS.src === 'stripe' ? 'Paid on the website' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.' : 'Paid' + (PS.until ? ', renews or ends around ' + plusDate(PS.until) : '') + '.') + '</p>';
     if (PS.plan === 'paid' && PLAT === 'android' && PS.src !== 'stripe') h += '<button class="go" onclick="location.href=\'https://play.google.com/store/account/subscriptions?sku=wwxw_plus&package=com.westweatherwatchers.app\'">Manage subscription in Google Play</button>';
+    if (PS.plan === 'paid' && PLAT === 'ios' && PS.src !== 'stripe') h += '<button class="go" onclick="location.href=\'https://apps.apple.com/account/subscriptions\'">Manage subscription in the App Store</button>';
     h += '<button class="lnk" onclick="plusSignOut()">Sign out</button>';
   } else if (!PS.token) {
   } else {
@@ -885,11 +895,18 @@ function plusDraw() {
     if (!plusBuyable()) h += '<p>Plus can\'t be bought in this app yet.</p>';
     else if (!PS.pkgs && PS.pkErr) h += '<p class="pmsg err">' + esc(PS.pkErr) + '</p><button class="go" onclick="rcLoad()">Try again</button>';
     else if (!PS.pkgs) h += '<p class="note">Loading plans…</p>';
-    else h += PS.pkgs.map(plusPkgHtml).join('') + '<p class="note">Cancel any time in Google Play. If you cancel during the free week you won\'t be charged. '
-      + 'Paid through Google Play; renews automatically until you cancel.</p>';
+    else h += PS.pkgs.map(plusPkgHtml).join('') + '<p class="note">Cancel any time in ' + STORE + '. If you cancel during the free week you won\'t be charged. '
+      + (PLAT === 'ios' ? 'Payment is charged to your Apple Account when you confirm (after the free week, if you have one). The subscription renews automatically '
+        + 'for the same period and price unless you cancel at least 24 hours before the end of the current period; manage or cancel it in your App Store account settings.'
+        : 'Paid through Google Play; renews automatically until you cancel.') + '</p>';
     h += '<button class="lnk" onclick="plusRestore()">Restore purchases</button> &nbsp; <button class="lnk" onclick="plusSignOut()">Sign out</button>';
   }
   if (PS.token) h += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
+  // Delete account (7 Dec; App Store rule 5.1.1(v)): removes the sign-in and membership record. Two taps, no pop-up.
+  if (PS.token) h += PS.del ? '<p class="pmsg err">Delete the account for ' + esc(PS.email) + '? This signs you out everywhere and removes your Plus record'
+      + (PS.plan === 'founder' ? ', including free founding membership' : '') + '. A subscription bought in ' + STORE + ' must be cancelled there too, or it keeps renewing.</p>'
+      + '<button class="go" style="background:#b3261e" onclick="plusDelete()">Yes, delete my account</button><button class="lnk" onclick="PS.del=false;plusDraw()">Keep my account</button>'
+    : '<p class="note"><button class="lnk" onclick="PS.del=true;plusDraw()">Delete my account</button></p>';
   h += '<p class="note"><a href="' + SITE + '/terms/" target="_blank" rel="noopener">Terms</a> · <a href="' + SITE + '/privacy/" target="_blank" rel="noopener">Privacy</a></p>';
   $('plusWrap').innerHTML = h;
 }
