@@ -1,0 +1,20 @@
+name: tmp-perth
+on: workflow_dispatch
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import ftplib, io, re
+          f = ftplib.FTP('ftp.bom.gov.au', timeout=60); f.login(); f.cwd('/anon/gen/fwo')
+          L = []; f.retrlines('LIST', L.append)
+          for l in L:
+              if re.search(r'IDW2(0147|1035)|IDW210|IDW201', l): print(l)
+          b = io.BytesIO()
+          try:
+              f.retrbinary('RETR IDW21035.cap.xml', b.write); s = b.getvalue().decode('utf-8', 'replace')
+              import re as r2
+              print(len(s)); print(r2.sub(r'\s+', ' ', s)[:6000])
+          except Exception as e: print('cap', e)
+          PY
