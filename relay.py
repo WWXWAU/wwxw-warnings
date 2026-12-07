@@ -33,9 +33,9 @@ except Exception as e:
     warn_images = None
     print('Warning images unavailable:', e, flush=True)
 try:
-    from imgarea import yellow_area
+    from imgarea import yellow_area, perth_storms
 except Exception as e:   # if the image reader isn't available, fall back to the town/district outlines
-    yellow_area = None
+    yellow_area = perth_storms = None
     print('Image areas unavailable:', e, flush=True)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,7 +47,7 @@ CAP = '{urn:oasis:names:tc:emergency:cap:1.2}'
 PRODUCTS = {
     'IDW21033': ('Severe Thunderstorm Warning', 'IDW21041'),
     'IDW21034': ('Severe Thunderstorm Warning', 'IDW21044'),
-    'IDW21035': ('Severe Thunderstorm Warning (Perth Area)', 'IDW20147'),
+    'IDW21035': ('Severe Thunderstorm Warning (Perth Area)', 'IDW21047'),   # its map is IDW21047 (was IDW20147, never on the FTP: no area until 7 Dec)
     'IDW21037': ('Severe Weather Warning', 'IDW21063'),
     'IDW21038': ('Severe Weather Warning', 'IDW21066'),
     'IDW24500': ('Tropical Cyclone Advice', 'IDW60280'),
@@ -544,7 +544,18 @@ def main():
             if ended and exp is not None and (now - exp).total_seconds() > KEEP_ENDED_H * 3600 and not w['cancelled']:
                 continue
             pic = files.get(img + '.png') if img and not ended and not code.startswith('IDW245') else None
-            area, how, placed = warning_area(w, places, shapes, wa, pic)
+            ps = None
+            if code == 'IDW21035' and pic and perth_storms:   # Perth: its zoomed tracker map (fixed frame): area, storms, threat, tracks
+                try:
+                    ps = perth_storms(pic)
+                    log('  Perth map: %d storm(s) %s' % (len(ps['tracks']), ps['tracks']))
+                except Exception as e:  # noqa: BLE001
+                    log('  Perth map failed:', e)
+            if ps and ps.get('area') is not None and not ps['area'].is_empty:
+                g = ps['area'].buffer(0.02, 16).buffer(-0.02, 16)
+                area, how, placed = (g.intersection(wa) if g.intersects(wa) else g), 'image', []
+            else:
+                area, how, placed = warning_area(w, places, shapes, wa, pic)
             if how == 'image':
                 placed = [t for t in towns_in(w['description']) if norm(t) in places]
             kind = wtype or extra_kind(w['event'] + ' ' + w['headline'])
@@ -560,6 +571,9 @@ def main():
                 'description': w['description'][:3000], 'areaSource': how, 'area': geojson(area),
                 'bomUrl': 'https://www.bom.gov.au/products/' + code + '.shtml',
             }
+            if ps and item['status'] == 'current':
+                item['cells'], item['threat'] = geojson(ps.get('cells')), geojson(ps.get('threat'))
+                item['tracks'] = ps.get('tracks', [])
             if wtype is None:
                 item['hazards'] = (['flooding'] if 'Flood' in kind else ['frost']) + [h for h in item['hazards'] if h == 'heavy rainfall']
             if img and files.get(img + '.png') and item['status'] == 'current':

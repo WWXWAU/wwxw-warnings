@@ -456,7 +456,7 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
         a, b, c, e = 112.5, -35.5, 129.5, -13.5
     # frame: the area plus a margin; at least 6 degrees across; as wide or tall as the box allows
     cx, cm = (a + c) / 2, (merc(b) + merc(e)) / 2
-    mn = item.get('_span', 6.0)   # at least this many degrees across (alert images zoom in closer)
+    mn = item.get('_span', 1.8 if item.get('cells') else 6.0)   # at least this many degrees across (alert images and the Perth storm maps zoom in closer)
     span = max((c - a) * 1.5, mn); mspan = max((merc(e) - merc(b)) * 1.45, math.radians(mn) * 0.9)
     k = min(W / span, H / math.degrees(mspan))           # pixels per degree
     X = lambda lng: x0 + W / 2 + (lng - cx) * k
@@ -565,6 +565,23 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
         for r in rings(gj):
             if len(r) > 2: od.line(r + [r[0]], fill=st['coast'], width=int((1.3 if base else 1.6) * S), joint='curve')
     layer = Image.alpha_composite(layer, ov); d = ImageDraw.Draw(layer)
+    # Perth-area warnings (7 Dec): the Bureau's storms now (red), their next-hour threat (orange) and track arrows (relay perth_storms)
+    if item.get('threat') or item.get('cells'):
+        sv = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sv)
+        if item.get('threat'):
+            for r in rings(item['threat']):
+                if len(r) > 2: sd.polygon(r, fill=(255, 140, 0, 150), outline=(200, 90, 0, 255))
+        if item.get('cells'):
+            for r in rings(item['cells']):
+                if len(r) > 2: sd.polygon(r, fill=(214, 24, 24, 235), outline=(90, 0, 0, 255), width=max(2, int(2 * S)))
+        for tk in item.get('tracks', []):
+            x0_, y0_, x1_, y1_ = X(tk['now'][0]) - ox, Y(tk['now'][1]) - oy, X(tk['to'][0]) - ox, Y(tk['to'][1]) - oy
+            lw_ = max(4, int(5 * S)); sd.line([(x0_, y0_), (x1_, y1_)], fill=(110, 0, 0, 255), width=lw_)
+            ang = math.atan2(y1_ - y0_, x1_ - x0_); hl = 22 * S
+            sd.polygon([(x1_ + math.cos(ang) * hl * 0.4, y1_ + math.sin(ang) * hl * 0.4),
+                        (x1_ - math.cos(ang - 0.5) * hl, y1_ - math.sin(ang - 0.5) * hl),
+                        (x1_ - math.cos(ang + 0.5) * hl, y1_ - math.sin(ang + 0.5) * hl)], fill=(110, 0, 0, 255))
+        layer = Image.alpha_composite(layer, sv); d = ImageDraw.Draw(layer)
     # towns: the ones named in the warning first, then a few big ones for bearings
     named = [t for t in item.get('towns', []) if norm(t) in G['places']]
     near = [n for n in item.get('_near', []) if norm(n) in G['places']]   # (alert images: places around the stations)
