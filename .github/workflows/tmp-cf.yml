@@ -4,15 +4,11 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - env: { T: '${{ secrets.CLOUDFLARE_API_TOKEN }}', A: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', FS: '${{ secrets.FTP_SERVER }}', FU: '${{ secrets.FTP_USERNAME }}', FP: '${{ secrets.FTP_PASSWORD }}', FD: '${{ secrets.FTP_DIR }}' }
+      - env: { FS: '${{ secrets.FTP_SERVER }}', FU: '${{ secrets.FTP_USERNAME }}', FP: '${{ secrets.FTP_PASSWORD }}', FD: '${{ secrets.FTP_DIR }}' }
         run: |
-          echo "token length ${#T}, spaces: $(printf %s "$T" | tr -cd ' \n\r\t' | wc -c); account length ${#A}"
-          curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify | python3 -c "import json,sys; d=json.load(sys.stdin); print('VERIFY', d.get('success'), (d.get('result') or {}).get('status'), [e.get('code') for e in d.get('errors',[])])"
-          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects" | python3 -c "import json,sys; d=json.load(sys.stdin); print('PAGES', d.get('success'), [ (e.get('code'), e.get('message')) for e in d.get('errors',[])], len(d.get('result') or []))"
-          sleep 60
-          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify" | python3 -c "import json,sys; d=json.load(sys.stdin); print('ACCVERIFY', d.get('success'), (d.get('result') or {}).get('status'), [e.get('code') for e in d.get('errors',[])])"
-          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects" | python3 -c "import json,sys; d=json.load(sys.stdin); print('PAGES2', d.get('success'), [ (e.get('code'), e.get('message')) for e in d.get('errors',[])])"
-          echo "token starts: $(printf %s "$T" | cut -c1-5 | tr 'a-zA-Z0-9' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')"; printf %s "$T" | grep -q "_" && echo "token has underscore"
-          curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | python3 -c "import json,sys; d=json.load(sys.stdin); print('ACCOUNTS', d.get('success'), len(d.get('result') or []))"
           sudo apt-get install -y -qq lftp >/dev/null 2>&1
-          lftp -u "$FU,$FP" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 1; set net:timeout 20; cls -1 ${FD:-public_html/} | wc -l; quit" "$FS" 2>&1 | sed -E "s/$FU//g" | tail -4 | sed 's/^/FTP /' 
+          mkdir -p b
+          lftp -u "$FU,$FP" -e "set ftp:ssl-force true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30; mirror --parallel=8 --no-perms --exclude-glob .* --exclude-glob *.php --exclude-glob *.sql --exclude-glob *.zip --exclude-glob *.gz ${FD:-public_html/} b/; quit" "$FS" > l.log 2>&1; echo "EXIT $?"
+          echo "FILES $(find b -type f | wc -l) $(du -sh b | cut -f1)"
+          wc -l l.log | sed 's/^/LOG /'; sed -E "s/[\`'\"][^\`'\"]*[\`'\"]//g; s#/[^ ]+##g" l.log | cut -c1-80 | sort | uniq -c | sort -rn | head -6 | sed 's/^/MSG /'
+          find b -maxdepth 1 -type d | wc -l | sed 's/^/TOPDIRS /'
