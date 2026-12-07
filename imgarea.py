@@ -201,7 +201,7 @@ def perth_storms(png_bytes, cal=None):
         L = math.hypot(x1 - x0, y1 - y0)
         near = [c for c in cell_list if c.distance(Point(t['now'])) < 0.05]
         r0 = max(0.03, math.sqrt(affinity.scale(near[0], c0, 1, origin=(0, 0)).area / math.pi)) if near else 0.04
-        r1 = r0 + 0.45 * L
+        r1 = r0 + 0.22 * L   # opens out gently, like a cyclone track's cone
         circ = [Point(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f).buffer(r0 + (r1 - r0) * f, 32) for f in [i / 10 for i in range(11)]]
         cone = unary_union([unary_union([circ[i], circ[i + 1]]).convex_hull for i in range(10)])
         cones.append(affinity.scale(cone, 1 / c0, 1, origin=(0, 0)))

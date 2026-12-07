@@ -574,8 +574,8 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
             for r in rings(item['zone']):
                 if len(r) > 2:
                     sd.polygon(r, fill=(255, 170, 40, 95))
-                    sd.line(r + [r[0]], fill=(20, 20, 30, 230), width=int(6 * S), joint='curve')
-                    sd.line(r + [r[0]], fill=(255, 150, 20, 255), width=int(3.5 * S), joint='curve')
+                    sd.line(r + [r[0]], fill=(20, 20, 30, 220), width=int(5 * S), joint='curve')
+                    sd.line(r + [r[0]], fill=(255, 150, 20, 255), width=int(2.6 * S), joint='curve')
         elif item.get('threat'):
             for r in rings(item['threat']):
                 if len(r) > 2: sd.polygon(r, fill=(255, 140, 0, 150), outline=(200, 90, 0, 255))
@@ -591,12 +591,13 @@ def draw_map(img, box, item, col, style='classic', rounded=True, brand=False):
             if tk.get('at') is not None:   # where the storm should be in 30 and 60 minutes, like a cyclone track's points
                 for f, pt in ((30, tk.get('mid')), (60, tk['to'])):
                     if not pt: continue
-                    px_, py_ = X(pt[0]) - ox, Y(pt[1]) - oy; rr = 7 * S
+                    px_, py_ = X(pt[0]) - ox, Y(pt[1]) - oy; rr = 6 * S
+                    side = 1 if abs(math.cos(ang)) < 0.85 else (1 if math.sin(ang) >= 0 else -1)
                     sd.ellipse([px_ - rr, py_ - rr, px_ + rr, py_ + rr], fill=(255, 255, 255, 255), outline=(110, 0, 0, 255), width=int(3 * S))
                     mm = tk['at'] + f; hh_, mi_ = (mm // 60) % 24, mm % 60
                     lab = '%d:%02d %s' % ((hh_ - 1) % 12 + 1, mi_, 'pm' if hh_ >= 12 else 'am')
-                    side = 1 if math.cos(ang) <= 0.3 else -1   # the label on the side away from the arrow
-                    sd.text((px_ + side * 16 * S, py_), lab, font=font(700, 24), fill=(20, 24, 34, 255), anchor='lm' if side > 0 else 'rm',
+                    side = 1 if abs(math.cos(ang)) < 0.85 else (1 if math.sin(ang) >= 0 else -1)   # labels to the east (inland, clear of Perth's names) unless the storm runs east-west
+                    sd.text((px_ + side * 46 * S, py_), lab, font=font(700, 24), fill=(20, 24, 34, 255), anchor='lm' if side > 0 else 'rm',
                             stroke_width=int(3 * S), stroke_fill=(255, 255, 255, 255))
         layer = Image.alpha_composite(layer, sv); d = ImageDraw.Draw(layer)
     # towns: the ones named in the warning first, then a few big ones for bearings
@@ -979,7 +980,7 @@ def render_brand(item, post_path, story_path, style):
         if item.get('cells'):   # Perth storms: the storm now and its next hour, beside the warning area
             tk = (item.get('tracks') or [{}])[0]
             legend(d, pad + int(Wd * 0.47), y0, (214, 24, 24), 'Storm now', 'Bureau radar position', th, size)
-            legend(d, pad + int(Wd * 0.72), y0, (255, 150, 20), 'Next hour', (''.join(x[0].upper() for x in tk['heading'].replace('-', ' ').split()) + ' at ~' + str(tk['kmh']) + ' km/h') if tk.get('heading') else '', th, size)
+            legend(d, pad + int(Wd * 0.72), y0, (255, 150, 20), 'Next hour', ({'north': 'N', 'north-northeast': 'NNE', 'northeast': 'NE', 'east-northeast': 'ENE', 'east': 'E', 'east-southeast': 'ESE', 'southeast': 'SE', 'south-southeast': 'SSE', 'south': 'S', 'south-southwest': 'SSW', 'southwest': 'SW', 'west-southwest': 'WSW', 'west': 'W', 'west-northwest': 'WNW', 'northwest': 'NW', 'north-northwest': 'NNW'}.get(tk['heading'], tk['heading']) + ' at ~' + str(tk['kmh']) + ' km/h') if tk.get('heading') else '', th, size)
         if hz: y = chips(d, hz, pad, y, Wd - 2 * pad, size * 0.82) + int(18 * S)
         if reps: y = rep_pills(d, reps[:4 if extra else 2], pad, y, Wd - 2 * pad, th, size * 0.9) + int(20 * S)
         y = textbox(d, pad, y, Wd - 2 * pad, 'Weather situation', situ, size * 0.92, situ_lines, th['accent'] if th is DARK else ACCENT, th) + int(10 * S)
