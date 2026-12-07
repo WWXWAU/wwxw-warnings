@@ -611,7 +611,7 @@ def fetch_ukmo():
                             for p in sorted(PLEVELS + UKMO_EXTRA, reverse=True) if g('temperature_%dhPa' % p) != '' and g('dew_point_%dhPa' % p) != '']
                     c = derived_cape(float(g('surface_pressure')), float(g('temperature_2m')), float(td2), prof)
                     if c == c:
-                        cape = round(c * CAPE_SCALE, 1); derived += 1
+                        cape = round(min(c * CAPE_SCALE, 6000.0), 1); derived += 1   # a handful of points still ran past 6000 (0.07%): capped
                         if own != '' and c >= 250: UKMO_CAPE.append((float(own), c * CAPE_SCALE))
                 except (TypeError, ValueError):
                     pass
