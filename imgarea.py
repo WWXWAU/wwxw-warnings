@@ -165,7 +165,7 @@ def perth_storms(png_bytes, cal=None):
     out = {'area': _mask_poly(yel | orange | red | dark, cal, 2.5), 'threat': _mask_poly(orange, cal, 4), 'cells': None, 'tracks': []}
     try:
         from scipy import ndimage as nd
-        lab, n = nd.label(nd.binary_closing(red, structure=np.ones((9, 9)), iterations=1) | red)   # town names printed across a storm split it: join the pieces first
+        lab, n = nd.label(nd.binary_closing(red, structure=np.ones((19, 19)), iterations=1) | red)   # town names printed across a storm split it: join the pieces first
     except Exception:   # noqa: BLE001  (scipy missing: one cell from all the red)
         lab, n = red.astype(int), 1
     cells = []
@@ -174,7 +174,8 @@ def perth_storms(png_bytes, cal=None):
         m = lab == i
         ys_, xs_ = np.nonzero(m)
         if m.sum() < 150 or m.sum() < 0.45 * (np.ptp(ys_) + 1) * (np.ptp(xs_) + 1): continue   # a storm is a filled blob, not a thin arc
-        cells.append(_mask_poly(m, cal, 7))   # closed over the Bureau's town names printed across the storm
+        cp = _mask_poly(m, cal, 7)
+        cells.append(cp.convex_hull if cp is not None else None)   # the Bureau's storms are rounded shapes: town names printed across one leave notches, so its outline is rounded off
         cy, cx = [float(v.mean()) for v in np.nonzero(m)]
         if dx_.size:   # the arrow tip: the dark-red pixel farthest from this storm (within ~150 px)
             d2 = (dx_ - cx) ** 2 + (dy_ - cy) ** 2; ok = d2 < 150 ** 2
