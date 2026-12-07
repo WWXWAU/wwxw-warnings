@@ -4,14 +4,19 @@ jobs:
   c:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q shapely numpy pillow scipy
       - run: |
           python3 - <<'PY'
-          import ftplib, io, re, collections
+          import ftplib, io, imgarea
           f = ftplib.FTP('ftp.bom.gov.au', timeout=60); f.login(); f.cwd('/anon/gen/fwo')
-          b = io.BytesIO(); f.retrbinary('RETR IDW21035.xml', b.write); s = b.getvalue().decode('utf-8', 'replace')
-          tags = collections.Counter(re.findall(r'<([A-Za-z_:]+)[ >]', s)); print(tags.most_common(40))
-          for m in re.finditer(r'<(area|polygon|coordinates|geometry|location|text|element|hazard|feature)[^>]*>', s[:400000]):
-              print(m.group(0)[:200])
-          print(re.sub(r'\s+', ' ', s[:3000]))
-          i = s.find('olygon'); print('POLY at', i, re.sub(r'\s+', ' ', s[max(0, i - 600):i + 1500]) if i >= 0 else '')
+          L = []; f.retrlines('LIST', L.append); print([l for l in L if 'IDW21047' in l or 'IDW21035.cap' in l])
+          b = io.BytesIO(); f.retrbinary('RETR IDW21047.png', b.write)
+          from PIL import Image; print(Image.open(io.BytesIO(b.getvalue())).size)
+          o = imgarea.perth_storms(b.getvalue())
+          for k in ('area', 'threat', 'cells'):
+              g = o[k]; print(k, None if g is None else (g.geom_type, [round(v, 3) for v in g.bounds], round(g.area, 4)))
+          print(o['tracks'])
           PY

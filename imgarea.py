@@ -113,3 +113,79 @@ def yellow_area(png_bytes, wa_rings):
         for p in (g.geoms if g.geom_type == 'MultiPolygon' else [g]):
             polys.append(Polygon([ll(x, y) for x, y in p.exterior.coords]))
     return unary_union(polys), cal
+
+
+# ---------------------------------------------------------------- the Perth thunderstorm tracker map (IDW21047)
+# The Perth-area warning (IDW21035) comes with its own zoomed map: the warning area (yellow), each severe storm now
+# (red), its immediate threat over the next hour (orange hatching) and its track (dark red arrow, with arcs for the
+# 60-minute forecast). The frame is fixed, so its position was worked out once (7 Dec 2026, from the 2:42 pm map:
+# town dots within ~5 px) rather than searched for each time; the search range for the state maps doesn't reach this zoom.
+PERTH_CAL = {'s': 378.0, 'L0': 114.92625, 'M0': -0.57277, 'fit': 0.982}
+
+
+def _ll(cal, x, y):
+    s, L0, M0 = cal['s'], cal['L0'], cal['M0']
+    return (L0 + x / s, math.degrees(2 * math.atan(math.exp(M0 - y / (s * 180 / math.pi))) - math.pi / 2))
+
+
+def _mask_poly(mask, cal, close=1.5):
+    """A pixel mask -> a lng/lat (Multi)Polygon, or None."""
+    boxes = []
+    for y in range(mask.shape[0]):
+        xs = np.nonzero(mask[y])[0]
+        if not xs.size: continue
+        a0 = prev = xs[0]
+        for x in list(xs[1:]) + [None]:
+            if x is None or x != prev + 1:
+                boxes.append(box(a0, y, prev + 1, y + 1))
+                if x is not None: a0 = x
+            if x is not None: prev = x
+    if not boxes: return None
+    g = unary_union(boxes).buffer(close).buffer(-close)
+    out = []
+    for p in (g.geoms if g.geom_type == 'MultiPolygon' else [g]):
+        if p.area < 40: continue
+        out.append(Polygon([_ll(cal, x, y) for x, y in p.exterior.coords]))
+    return unary_union(out) if out else None
+
+
+def perth_storms(png_bytes, cal=None):
+    """The Perth tracker map -> {'area', 'cells', 'threat'} as lng/lat geometries and 'tracks': one per red storm,
+    {'now': [lng, lat], 'to': [lng, lat] (the arrow tip, about 60 min ahead), 'heading', 'kmh'}."""
+    cal = cal or PERTH_CAL
+    rgb = np.array(Image.open(io.BytesIO(png_bytes)).convert('RGB'))
+    H, W, _ = rgb.shape
+    a = rgb.astype(int); R, G, B = a[..., 0], a[..., 1], a[..., 2]
+    body = np.zeros((H, W), bool); body[:int(H * 0.935), :] = True             # the legend bar along the bottom is left out
+    body[:int(H * 0.06), int(W * 0.65):] = False                                 # the issued/valid box, top right
+    red = (R > 180) & (G < 60) & (B < 60) & body                                 # severe storm now (filled red)
+    dark = (R > 110) & (R < 200) & (G < 40) & (B < 40) & body                    # track arrow and forecast arcs
+    orange = (R > 225) & (G > 110) & (G < 190) & (B < 90) & body                 # immediate threat (orange hatching)
+    yel = (R > 225) & (G > 185) & (G < 235) & (B < 90) & body                    # warning area
+    out = {'area': _mask_poly(yel | orange | red | dark, cal, 2.5), 'threat': _mask_poly(orange, cal, 4), 'cells': None, 'tracks': []}
+    try:
+        from scipy import ndimage as nd
+        lab, n = nd.label(red)
+    except Exception:   # noqa: BLE001  (scipy missing: one cell from all the red)
+        lab, n = red.astype(int), 1
+    cells = []
+    dy_, dx_ = np.nonzero(dark)
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() < 60: continue
+        cells.append(_mask_poly(m, cal, 1.5))
+        cy, cx = [float(v.mean()) for v in np.nonzero(m)]
+        if dx_.size:   # the arrow tip: the dark-red pixel farthest from this storm (within ~150 px)
+            d2 = (dx_ - cx) ** 2 + (dy_ - cy) ** 2; ok = d2 < 150 ** 2
+            if ok.any():
+                k = np.argmax(np.where(ok, d2, -1)); tx, ty = float(dx_[k]), float(dy_[k])
+                p0, p1 = _ll(cal, cx, cy), _ll(cal, tx, ty)
+                km = math.hypot((p1[0] - p0[0]) * 111.32 * math.cos(math.radians(p0[1])), (p1[1] - p0[1]) * 110.57)
+                brg = (math.degrees(math.atan2((p1[0] - p0[0]) * math.cos(math.radians(p0[1])), p1[1] - p0[1])) + 360) % 360
+                names = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+                         'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
+                out['tracks'].append({'now': [round(p0[0], 3), round(p0[1], 3)], 'to': [round(p1[0], 3), round(p1[1], 3)],
+                                      'heading': names[int((brg + 11.25) // 22.5) % 16], 'kmh': int(round(km / 5.0) * 5)})
+    cells = [c for c in cells if c is not None]
+    out['cells'] = unary_union(cells) if cells else None
+    return out
