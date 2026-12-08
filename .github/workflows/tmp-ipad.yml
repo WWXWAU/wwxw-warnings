@@ -21,11 +21,14 @@ jobs:
                   pg = await b.new_page(viewport={'width': 1032, 'height': 1376}, device_scale_factor=2,
                                         user_agent='Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
                   await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(4000)
+                  try: await pg.get_by_text('OK, got it').click(timeout=5000)
+                  except Exception as e: print('no notice', e)
+                  await pg.wait_for_timeout(1000)
                   for name, tab in (('1-alerts', 'alerts'), ('2-live-obs', 'obs'), ('3-rainfall', 'rain'), ('4-rivers', 'rivers'), ('5-cyclones', 'tc')):
                       try:
                           await pg.evaluate("t => showTab(t)", tab)
                       except Exception as e: print(name, e)
-                      await pg.wait_for_timeout(9000)
+                      await pg.wait_for_timeout(20000)
                       await pg.screenshot(path='ipad-%s.png' % name)
                       print(name, 'done')
                   await b.close()
