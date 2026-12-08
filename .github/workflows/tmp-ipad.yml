@@ -1,0 +1,37 @@
+name: tmp-ipad
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright pillow && python -m playwright install --with-deps chromium >/dev/null
+      - run: |
+          cd app/www && (python3 -m http.server 8765 >/dev/null 2>&1 &) && cd ../..
+          sleep 2
+          python3 - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+          async def main():
+              async with async_playwright() as p:
+                  b = await p.chromium.launch()
+                  pg = await b.new_page(viewport={'width': 1032, 'height': 1376}, device_scale_factor=2,
+                                        user_agent='Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+                  await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(4000)
+                  for name, tab in (('1-alerts', 'alerts'), ('2-live-obs', 'obs'), ('3-rainfall', 'rain'), ('4-rivers', 'rivers'), ('5-cyclones', 'tc')):
+                      try:
+                          await pg.evaluate("t => showTab(t)", tab)
+                      except Exception as e: print(name, e)
+                      await pg.wait_for_timeout(9000)
+                      await pg.screenshot(path='ipad-%s.png' % name)
+                      print(name, 'done')
+                  await b.close()
+          asyncio.run(main())
+          PY
+          python3 -c "from PIL import Image; import glob; [print(f, Image.open(f).size) for f in sorted(glob.glob('ipad-*.png'))]"
+          mkdir -p /tmp/out && cp ipad-*.png /tmp/out/
+          git config user.name wwxw-bot; git config user.email actions@users.noreply.github.com
+          git checkout -q --orphan tmp-img && git rm -rqf . && cp /tmp/out/*.png . && git add ipad-*.png && git commit -qm tmp && git push -qf origin tmp-img
