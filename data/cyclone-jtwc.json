@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T09:26Z",
+ "updated": "2026-12-08T10:50Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -393,158 +393,16 @@
  ],
  "invests": [
   {
-   "id": "93B",
-   "lat": 4.1,
-   "lng": 82.7,
-   "chance": "high",
-   "kt": [
-    28,
-    33
-   ],
-   "hpa": 1005,
-   "text": "PREVIOUSLY LOCATED NEAR 4.4N 83.2E IS NOW LOCATED NEAR 4.1N 82.7E, APPROXIMATELY 237 NM SOUTHEAST OF COLOMBO, SRI LANKA. ANIMATED MULTISPECTRAL SATELLITE IMAGERY AND A 071102Z 91GHZ SSMIS PASS DEPICTS AN OBSCURED LOW LEVEL CIRCULATION CENTER WITH CONVECTIVE BANDING ALONG THE NORTHERN SEMICIRCLE. A 071532 ASCAT-C SCATTEROMETER PASS SHOWED A BAND OF 25 KT WINDS IN THE NORTHWESTERN QUADRANT OF AN LLCC THAT IS SLIGHTLY ELONGATED SOUTHEASTWARD. ENVIRONMENTAL ANALYSIS REVEALS A MODERATELY FAVORABLE ENVIRONMENT FOR DEVELOPMENT WITH STRONG UPPER-LEVEL POLEWARD OUTFLOW, MODERATE SOUTHERLY VERTICAL WIND SHEAR (15-20 KTS), AND WARM SEA SURFACE TEMPERATURES (29-30 C). GLOBAL MODELS SHOW 93B TRACKING GENERALLY SOUTHWESTWARD OVER THE NEXT 24-48 HOURS AND CONTINUING TO CONSOLIDATE AS VERTICAL SHEAR RELAXES. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 28 TO 33 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1005 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS REMAINS HIGH. SEE REF B (WTIO21 PGTW 071200) FOR FURTHER DETAILS.",
+   "id": "93P",
+   "lat": 4.4,
+   "lng": 83.2,
+   "chance": "",
+   "kt": null,
+   "hpa": null,
+   "text": "PREVIOUSLY LOCATED NEAR 4.4N 83.2E IS NOW THE SUBJECT OF A TROPICAL CYCLONE WARNING. SEE PARA. 1.A.(1) FOR FURTHER DETAILS.",
    "src": "https://www.metoc.navy.mil/jtwc/products/abioweb.txt",
-   "past": [
-    {
-     "t": "2026-12-05T18:00:00Z",
-     "lat": 4.7,
-     "lng": 84.1,
-     "kt": 20
-    },
-    {
-     "t": "2026-12-06T00:00:00Z",
-     "lat": 5.0,
-     "lng": 84.0,
-     "kt": 20
-    },
-    {
-     "t": "2026-12-06T06:00:00Z",
-     "lat": 5.4,
-     "lng": 84.0,
-     "kt": 20
-    },
-    {
-     "t": "2026-12-06T12:00:00Z",
-     "lat": 5.1,
-     "lng": 83.8,
-     "kt": 25
-    },
-    {
-     "t": "2026-12-06T18:00:00Z",
-     "lat": 4.8,
-     "lng": 83.3,
-     "kt": 25
-    },
-    {
-     "t": "2026-12-07T00:00:00Z",
-     "lat": 4.4,
-     "lng": 83.1,
-     "kt": 25
-    },
-    {
-     "t": "2026-12-07T06:00:00Z",
-     "lat": 4.1,
-     "lng": 83.0,
-     "kt": 25
-    },
-    {
-     "t": "2026-12-07T12:00:00Z",
-     "lat": 4.1,
-     "lng": 82.7,
-     "kt": 30
-    },
-    {
-     "t": "2026-12-07T18:00:00Z",
-     "lat": 3.8,
-     "lng": 82.9,
-     "kt": 25
-    },
-    {
-     "t": "2026-12-08T00:00:00Z",
-     "lat": 3.5,
-     "lng": 82.1,
-     "kt": 30
-    }
-   ],
-   "models": [
-    {
-     "t": "2026-12-08T00:00:00Z",
-     "h": 0,
-     "lat": 3.4,
-     "lng": 81.5,
-     "n": 78
-    },
-    {
-     "t": "2026-12-08T12:00:00Z",
-     "h": 12,
-     "lat": 2.6,
-     "lng": 80.7,
-     "n": 78
-    },
-    {
-     "t": "2026-12-09T00:00:00Z",
-     "h": 24,
-     "lat": 2.0,
-     "lng": 80.3,
-     "n": 74
-    },
-    {
-     "t": "2026-12-09T12:00:00Z",
-     "h": 36,
-     "lat": 1.8,
-     "lng": 79.4,
-     "n": 72
-    },
-    {
-     "t": "2026-12-10T00:00:00Z",
-     "h": 48,
-     "lat": 2.0,
-     "lng": 78.0,
-     "n": 71
-    },
-    {
-     "t": "2026-12-10T12:00:00Z",
-     "h": 60,
-     "lat": 2.2,
-     "lng": 76.8,
-     "n": 71
-    },
-    {
-     "t": "2026-12-11T00:00:00Z",
-     "h": 72,
-     "lat": 2.5,
-     "lng": 75.3,
-     "n": 69
-    },
-    {
-     "t": "2026-12-11T12:00:00Z",
-     "h": 84,
-     "lat": 3.0,
-     "lng": 74.0,
-     "n": 67
-    },
-    {
-     "t": "2026-12-12T00:00:00Z",
-     "h": 96,
-     "lat": 3.7,
-     "lng": 72.8,
-     "n": 65
-    },
-    {
-     "t": "2026-12-12T12:00:00Z",
-     "h": 108,
-     "lat": 4.1,
-     "lng": 70.6,
-     "n": 63
-    },
-    {
-     "t": "2026-12-13T00:00:00Z",
-     "h": 120,
-     "lat": 4.3,
-     "lng": 69.1,
-     "n": 63
-    }
-   ]
+   "past": [],
+   "models": []
   }
  ]
 }
