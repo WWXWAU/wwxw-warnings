@@ -7,9 +7,9 @@
    "product": "IDW21033",
    "type": "Severe Thunderstorm Warning",
    "status": "current",
-   "headline": "Severe Thunderstorm Warning for South West and Great Southern forecast districts",
-   "sent": "2026-12-08T06:39:42+00:00",
-   "expires": "2026-12-08T09:39:40+00:00",
+   "headline": "Severe Thunderstorm Warning for South West, South Coastal and Great Southern forecast districts",
+   "sent": "2026-12-08T08:10:05+00:00",
+   "expires": "2026-12-08T11:09:59+00:00",
    "hazards": [
     "damaging winds",
     "heavy rainfall",
@@ -17,164 +17,333 @@
    ],
    "districts": [
     "South West",
+    "South Coastal",
     "Great Southern"
    ],
    "towns": [
     "Katanning",
+    "Manjimup",
     "Narrogin",
     "Collie",
     "Wagin",
-    "Pingelly",
     "Bridgetown"
    ],
    "townsPlaced": [
     "Katanning",
+    "Manjimup",
     "Narrogin",
     "Collie",
     "Wagin",
-    "Pingelly",
     "Bridgetown"
    ],
-   "description": "Severe thunderstorms are likely to produce damaging winds, large hailstones and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Katanning, Narrogin, Collie, Wagin, Pingelly and Bridgetown.",
+   "description": "Severe thunderstorms are likely to produce heavy rainfall that may lead to flash flooding, damaging winds and large hailstones in the warning area over the next several hours. Locations which may be affected include Katanning, Manjimup, Narrogin, Collie, Wagin and Bridgetown.  \n          \n          \n          21.8 mm of rainfall was recorded at McAlinden in the 30 minutes to 3:42 pm.",
    "areaSource": "image",
    "area": {
     "type": "Polygon",
     "coordinates": [
      [
       [
-       115.869,
-       -33.567
+       116.055,
+       -33.618
       ],
       [
-       115.868,
-       -33.441
+       116.054,
+       -33.505
       ],
       [
-       115.93,
-       -33.271
+       116.103,
+       -33.36
       ],
       [
-       116.05,
-       -33.169
+       116.347,
+       -33.231
       ],
       [
-       116.261,
-       -33.031
+       116.808,
+       -33.065
       ],
       [
-       116.478,
-       -32.849
+       116.922,
+       -33.047
       ],
       [
-       116.585,
-       -32.728
+       117.23,
+       -32.96
       ],
       [
-       116.704,
-       -32.543
+       117.296,
+       -32.949
       ],
       [
-       116.824,
-       -32.441
+       117.371,
+       -32.982
       ],
       [
-       116.981,
-       -32.362
+       117.515,
+       -32.991
       ],
       [
-       117.085,
-       -32.346
+       117.583,
+       -33.113
       ],
       [
-       117.229,
-       -32.386
+       117.62,
+       -33.312
       ],
       [
-       117.322,
-       -32.477
+       117.677,
+       -33.425
       ],
       [
-       117.445,
-       -32.711
+       117.694,
+       -33.496
       ],
       [
-       117.478,
-       -32.948
+       117.69,
+       -33.682
       ],
       [
-       117.523,
-       -33.104
+       117.725,
+       -33.765
       ],
       [
-       117.533,
-       -33.306
+       117.725,
+       -33.997
+      ],
+      [
+       117.681,
+       -34.167
+      ],
+      [
+       117.662,
+       -34.372
       ],
       [
        117.585,
-       -33.574
+       -34.55
       ],
       [
-       117.586,
-       -33.929
+       117.372,
+       -34.728
       ],
       [
-       117.569,
-       -34.064
+       117.157,
+       -34.771
       ],
       [
-       117.521,
-       -34.225
+       116.983,
+       -34.757
       ],
       [
-       117.434,
-       -34.308
+       116.775,
+       -34.686
       ],
       [
-       117.261,
-       -34.399
+       116.597,
+       -34.668
       ],
       [
-       116.987,
-       -34.439
+       116.363,
+       -34.591
       ],
       [
-       116.689,
-       -34.438
+       116.237,
+       -34.485
       ],
       [
-       116.47,
-       -34.347
+       116.162,
+       -34.349
       ],
       [
-       116.371,
-       -34.292
+       116.117,
+       -34.223
       ],
       [
-       116.334,
-       -34.237
-      ],
-      [
-       116.255,
-       -34.17
-      ],
-      [
-       116.142,
-       -33.989
-      ],
-      [
-       115.974,
-       -33.768
-      ],
-      [
-       115.869,
-       -33.567
+       116.055,
+       -33.618
       ]
      ],
      [
       [
-       116.274,
-       -33.509
+       116.894,
+       -34.444
       ],
+      [
+       116.95,
+       -34.444
+      ],
+      [
+       116.894,
+       -34.444
+      ],
+      [
+       116.894,
+       -34.444
+      ]
+     ],
+     [
+      [
+       116.856,
+       -34.682
+      ],
+      [
+       116.856,
+       -34.682
+      ],
+      [
+       116.852,
+       -34.679
+      ],
+      [
+       116.856,
+       -34.682
+      ]
+     ],
+     [
+      [
+       116.811,
+       -34.58
+      ],
+      [
+       116.811,
+       -34.58
+      ],
+      [
+       116.814,
+       -34.575
+      ],
+      [
+       116.811,
+       -34.58
+      ]
+     ],
+     [
+      [
+       116.81,
+       -34.616
+      ],
+      [
+       116.807,
+       -34.616
+      ],
+      [
+       116.807,
+       -34.617
+      ],
+      [
+       116.81,
+       -34.616
+      ]
+     ],
+     [
+      [
+       116.809,
+       -34.584
+      ],
+      [
+       116.809,
+       -34.58
+      ],
+      [
+       116.809,
+       -34.581
+      ],
+      [
+       116.809,
+       -34.584
+      ]
+     ],
+     [
+      [
+       116.807,
+       -34.587
+      ],
+      [
+       116.807,
+       -34.586
+      ],
+      [
+       116.806,
+       -34.586
+      ],
+      [
+       116.807,
+       -34.587
+      ]
+     ],
+     [
+      [
+       116.807,
+       -34.572
+      ],
+      [
+       116.806,
+       -34.57
+      ],
+      [
+       116.804,
+       -34.569
+      ],
+      [
+       116.807,
+       -34.572
+      ]
+     ],
+     [
+      [
+       116.797,
+       -34.598
+      ],
+      [
+       116.794,
+       -34.596
+      ],
+      [
+       116.794,
+       -34.596
+      ],
+      [
+       116.797,
+       -34.598
+      ]
+     ],
+     [
+      [
+       116.793,
+       -34.668
+      ],
+      [
+       116.793,
+       -34.668
+      ],
+      [
+       116.793,
+       -34.668
+      ],
+      [
+       116.793,
+       -34.668
+      ]
+     ],
+     [
+      [
+       116.791,
+       -34.662
+      ],
+      [
+       116.791,
+       -34.66
+      ],
+      [
+       116.791,
+       -34.66
+      ],
+      [
+       116.791,
+       -34.662
+      ]
+     ],
+     [
       [
        116.278,
        -33.516
@@ -186,13 +355,13 @@
       [
        116.274,
        -33.509
+      ],
+      [
+       116.278,
+       -33.516
       ]
      ],
      [
-      [
-       116.266,
-       -33.499
-      ],
       [
        116.266,
        -33.501
@@ -204,26 +373,30 @@
       [
        116.266,
        -33.499
+      ],
+      [
+       116.266,
+       -33.501
       ]
      ]
     ]
    },
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
    "image": "img/IDW21041.png",
-   "people": 31278,
+   "people": 28586,
    "peopleTowns": [
     "Collie",
-    "Narrogin",
+    "Manjimup",
     "Katanning",
     "Bridgetown",
     "Wagin",
     "Kojonup",
-    "Williams",
-    "Boyup Brook"
+    "Boyup Brook",
+    "Cranbrook"
    ],
-   "post": "img/IDW21033-202612080639-post.png",
-   "story": "img/IDW21033-202612080639-story.png"
+   "post": "img/IDW21033-202612080810-post.png",
+   "story": "img/IDW21033-202612080810-story.png"
   }
  ],
- "updated": "2026-12-08T06:41:01+00:00"
+ "updated": "2026-12-08T08:11:09+00:00"
 }
