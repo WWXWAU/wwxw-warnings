@@ -1,6 +1,229 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-07T21:23:56+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for South West and Great Southern forecast districts",
+   "sent": "2026-12-08T06:39:42+00:00",
+   "expires": "2026-12-08T09:39:40+00:00",
+   "hazards": [
+    "damaging winds",
+    "heavy rainfall",
+    "large hail"
+   ],
+   "districts": [
+    "South West",
+    "Great Southern"
+   ],
+   "towns": [
+    "Katanning",
+    "Narrogin",
+    "Collie",
+    "Wagin",
+    "Pingelly",
+    "Bridgetown"
+   ],
+   "townsPlaced": [
+    "Katanning",
+    "Narrogin",
+    "Collie",
+    "Wagin",
+    "Pingelly",
+    "Bridgetown"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds, large hailstones and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Katanning, Narrogin, Collie, Wagin, Pingelly and Bridgetown.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.869,
+       -33.567
+      ],
+      [
+       115.868,
+       -33.441
+      ],
+      [
+       115.93,
+       -33.271
+      ],
+      [
+       116.05,
+       -33.169
+      ],
+      [
+       116.261,
+       -33.031
+      ],
+      [
+       116.478,
+       -32.849
+      ],
+      [
+       116.585,
+       -32.728
+      ],
+      [
+       116.704,
+       -32.543
+      ],
+      [
+       116.824,
+       -32.441
+      ],
+      [
+       116.981,
+       -32.362
+      ],
+      [
+       117.085,
+       -32.346
+      ],
+      [
+       117.229,
+       -32.386
+      ],
+      [
+       117.322,
+       -32.477
+      ],
+      [
+       117.445,
+       -32.711
+      ],
+      [
+       117.478,
+       -32.948
+      ],
+      [
+       117.523,
+       -33.104
+      ],
+      [
+       117.533,
+       -33.306
+      ],
+      [
+       117.585,
+       -33.574
+      ],
+      [
+       117.586,
+       -33.929
+      ],
+      [
+       117.569,
+       -34.064
+      ],
+      [
+       117.521,
+       -34.225
+      ],
+      [
+       117.434,
+       -34.308
+      ],
+      [
+       117.261,
+       -34.399
+      ],
+      [
+       116.987,
+       -34.439
+      ],
+      [
+       116.689,
+       -34.438
+      ],
+      [
+       116.47,
+       -34.347
+      ],
+      [
+       116.371,
+       -34.292
+      ],
+      [
+       116.334,
+       -34.237
+      ],
+      [
+       116.255,
+       -34.17
+      ],
+      [
+       116.142,
+       -33.989
+      ],
+      [
+       115.974,
+       -33.768
+      ],
+      [
+       115.869,
+       -33.567
+      ]
+     ],
+     [
+      [
+       116.274,
+       -33.509
+      ],
+      [
+       116.278,
+       -33.516
+      ],
+      [
+       116.275,
+       -33.51
+      ],
+      [
+       116.274,
+       -33.509
+      ]
+     ],
+     [
+      [
+       116.266,
+       -33.499
+      ],
+      [
+       116.266,
+       -33.501
+      ],
+      [
+       116.269,
+       -33.502
+      ],
+      [
+       116.266,
+       -33.499
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 31278,
+   "peopleTowns": [
+    "Collie",
+    "Narrogin",
+    "Katanning",
+    "Bridgetown",
+    "Wagin",
+    "Kojonup",
+    "Williams",
+    "Boyup Brook"
+   ],
+   "post": "img/IDW21033-202612080639-post.png",
+   "story": "img/IDW21033-202612080639-story.png"
+  }
+ ],
+ "updated": "2026-12-08T06:41:01+00:00"
 }
