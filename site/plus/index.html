@@ -71,7 +71,7 @@
         <li><b>Road closure alerts</b> near your places, in your regions or statewide, and again when the road reopens (Main Roads WA and the outback shires).</li>
         <li><b>The full farm forecast</b>: 7 days of spraying, Delta T, wind, ET, soil temperature, frost and fog (preview: still being checked against DPIRD).</li>
       </ul>
-      <p class="mut">Bureau warnings, heavy rain, wind, lightning, rivers and Ripper Weather alerts stay free for everyone.</p>
+      <p class="mut">Bureau warnings, heavy rain, wind, rivers, cyclone and Ripper Weather alerts stay free for everyone.</p>
     </div>
     <p class="mut">Founding testers: sign in with the email you joined the test group with, and Plus is yours free for life.</p>
   </main>
@@ -133,7 +133,7 @@
     }
     function ask(msg) {
       box.innerHTML = (inApp ? '' : '<h2 style="margin-top:0">Join WWXW Plus</h2>' + buyButtons() + '<p class="msg" id="bmsg"></p>')
-        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">Members are signed in straight away; otherwise we\'ll email you a 6-digit code.</p>'
+        + '<h2 style="margin-top:' + (inApp ? 0 : 22) + 'px">' + (inApp ? 'Sign in' : 'Already a member? Sign in') + '</h2><p class="mut">Members are signed in straight away on up to 2 devices (signing out on one frees it up). New members, or a third device, get a 6-digit code by email.</p>'
         + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(email) + '">'
         + '<button id="go">Sign in</button><p class="msg" id="msg">' + esc(msg || '') + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('.buy'), function (b) { b.onclick = function () { buy(b.getAttribute('data-p'), b); }; });
