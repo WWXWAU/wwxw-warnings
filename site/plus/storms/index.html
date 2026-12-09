@@ -312,5 +312,12 @@
     }
   })();
   </script>
+<script>/* In the WWXW app: a "?" on the map, top left, opens this map's part of the help guide (9 Dec). It moves down past anything already there. */
+(function(){try{if(sessionStorage.getItem('wwxwApp')!=='1')return;}catch(e){return;}
+var part='storms',n=0,iv=setInterval(function(){var m=document.querySelector('.maplibregl-map');if(++n>60){clearInterval(iv);return;}if(!m||!m.offsetWidth)return;clearInterval(iv);
+setTimeout(function(){var a=document.createElement('a');a.href='/help/#'+part;a.textContent='?';a.setAttribute('aria-label','How to use this map');a.title='How to use this map';
+a.style.cssText='position:absolute;left:10px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--surface,#fff);color:var(--accent,#0E7C86);border:1px solid var(--line,#C9D8DC);font:700 16px/28px Lexend,Segoe UI,Arial,sans-serif;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.18)';
+var r=m.getBoundingClientRect(),top=10;for(var k=0;k<6;k++){var el=document.elementFromPoint(r.left+25,r.top+top+15);if(!el||el===m||el.classList.contains('maplibregl-canvas')||el.closest('.maplibregl-canvas-container'))break;top+=Math.max(40,(el.getBoundingClientRect().bottom-r.top)-top+8);}
+a.style.top=top+'px';m.appendChild(a);},800);},500);})();</script>
 </body>
 </html>

@@ -209,5 +209,6 @@
     try { if (window.parent !== window) window.parent.postMessage({ wwxwFull: e.data.wwxwFull }, '*'); } catch (x) {}
   });
   </script>
+<script>/* the map's "?" (in the WWXW app) opens this map's part of the help guide */window.addEventListener('message',function(e){var h=e.data&&e.data.wwxwHelp;if(typeof h==='string'&&/^#[a-z]+$/.test(h))location.href='/help/'+h;});</script>
 </body>
 </html>
