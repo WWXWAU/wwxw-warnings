@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<script>/* In the WWXW app (opened with ?app=1) the app's own tab bar replaces this menu */try{if(/[?&]app=1\b/.test(location.search))sessionStorage.setItem('wwxwApp','1');if(sessionStorage.getItem('wwxwApp')==='1'){document.documentElement.classList.add('in-app');parent.postMessage({wwxwPath:location.pathname},'*');}}catch(e){}</script>
+<script>/* In the WWXW app, links between our pages ask for a fresh copy (else the phone may show an old saved one) */document.addEventListener("click",function(e){try{if(sessionStorage.getItem("wwxwApp")!=="1")return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;u.searchParams.set("app","1");u.searchParams.set("v",Date.now().toString(36));a.href=u.toString();}catch(x){}},true);</script>
+<style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}
+    .toc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 0 0 8px; }
+    .toc b { display: block; margin-bottom: 6px; }
+    .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 28px; }
+    .toc li { margin: 3px 0; break-inside: avoid; }
+    section { border-top: 1px solid var(--line); margin-top: 30px; padding-top: 6px; scroll-margin-top: 50px; }
+    h3 { font-size: 16px; margin: 20px 0 6px; }
+    .shot { display: flex; gap: 22px; align-items: flex-start; margin: 14px 0 8px; }
+    .shot img { width: 230px; flex-shrink: 0; border-radius: 22px; border: 6px solid #0E2A33; box-shadow: 0 6px 20px rgba(0,0,0,.18); background: #fff; }
+    .shot .txt { flex: 1; min-width: 0; }
+    .shot .txt > :first-child { margin-top: 0; }
+    ol.steps { padding-left: 22px; } ol.steps li { margin: 7px 0; }
+    .tip { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 14px 0; font-size: 15px; }
+    .tip p { margin: 0; }
+    .tag { display: inline-block; background: var(--accent); color: var(--onAccent); border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+    .top { font-size: 13px; }
+    @media (max-width: 600px) { .shot { flex-direction: column; align-items: center; } .shot img { width: 72%; max-width: 280px; } .toc ol { columns: 1; } }
+  </style>
+</head>
+<body>
+  <nav class="tabs" aria-label="West WX Watchers">
+    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="../brand/wwxw-icon-64.png" alt=""></a>
+    <a href="/">Home</a>
+    <a href="/rainfall/">Rainfall</a>
+    <a href="/obs/">Live Obs</a>
+    <a href="/rivers/">River Levels</a>
+    <a href="/ripper/">Ripper Weather</a>
+    <a href="/tc/">Cyclones</a>
+    <a href="/ag/">Farm</a>
+    <a href="/soundings/">Balloons</a>
+    <a class="kofi-nav" data-kofi href="https://ko-fi.com/westweatherwatchers" target="_blank" rel="noopener" title="Support West WX Watchers on Ko-fi">☕ Support</a>
+  </nav>
+
+  <main>
+    <h1>How to use West WX Watchers</h1>
+    <p class="when">A quick guide to the app and website: setting up alerts, WWXW Plus, and what each map shows.</p>
+
+    <div class="toc"><b>On this page</b><ol>
+      <li><a href="#start">Getting started</a></li>
+      <li><a href="#alerts">Setting up alerts</a></li>
+      <li><a href="#plus">WWXW Plus and signing in</a></li>
+      <li><a href="#home">Home</a></li>
+      <li><a href="#rainfall">Rainfall</a></li>
+      <li><a href="#obs">Live Obs</a></li>
+      <li><a href="#rivers">Rivers</a></li>
+      <li><a href="#ripper">Ripper Weather</a></li>
+      <li><a href="#cyclones">Cyclones</a></li>
+      <li><a href="#farm">Farm</a></li>
+      <li><a href="#help">Problems and contact</a></li>
+    </ol></div>
+
+    <section id="start">
+      <h2>Getting started</h2>
+      <div class="shot"><img src="img/notice.jpg" alt="The Before you start notice in the app" loading="lazy" width="230">
+        <div class="txt">
+          <p>Get the app free from <b>Google Play</b> (Android) or the <b>App Store</b> (iPhone), or use everything except phone alerts on the website, <a href="/">westweatherwatchers.com</a>.</p>
+          <p>The first time you open the app you'll see <b>Before you start</b>. Tap <b>OK, got it</b>.</p>
+          <p>The tabs along the bottom take you to each map: Home, Rainfall, Live Obs, Rivers, Ripper, Cyclones, Farm and Alerts.</p>
+          <div class="tip"><p>West WX Watchers is independent and unofficial. For official warnings always check the <a href="https://www.bom.gov.au/wa/warnings/" target="_blank" rel="noopener">Bureau of Meteorology</a> and <a href="https://www.emergency.wa.gov.au/" target="_blank" rel="noopener">Emergency WA</a>.</p></div>
+        </div></div>
+    </section>
+
+    <section id="alerts">
+      <h2>Setting up alerts</h2>
+      <p>Alerts come to your phone as notifications, for the places and weather you choose. They're set up on the <b>Alerts</b> tab in the app.</p>
+
+      <h3>1. Add your places</h3>
+      <div class="shot"><img src="img/alerts.jpg" alt="The Alerts tab with the Plus and storm outlook cards and Your places" loading="lazy" width="230">
+        <div class="txt">
+          <ol class="steps">
+            <li>Open the <b>Alerts</b> tab.</li>
+            <li>Under <b>Your places</b>, tap <b>Use my location</b>, or type a town, suburb or postcode and tap <b>Add</b>. You can give it a name like "Home" or "Farm".</li>
+            <li>For a farm or station that spreads over a big area, tick <b>anywhere in this postcode</b>.</li>
+            <li>Add up to 10 places. Warnings, heavy rain, winds, lightning and road closures are all checked around them.</li>
+          </ol>
+        </div></div>
+
+      <h3>2. Choose what you hear about</h3>
+      <div class="shot"><img src="img/alert-rain.jpg" alt="Alert choices for severe storm warnings, heavy rainfall and damaging winds" loading="lazy" width="230">
+        <div class="txt">
+          <p>Under <b>What you hear about</b>, switch on the alerts you want. Each one opens its own settings:</p>
+          <ul>
+            <li><b>Severe storm warnings</b>: Bureau warnings covering your places, or anywhere in WA.</li>
+            <li><b>Heavy rainfall</b>: how far around each place, then Bureau warnings and/or a gauge getting 15 mm in 15 minutes, 30 mm in an hour or 50 mm in 3 hours.</li>
+            <li><b>Damaging winds</b>: Bureau warnings and/or a station recording a gust of 70, 90, 100 or 125 km/h.</li>
+            <li><b>River levels</b>: pick the gauges you care about and the level to be told at.</li>
+            <li><b>Tropical cyclones</b>, <b>Temperature &amp; frost</b> and <b>Ripper Weather</b> (best-weather towns).</li>
+            <li><b>Quiet hours</b>: choose hours when you don't want to be woken.</li>
+            <li><span class="tag">Plus</span> <b>Storm outlook</b> and <b>Road closures</b>: see <a href="#plus">WWXW Plus</a>.</li>
+          </ul>
+        </div></div>
+
+      <h3>3. Turn them on</h3>
+      <div class="shot"><img src="img/alert-actions.jpg" alt="The Turn on alerts, Send test and Turn off buttons" loading="lazy" width="230">
+        <div class="txt">
+          <ol class="steps">
+            <li>Tap <b>Turn on alerts</b> and <b>Allow</b> notifications when your phone asks.</li>
+            <li>Tap <b>Send test</b>. A test notification should arrive within a minute.</li>
+            <li>Changed something later? Tap <b>Save my alerts</b>, then Send test again.</li>
+            <li><b>Turn off</b> stops every alert to this phone.</li>
+          </ol>
+          <div class="tip"><p>Not getting alerts? Check notifications are allowed for West WX Watchers in your phone's settings, and that battery saver isn't putting the app to sleep.</p></div>
+        </div></div>
+    </section>
+
+    <section id="plus">
+      <h2>WWXW Plus and signing in</h2>
+      <div class="shot"><img src="img/plus.jpg" alt="The WWXW Plus screen with the sign-in box" loading="lazy" width="230">
+        <div class="txt">
+          <p><b>WWXW Plus</b> adds storm alerts for your places the day before, the 3-day <b>storm outlook map</b>, <b>road closure alerts</b> and the <b>full farm forecast</b>. It's A$4.99 a month or A$39.99 a year, and new members get 7 days free.</p>
+          <ol class="steps">
+            <li>On the <b>Alerts</b> tab, tap the <b>WWXW Plus</b> card.</li>
+            <li>Type your email and tap <b>Sign in</b>.</li>
+            <li>Check your email for a <b>6-digit code</b> (look in junk if it isn't there after a minute) and type it in. Existing members are signed in straight away, with no code.</li>
+            <li>Choose <b>Monthly</b> or <b>Yearly</b> and confirm with Google Play or the App Store.</li>
+          </ol>
+          <ul>
+            <li><b>Founding testers:</b> sign in with the email you joined with, and Plus is free.</li>
+            <li><b>New phone?</b> Sign in with the same email, or tap <b>Restore purchases</b>.</li>
+            <li><b>On the website:</b> sign in at <a href="/plus/">westweatherwatchers.com/plus</a> with the same email.</li>
+            <li><b>Cancel</b> any time in Google Play or your App Store account settings. Cancel in the free week and you won't be charged.</li>
+            <li><b>Delete my account</b> is at the bottom of the Plus screen.</li>
+          </ul>
+        </div></div>
+    </section>
+
+    <section id="home">
+      <h2>Home</h2>
+      <div class="shot"><img src="img/home.jpg" alt="The Home tab" loading="lazy" width="230">
+        <div class="txt">
+          <p>Tap <b>Use my location</b> or pick a town to see the latest conditions, warnings and the Bureau's forecast where you are. Your location stays on your phone.</p>
+          <p>The tiles below take you to each map.</p>
+        </div></div>
+    </section>
+
+    <section id="rainfall">
+      <h2>Rainfall</h2>
+      <div class="shot"><img src="img/rainfall.jpg" alt="The Rainfall map" loading="lazy" width="230">
+        <div class="txt">
+          <p>Rain from about 700 gauges across WA: the Bureau, DPIRD and DWER on one map.</p>
+          <ul>
+            <li><b>Period</b>: 12 or 24 hours, since 9 am, the last few days, the month or the year.</li>
+            <li><b>Show</b>: the total, or the heaviest 15 minutes, hour or 3 hours.</li>
+            <li><b>Values</b> turns the numbers on or off. Tap any gauge for its details.</li>
+            <li><b>Play the rain</b> animates the rain over the map; <b>Save video</b> keeps it.</li>
+            <li>Pull up the panel at the bottom for the top 10 and the highest in each district.</li>
+          </ul>
+        </div></div>
+    </section>
+
+    <section id="obs">
+      <h2>Live Obs</h2>
+      <div class="shot"><img src="img/obs.jpg" alt="The Live Obs temperature map" loading="lazy" width="230">
+        <div class="txt">
+          <p>Live readings from about 600 weather stations and rain gauges, updated every 10 minutes.</p>
+          <ul>
+            <li>Use <b>Showing</b> to switch between temperature, feels like, dew point, humidity, Delta T, wind, gusts, rain since 9 am, soil temperature, evapotranspiration and more.</li>
+            <li>Tap a station to see its readings and a 7-day history.</li>
+            <li>Current warnings show on the map, and the <b>Perth storm tracker</b> shows where a severe storm is heading in the next hour.</li>
+            <li>The search button finds any town, postcode or station.</li>
+          </ul>
+        </div></div>
+    </section>
+
+    <section id="rivers">
+      <h2>Rivers</h2>
+      <div class="shot"><img src="img/rivers.jpg" alt="The Rivers map" loading="lazy" width="230">
+        <div class="txt">
+          <p>Live levels from more than 250 river gauges, with what's rising now.</p>
+          <ul>
+            <li>Choose how far back to look (24 hours to 4 days), filter by district, or search for a river or place.</li>
+            <li>Tap a gauge for its 7-day chart and how high it is against its record.</li>
+            <li>Lists show the <b>biggest rises</b>, rivers <b>above flood level</b> and <b>flood waves on the way</b>.</li>
+            <li>Roads closed or affected by flooding (Main Roads WA and shire reports) are shown too.</li>
+          </ul>
+        </div></div>
+    </section>
+
+    <section id="ripper">
+      <h2>Ripper Weather</h2>
+      <div class="shot"><img src="img/ripper.jpg" alt="Today's Ripper Weather map" loading="lazy" width="230">
+        <div class="txt">
+          <p>Where in WA has the best weather today and for the week ahead, from the Bureau's forecasts: towns ranked from <i>bit ordinary</i> to <i>bloody ripper</i>.</p>
+          <p>Pick a day along the top, see the best spot in WA and why, and the best towns this month and this year. <b>Save image</b> makes a picture to share.</p>
+        </div></div>
+    </section>
+
+    <section id="cyclones">
+      <h2>Cyclones</h2>
+      <div class="shot"><img src="img/tc.jpg" alt="The tropical cyclones map" loading="lazy" width="230">
+        <div class="txt">
+          <p>Tropical lows and cyclones near Australia, with the Bureau's and the Joint Typhoon Warning Center's forecast tracks on one map.</p>
+          <p>Below the map, each system has a card in plain English: its strength, where it's heading and the outlook. Tap a track for more.</p>
+        </div></div>
+    </section>
+
+    <section id="farm">
+      <h2>Farm <span class="tag">Plus</span></h2>
+      <div class="shot"><img src="img/farm.jpg" alt="The Farm forecast map showing spraying conditions" loading="lazy" width="230">
+        <div class="txt">
+          <p>Hour-by-hour farm forecasts for the week ahead.</p>
+          <ul>
+            <li>Choose what to show: <b>spraying</b> conditions, <b>Delta T</b>, <b>wind</b>, <b>soil temperature</b>, <b>evapotranspiration</b>, <b>frost</b> or <b>fog</b>.</li>
+            <li>Pick a day, then slide through the hours.</li>
+            <li>Choose a town or tap the map for that spot's forecast.</li>
+            <li>Plus members get the full week of spraying, Delta T, wind, ET, soil, frost and fog, with farm alerts.</li>
+          </ul>
+        </div></div>
+    </section>
+
+    <section id="help">
+      <h2>Problems and contact</h2>
+      <ul>
+        <li><b>"This page didn't load"</b> in the app: some home internet filters block newer websites. Try turning wifi off and using mobile data, then tap <b>Try again</b>.</li>
+        <li><b>No sign-in code?</b> Wait a minute and check your junk or spam folder, then tap <b>Use a different email</b> if you mistyped it.</li>
+        <li><b>No alerts?</b> Open the Alerts tab, tap <b>Send test</b>, and check notifications are allowed for the app.</li>
+        <li><b>Anything else:</b> email <a href="mailto:info@westweatherwatchers.com">info@westweatherwatchers.com</a>.</li>
+      </ul>
+      <p class="small">Where the data comes from: <a href="/sources/">data sources</a> · <a href="/privacy/">privacy</a> · <a href="/terms/">terms of use</a></p>
+    </section>
+  </main>
+</body>
+</html>
