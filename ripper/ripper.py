@@ -508,25 +508,29 @@ def ag_code(v):
     return '_' if v is None else AG_ABC[max(0, min(62, int(round(v))))]
 
 
-def night(gh, times, d):
+def night(gh, times, d, lc=None):
     """Frost and fog for the night before day d (6 pm to 9 am). For each point: the lowest air temperature, a rough
     ground (grass) temperature (clear, calm nights run several degrees colder at the ground than in the screen),
     a frost class (0 none, 1 possible, 2 likely, 3 severe) and a fog class (0 none, 1 possible, 2 likely)."""
     i0 = next(i for i, x in enumerate(times) if x.startswith(d))
     hrs = [i for i in range(i0 - 6, i0 + 10) if 0 <= i < len(times)]
     fog_hrs = [i for i in range(i0 - 3, i0 + 10) if 0 <= i < len(times)]
-    tn, gt, fr, fg = [], [], [], []
+    tn, gt, fr, fg, tnr, gtr, rv = [], [], [], [], [], [], []
     for h in gh:
         T = h['temperature_2m']
         vals = [(T[i], i) for i in hrs if T[i] is not None]
         if len(vals) < 8:
-            tn.append('_'); gt.append('_'); fr.append('_'); fg.append('_'); continue
+            tn.append('_'); gt.append('_'); fr.append('_'); fg.append('_'); tnr.append('_'); gtr.append('_'); rv.append(None); continue
         t, i = min(vals)
         c = h['cloud_cover'][i] if h['cloud_cover'][i] is not None else 50
         w = h['wind_speed_10m'][i] if h['wind_speed_10m'][i] is not None else 10
         off = 3.5 if c < 25 and w < 8 else 2.5 if c < 50 and w < 12 else 1.0 if c < 80 else 0.3
         g = t - off
-        tn.append(ag_code(t + 20)); gt.append(ag_code(g + 20))
+        rv.append((round(t, 1), round(g, 1))); tnr.append(ag_code(t + 20)); gtr.append(ag_code(g + 20))
+        # live from 9 Dec 2026: the low corrected by what earlier nights showed at the BoM and DPIRD stations (lowcal):
+        # paddocks run colder than the models think, most on clear, still nights. Frost classes stay on the grass temperature.
+        tc = t - (lc['a'] + lc['b'] * (t - g)) if lc else t
+        tn.append(ag_code(tc + 20)); gt.append(ag_code(min(g, tc) + 20))
         fr.append('3' if g <= -2 else '2' if g <= 0 else '1' if g <= 2 else '0')
         f = 0
         for k in fog_hrs:
@@ -537,7 +541,7 @@ def night(gh, times, d):
                 if tk - dk <= 0.6 and wk <= 6: f = max(f, 2)
                 elif (vis is not None and vis < 4000) or (tk - dk <= 1.5 and wk <= 9): f = max(f, 1)
         fg.append(str(f))
-    return ''.join(tn), ''.join(gt), ''.join(fr), ''.join(fg)
+    return ''.join(tn), ''.join(gt), ''.join(fr), ''.join(fg), ''.join(tnr), ''.join(gtr), rv
 
 
 def asce_daily(lat, doy, T, Td, U, Rsw, tall):
@@ -577,6 +581,7 @@ def etcal_load():
     try: S = json.loads(urllib.request.urlopen(ETCAL_URL + '?t=%d' % time.time(), timeout=60).read())
     except Exception: S = {}
     S.setdefault('fc', {}); S.setdefault('pairs', []); S.setdefault('done', [])
+    S.setdefault('lowfc', {}); S.setdefault('lowpairs', []); S.setdefault('lowdone', [])
     try: obs = json.loads(urllib.request.urlopen(OBS_URL + '?t=%d' % time.time(), timeout=60).read())
     except Exception as e: log('ET calibration: no Live Obs (%s)' % e); obs = None
     stations = []
@@ -593,8 +598,20 @@ def etcal_load():
                     S['pairs'].append([yday, round(p['lat'], 2), f[0], p['etd'], f[1], p.get('etdt')]); n += 1
             S['done'].append(yday)
             log('ET calibration: %d stations paired for %s' % (n, yday))
+        # overnight lows (BoM and DPIRD, since 6 pm), paired once each morning after 9 am with last evening's forecast
+        LOW_ST[:] = [p for p in obs['points'] if p.get('source') in ('BOM', 'DPIRD') and p.get('district') != 'Offshore']
+        td = tobs.date().isoformat(); L = S['lowfc'].get(td)
+        if L and td not in S['lowdone'] and 9 <= tobs.hour < 17:
+            n = 0
+            for p in LOW_ST:
+                f = L.get(p['name'])
+                if f and p.get('tmin') is not None and -10 < p['tmin'] < 40: S['lowpairs'].append([td, f[0], f[1], p['tmin']]); n += 1
+            S['lowdone'].append(td); log('Low correction: %d stations paired for the night before %s' % (n, td))
     keep = (dt.date.today() - dt.timedelta(days=30)).isoformat()
     S['pairs'] = [x for x in S['pairs'] if x[0] >= keep]; S['done'] = [d for d in S['done'] if d >= keep]
+    S['lowpairs'] = [x for x in S['lowpairs'] if x[0] >= keep]; S['lowdone'] = [d for d in S['lowdone'] if d >= keep]
+    S['lowfac'] = lowcal(S['lowpairs'])
+    if S['lowfac']: log('Low correction: %(a).2f + %(b).2f x clear-night, from %(n)d station-nights over %(days)d nights' % S['lowfac'])
     # the factors
     today = dt.date.today(); fac = {'s': [], 't': []}
     for c in ETCAL_BANDS:
@@ -607,6 +624,42 @@ def etcal_load():
             fac[key].append(round(max(0.8, min(1.25, 1 + (r - 1) * k)), 3))
     S['factor'] = {'bands': ETCAL_BANDS, 'short': fac['s'], 'tall': fac['t'], 'days': len(set(x[0] for x in S['pairs']))}
     return S, stations
+
+
+LOW_ST = []   # BoM and DPIRD stations in the latest Live Obs (etcal_load), for lowrecord
+# Seed (9 Dec 2026): learnt by the private farm check over 26 Nov-8 Dec; the ripper's own pairs replace it once there are enough.
+LOW_SEED = {'a': 0.35, 'b': 0.5, 'n': 3484, 'days': 11, 'seed': 1}
+
+
+def lowcal(pairs, days=21):
+    """Overnight low correction, error = a + b x (low - grass temperature): the same fit the farm check tested from
+    29 Nov (21 nights; b kept within 0-1.5). Needs 5 nights and 500 station-nights, else the seed."""
+    keep = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    P = [(x[1] - x[2], x[1] - x[3]) for x in pairs if x[0] >= keep]
+    nd = len(set(x[0] for x in pairs if x[0] >= keep))
+    if nd < 5 or len(P) < 500: return LOW_SEED
+    n = len(P); mx = sum(x for x, _ in P) / n; my = sum(y for _, y in P) / n; vx = sum((x - mx) ** 2 for x, _ in P)
+    b = max(0.0, min(1.5, sum((x - mx) * (y - my) for x, y in P) / vx)) if vx else 0.0
+    a = max(-3.0, min(3.0, my - b * mx))
+    return {'a': round(a, 2), 'b': round(b, 2), 'n': n, 'days': nd}
+
+
+def lowrecord(S, raws):
+    """Keep tonight's uncorrected low and grass temperature at each BoM/DPIRD station, for tomorrow morning's pairing."""
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    d = (now.date() + dt.timedelta(days=1)).isoformat()   # the night before tomorrow
+    F = {}
+    for p in LOW_ST:
+        for R in raws:
+            if not R or d not in R.get('low', {}): continue
+            best, bd = None, 1e9
+            for i, (la, lo) in enumerate(zip(R['lats'], R['lngs'])):
+                dd = (la - p['lat']) ** 2 + (lo - p['lng']) ** 2
+                if dd < bd: bd, best = dd, i
+            if best is not None and bd <= (R['d'] * 0.75) ** 2 and R['low'][d][best]:
+                F[p['name']] = list(R['low'][d][best]); break
+    if F: S['lowfc'][d] = F
+    S['lowfc'] = {k: v for k, v in S['lowfc'].items() if k >= (now.date() - dt.timedelta(days=3)).isoformat()}
 
 
 def etcal_factor(S, lat, tall):
@@ -673,11 +726,14 @@ def write_ag(path, nx, ny, inwa, gh, times, dates, box=None, cal=None):
             i = idx.get(hr)
             dts.append(''.join(ag_code(None if i is None else (lambda v: None if v is None else v * 2)(delta_t(h['temperature_2m'][i], h['dew_point_2m'][i]))) for h in gh))
             wss.append(''.join(ag_code(None if i is None else h['wind_speed_10m'][i]) for h in gh))
-        tn, gt, fr, fg = night(gh, times, d)
+        lc = cal.get('lowfac') if cal else None
+        tn, gt, fr, fg, tnr, gtr, rv = night(gh, times, d, lc)
+        raw.setdefault('low', {})[d] = rv
         days.append({'date': d, 'et': et, 'ett': ett, 'st': ''.join(st), 'dt': dts, 'ws': wss, 'tn': tn, 'gt': gt, 'fr': fr, 'fg': fg})
+        if lc and len(days) <= 3: days[-1].update({'tnr': tnr, 'gtr': gtr})   # the uncorrected low, for the private check (agverify)
     out = {'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'source': 'Open-Meteo (best-match models)',
            'grid': box or {'lat0': LAT0, 'lng0': LNG0, 'd': GRID_D, 'nx': nx, 'ny': ny}, 'mask': ''.join('1' if w else '0' for w in inwa),
-           'hours': AG_HOURS, 'abc': AG_ABC, 'days': days, 'etcal': cal['factor'] if cal else None}
+           'hours': AG_HOURS, 'abc': AG_ABC, 'days': days, 'etcal': cal['factor'] if cal else None, 'lowcal': cal.get('lowfac') if cal else None}
     with open(path, 'w') as fh:
         json.dump(out, fh, separators=(',', ':'))
     om = [sum(v for v in h['et0_fao_evapotranspiration'][24:48] if v is not None) for h in gh] if all(h.get('et0_fao_evapotranspiration') for h in gh) else []
@@ -773,6 +829,7 @@ def main():
                       {'lat0': fb['lat0'], 'lng0': fb['lng0'], 'd': fb['d'], 'nx': fnx, 'ny': fny}, cal=cal)
         if cal:
             etcal_record(cal, dstations, [rf, rc])
+            lowrecord(cal, [rf, rc])
             with open(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'ag-etcal.json'), 'w') as fh2:
                 json.dump(cal, fh2, separators=(',', ':'))
     except Exception as e:  # noqa: BLE001  (the farm forecast never stops Ripper Weather)
