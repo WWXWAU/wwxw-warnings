@@ -2,7 +2,7 @@ name: Outlook fast copy
 # Every 30 minutes: fetch the outlook page's LOCKED (encrypted) copy from the outlook script (?page=snapjson) and save it
 # to the 'pages-outlook' branch, where the website's outlook page reads it. Only a valid PIN pass can unlock it.
 on:
-  schedule: [{ cron: '7,37 * * * *' }]
+  schedule: [{ cron: '7,37 * * * *' }, { cron: '1 23 * * *' }]   # and 7:01 am Perth, just after the outlook's 7 am day switch
   workflow_dispatch:
 permissions:
   contents: write
