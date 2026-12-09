@@ -209,7 +209,7 @@ var P = {   // choices (same shape as Push.gs pushPrefs_)
   rip: { on: false, when: 'eve', hr: 19, days: [5, 6], towns: [], best: true, only: false },
   temp: { on: false, hi: 40, lo: 2, frost: true, pl: [] },   // temperature and frost-now alerts (free, 4 Dec)
   storm: { on: false, lv: 'likely', eve: true, eh: 18, am: true, ah: 7 },   // Plus: storm outlook alerts (StormAlerts.gs)
-  farm: { on: false, eve: true, eh: 18, et: false, crop: 'tall', mm: 7, hr: 6 },   // Plus: farm alerts (FarmAlerts.gs, 9 Dec)
+  farm: { on: false, eve: true, eh: 18, et: false, crop: 'tall', mm: 7, hr: 18 },   // Plus: farm alerts (FarmAlerts.gs, 9 Dec)
   road: { on: false, area: 'near', km: 50, regions: [], what: 'closed', reopen: true },   // Plus: road closure alerts (RoadAlerts.gs)
   quiet: { on: false, from: 22, to: 6 }
 };
@@ -346,8 +346,8 @@ function summary(k) {
     return lvN + ' · ' + ([P.storm.eve && hh(P.storm.eh) + ' the evening before', P.storm.am && hh(P.storm.ah) + ' morning update'].filter(Boolean).join(', ') || 'pick a time');
   }
   if (k === 'farm') {
-    if (!stormAllowed()) return 'WWXW Plus: tomorrow\'s spraying hours and ET the evening before, and high-ET days';
-    return ([P.farm.eve && hh(P.farm.eh) + ' the evening before', P.farm.et && P.farm.crop + ' crop ET ' + P.farm.mm + ' mm+ at ' + hh(P.farm.hr)].filter(Boolean).join(' · ') || 'pick an alert');
+    if (!stormAllowed()) return 'WWXW Plus: tomorrow\'s spraying hours and ET the evening before, and high ET measured today';
+    return ([P.farm.eve && hh(P.farm.eh) + ' the evening before', P.farm.et && P.farm.crop + ' crop ET ' + P.farm.mm + ' mm+ measured, at ' + hh(P.farm.hr)].filter(Boolean).join(' · ') || 'pick an alert');
   }
   if (k === 'road') {
     if (!stormAllowed()) return 'WWXW Plus: roads closing and reopening near you, in your regions or across WA';
@@ -428,11 +428,11 @@ function body(k) {
     var fsel = function (path, v, list) { return '<select aria-label="Time" onchange="setv(\'' + path + '\',+this.value)">' + list.map(function (h2) { return '<option value="' + h2 + '"' + (v === h2 ? ' selected' : '') + '>' + hh(h2) + '</option>'; }).join('') + '</select>'; };
     return ck('farm.eve', 'The evening before', 'Tomorrow\'s good spraying hours (Delta T and wind, as on the Farm page) and ET, short and tall crop, for your places')
       + (P.farm.eve ? '<div class="two">At ' + fsel('farm.eh', P.farm.eh, [15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
-      + ck('farm.et', 'High ET on the day', 'When the day\'s ET at one of your places reaches your level')
+      + ck('farm.et', 'High ET measured today', 'When the ET measured since midnight at the nearest DPIRD station (within 40 km of one of your places) has reached your level by the time you pick')
       + (P.farm.et ? '<div><span class="lbl">Crop</span>' + chips('farm.crop', [['short', 'Short crop'], ['tall', 'Tall crop']], P.farm.crop, 'c2') + '</div>'
         + '<div><span class="lbl">When ET reaches</span>' + chips('farm.mm', [[4, '4 mm'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9'], [10, '10'], [12, '12']], P.farm.mm, 'c4') + '</div>'
-        + '<div class="two">Send at ' + fsel('farm.hr', P.farm.hr, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
-      + '<p class="hint">From the WWXW farm forecast (the same as the Farm page), for up to 5 of your places. At most one of each a day.</p>';
+        + '<div class="two">Send at ' + fsel('farm.hr', P.farm.hr, [12, 13, 14, 15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
+      + '<p class="hint">Spraying and ET the evening before are from the WWXW farm forecast (the same as the Farm page); high ET is what DPIRD\'s stations measured. Up to 5 of your places, at most one of each a day.</p>';
   }
   if (k === 'road') {
     if (!stormAllowed()) return '';
@@ -900,7 +900,7 @@ function plusDraw() {
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
     + '<ul><li>Storm alerts for your places, the day before, and the storm outlook map</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
-    + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li><li>Farm alerts: tomorrow\'s spraying hours and ET the evening before, and high-ET days</li></ul>'
+    + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li><li>Farm alerts: tomorrow\'s spraying hours and ET the evening before, and high ET measured at DPIRD stations</li></ul>'
     + '<p class="note">Everything else in the app stays free.</p>';
   if (PS.token && PS.plus) {
     h += '<p class="pmsg"><b>You\'re a WWXW Plus member</b> (' + esc(PS.email) + ').<br>'
