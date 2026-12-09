@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#EEF4F5;--surface:#FFFFFF;--soft:#E3ECEE;--text:#0E2A33;--muted:#4A6470;--line:#C9D8DC;--accent:#0E7C86;--onAccent:#FFFFFF;--warn:#C8372B;--ok:#2E7D32;
-  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-quiet:#4A6470;--c-storm:#7B3FA0;--c-road:#B8560B;--c-temp:#D84315;color-scheme:light;}
+  --c-warn:#C62828;--c-rain:#1565C0;--c-wind:#8A4B08;--c-lt:#6A3FB5;--c-river:#0E7C86;--c-cy:#455A64;--c-rip:#2E7D32;--c-quiet:#4A6470;--c-storm:#7B3FA0;--c-road:#B8560B;--c-farm:#5D8A2F;--c-temp:#D84315;color-scheme:light;}
 @media (prefers-color-scheme: dark){:root{--bg:#10232A;--surface:#16303A;--soft:#1D3A45;--text:#E2EEF0;--muted:#9DB6BD;--line:#28434D;--accent:#3FC1C9;--onAccent:#08181D;--warn:#FF8A80;--ok:#A5D6A7;color-scheme:dark;}}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:"Lexend","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;
@@ -209,6 +209,7 @@ var P = {   // choices (same shape as Push.gs pushPrefs_)
   rip: { on: false, when: 'eve', hr: 19, days: [5, 6], towns: [], best: true, only: false },
   temp: { on: false, hi: 40, lo: 2, frost: true, pl: [] },   // temperature and frost-now alerts (free, 4 Dec)
   storm: { on: false, lv: 'likely', eve: true, eh: 18, am: true, ah: 7 },   // Plus: storm outlook alerts (StormAlerts.gs)
+  farm: { on: false, eve: true, eh: 18, et: false, crop: 'tall', mm: 7, hr: 6 },   // Plus: farm alerts (FarmAlerts.gs, 9 Dec)
   road: { on: false, area: 'near', km: 50, regions: [], what: 'closed', reopen: true },   // Plus: road closure alerts (RoadAlerts.gs)
   quiet: { on: false, from: 22, to: 6 }
 };
@@ -316,10 +317,12 @@ var ICON = {
   quiet: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   temp: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   storm: '<path d="M7 17a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 9 4 4 0 0 1 18 17"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>',
+  farm: '<path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5z"/><path d="M12 10c3 0 5-2 5-5-3 0-5 2-5 5z"/><path d="M12 17c-3 0-5-2-5-5 3 0 5 2 5 5z"/><path d="M12 14c3 0 5-2 5-5-3 0-5 2-5 5z"/>',
   road: '<path d="M4 6h16v5H4z"/><path d="M7 6l3 5M12 6l3 5M17 6l3 5"/><path d="M6 11v9M18 11v9"/>'
 };
+var PLUSK = { storm: 1, road: 1, farm: 1 };   // WWXW Plus alert kinds
 var KINDS = [
-  ['storm', 'Storm outlook', ''], ['road', 'Road closures', ''],
+  ['storm', 'Storm outlook', ''], ['road', 'Road closures', ''], ['farm', 'Farm forecast', ''],
   ['warn', 'Severe storm warnings', ''],
   ['rain', 'Heavy rainfall', ''], ['wind', 'Damaging winds', ''],
   ['river', 'River levels', ''], ['cy', 'Tropical cyclones', ''],
@@ -341,6 +344,10 @@ function summary(k) {
     if (!stormAllowed()) return 'WWXW Plus: storms forecast for your places, the day before';
     var lvN = { severe: 'Severe only', likely: 'Likely and severe', possible: 'Possible, likely and severe' }[P.storm.lv];
     return lvN + ' · ' + ([P.storm.eve && hh(P.storm.eh) + ' the evening before', P.storm.am && hh(P.storm.ah) + ' morning update'].filter(Boolean).join(', ') || 'pick a time');
+  }
+  if (k === 'farm') {
+    if (!stormAllowed()) return 'WWXW Plus: tomorrow\'s spraying hours and ET the evening before, and high-ET days';
+    return ([P.farm.eve && hh(P.farm.eh) + ' the evening before', P.farm.et && P.farm.crop + ' crop ET ' + P.farm.mm + ' mm+ at ' + hh(P.farm.hr)].filter(Boolean).join(' · ') || 'pick an alert');
   }
   if (k === 'road') {
     if (!stormAllowed()) return 'WWXW Plus: roads closing and reopening near you, in your regions or across WA';
@@ -369,7 +376,7 @@ function ck(path, label, small) {
 function get(path) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.length; i++) o = o[ks[i]]; return o; }
 function setv(path, v) { var o = P, ks = path.split('.'); for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; drawKinds(); }
 function toggle(k, on) {
-  if ((k === 'storm' || k === 'road') && on && !stormAllowed()) { drawKinds(); if (typeof openPlus === 'function') openPlus(); return; }   // Plus only: show the Plus screen
+  if (PLUSK[k] && on && !stormAllowed()) { drawKinds(); if (typeof openPlus === 'function') openPlus(); return; }   // Plus only: show the Plus screen
   if (k === 'warn') P.warn = on; else P[k].on = on; drawKinds();
 }
 // Storm outlook alerts are for Plus members (Android until Apple payments are set up)
@@ -416,6 +423,17 @@ function body(k) {
       + (P.rip.towns.length < 10 ? '<div class="row"><span class="sugwrap"><input id="townIn" type="text" autocomplete="off" placeholder="Add a town: start typing" aria-label="Add a town" oninput="sugTown(this.value)"><div class="sug" id="townSug" hidden></div></span></div>' : '') + '</div>'
       + ck('rip.best', 'Best in WA too', 'The top 3 ripper towns statewide') + ck('rip.only', 'Only when it\'s a ripper', 'Skip days when none of your towns score 70 or more out of 100');
   }
+  if (k === 'farm') {
+    if (!stormAllowed()) return '';
+    var fsel = function (path, v, list) { return '<select aria-label="Time" onchange="setv(\'' + path + '\',+this.value)">' + list.map(function (h2) { return '<option value="' + h2 + '"' + (v === h2 ? ' selected' : '') + '>' + hh(h2) + '</option>'; }).join('') + '</select>'; };
+    return ck('farm.eve', 'The evening before', 'Tomorrow\'s good spraying hours (Delta T and wind, as on the Farm page) and ET, short and tall crop, for your places')
+      + (P.farm.eve ? '<div class="two">At ' + fsel('farm.eh', P.farm.eh, [15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
+      + ck('farm.et', 'High ET on the day', 'When the day\'s ET at one of your places reaches your level')
+      + (P.farm.et ? '<div><span class="lbl">Crop</span>' + chips('farm.crop', [['short', 'Short crop'], ['tall', 'Tall crop']], P.farm.crop, 'c2') + '</div>'
+        + '<div><span class="lbl">When ET reaches</span>' + chips('farm.mm', [[4, '4 mm'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9'], [10, '10'], [12, '12']], P.farm.mm, 'c4') + '</div>'
+        + '<div class="two">Send at ' + fsel('farm.hr', P.farm.hr, [4, 5, 6, 7, 8, 9, 10]) + '</div>' : '')
+      + '<p class="hint">From the WWXW farm forecast (the same as the Farm page), for up to 5 of your places. At most one of each a day.</p>';
+  }
   if (k === 'road') {
     if (!stormAllowed()) return '';
     var RR = ['Kimberley', 'Pilbara', 'Gascoyne & Mid West', 'Goldfields & Esperance', 'Wheatbelt', 'Perth', 'South West', 'Great Southern'];
@@ -452,11 +470,11 @@ function body(k) {
   return '';
 }
 function drawKinds() {
-  $('kinds').innerHTML = KINDS.filter(function (k) { return (k[0] !== 'storm' && k[0] !== 'road') || stormShown(); }).map(function (k) {
+  $('kinds').innerHTML = KINDS.filter(function (k) { return !PLUSK[k[0]] || stormShown(); }).map(function (k) {
     var on = isOn(k[0]), sm = k[2] || summary(k[0]), b = body(k[0]);
     return '<div class="kind' + (on && b ? ' on' : '') + '"><div class="kh" onclick="if(event.target.tagName!==\'INPUT\')this.querySelector(\'input\').click()">'
       + '<span class="ic" style="background:var(--c-' + k[0] + ')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k[0]] + '</svg></span>'
-      + '<span class="t"><b>' + k[1] + (k[0] === 'storm' || k[0] === 'road' ? ' <span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:2px">Plus</span>' : '') + '</b><small>' + esc(sm) + '</small></span>'
+      + '<span class="t"><b>' + k[1] + (PLUSK[k[0]] ? ' <span class="badge" style="background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:2px">Plus</span>' : '') + '</b><small>' + esc(sm) + '</small></span>'
       + '<input class="sw" type="checkbox" role="switch"' + (on ? ' checked' : '') + ' aria-label="' + k[1] + '" onchange="toggle(\'' + k[0] + '\',this.checked)"></div>'
       + (b ? '<div class="kb">' + b + '</div>' : '') + '</div>';
   }).join('');
@@ -640,6 +658,7 @@ function turnOn() {
   if (P.river.on && !P.river.g.length) { say('Add a river gauge, or turn river alerts off.', 'bad'); return; }
   if (P.road.on && P.road.area === 'regions' && !P.road.regions.length) { say('For road closures, pick at least one region (or Near my places / All of WA).', 'bad'); return; }
   if (P.storm.on && !P.storm.eve && !P.storm.am) { say('For storm outlook alerts, pick the evening before, the morning update, or both.', 'bad'); return; }
+  if (P.farm.on && !P.farm.eve && !P.farm.et) { say('For farm alerts, pick the evening before, high ET, or both.', 'bad'); return; }
   if (P.rip.on && (!P.rip.days.length || (!P.rip.towns.length && !P.rip.best))) { say('For Ripper Weather, pick at least one day and a town (or "Best in WA").', 'bad'); return; }
   $('onBtn').disabled = true; say('Saving…');
   getToken().then(function (t) {
@@ -881,7 +900,7 @@ function plusDraw() {
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
     + '<ul><li>Storm alerts for your places, the day before, and the storm outlook map</li><li>Road closure alerts near you, by region or statewide, and when roads reopen</li>'
-    + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li></ul>'
+    + '<li>The full 7-day farm forecast: spraying, Delta T, ET, frost and fog <small>(preview: still being checked against DPIRD)</small></li><li>Farm alerts: tomorrow\'s spraying hours and ET the evening before, and high-ET days</li></ul>'
     + '<p class="note">Everything else in the app stays free.</p>';
   if (PS.token && PS.plus) {
     h += '<p class="pmsg"><b>You\'re a WWXW Plus member</b> (' + esc(PS.email) + ').<br>'
