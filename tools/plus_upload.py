@@ -38,7 +38,10 @@ if cfg.get('plusLock'):
         if not os.path.exists(p):
             continue
         A = json.load(open(p))
-        A['days'] = A.get('days', [])[:1]
+        D = A.get('days', [])
+        # tonight's low, frost and fog only (no week), for the private farm check that scores tonight's forecast
+        if len(D) > 1: A['night1'] = {k: D[1][k] for k in ('date', 'tn', 'gt', 'fr', 'fg', 'tnr', 'gtr') if k in D[1]}
+        A['days'] = D[:1]
         A['plus'] = 'The other days are for WWXW Plus members.'
         json.dump(A, open(p, 'w'), separators=(',', ':'))
         print('Plus is on: public %s trimmed to today' % f)
