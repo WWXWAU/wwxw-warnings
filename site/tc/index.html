@@ -75,6 +75,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
     th, td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); }
     th { color: var(--muted); font-weight: 600; }
+    table.fc td small { display: block; color: var(--muted); font-size: 11.5px; }
     td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 5px; vertical-align: -1px; }
     .src { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
     .note { font-size: 12px; color: var(--muted); margin: 12px 4px 0; }
@@ -132,6 +133,19 @@
     function short(s) { return String(s || '').replace(/\s+/g, ' ').trim().replace(/kilometres per hour/gi, 'km/h').replace(/kilometres/gi, 'km').replace(/\s+([.,])/g, '$1').replace(/[\s.]+$/, ''); }
     function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
     function compass(d) { return ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'][Math.round(d / 22.5) % 16]; }
+    // Where a point is, in words: the nearest WA place (or island), with distance and direction (9 Dec: more than just strength)
+    var REF = [['Perth', -31.95, 115.86], ['Geraldton', -28.78, 114.61], ['Carnarvon', -24.88, 113.66], ['Exmouth', -21.93, 114.13], ['Onslow', -21.64, 115.11],
+      ['Karratha', -20.74, 116.85], ['Port Hedland', -20.31, 118.6], ['Broome', -17.96, 122.24], ['Derby', -17.3, 123.63], ['Kalumburu', -14.3, 126.64],
+      ['Wyndham', -15.49, 128.12], ['Kununurra', -15.77, 128.74], ['Esperance', -33.86, 121.89], ['Albany', -35.02, 117.88],
+      ['Christmas Island', -10.49, 105.64, 1], ['the Cocos Islands', -12.19, 96.83, 1], ['Darwin', -12.46, 130.84, 1]];
+    function bearTo(a, b) { var r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
+      return (Math.atan2(y, x) / r + 360) % 360; }
+    function nearWA(p, mainland) { var q = { lat: p.lat, lng: lng(p.lng) }, best = null;
+      REF.forEach(function (c) { if (mainland && c[3]) return; var o = { lat: c[1], lng: c[2] }, d = km(o, q); if (!best || d < best.d) best = { n: c[0], d: d, b: bearTo(o, q) }; }); return best; }
+    function rkm(d) { return (d < 100 ? Math.round(d / 5) * 5 : d < 1000 ? Math.round(d / 10) * 10 : Math.round(d / 50) * 50).toLocaleString('en-AU'); }
+    function whereTxt(p) { var n = nearWA(p); if (!n) return ''; return (n.d > 3000 ? 'Far from WA: ' : '') + 'about ' + rkm(n.d) + ' km ' + compass(n.b) + ' of ' + n.n; }
+    function ABR(d) { return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16]; }
+    function posTxt(p) { return Math.abs(p.lat).toFixed(1) + '°' + (p.lat < 0 ? 'S' : 'N') + ' ' + Math.abs(lng(p.lng)).toFixed(1) + '°' + (lng(p.lng) < 0 ? 'W' : 'E'); }
     function sentenceCase(t) { return String(t || '').toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); })
       .replace(/\b(jtwc|llcc|vws|sst|ssts|ascat|eir|mb|kts?|nm|utc|bom)\b/gi, function (w) { return w.toUpperCase(); })
       .replace(/\b(\d+\.\d)([ns]) (\d+\.\d)([ew])\b/g, function (m, a, b, c, d) { return a + b.toUpperCase() + ' ' + c + d.toUpperCase(); })
@@ -207,6 +221,10 @@
         var j = o.jtwc, p0 = j.pts[0], pk = j.pts.reduce(function (a, p) { return (p.kt || 0) > (a.kt || 0) ? p : a; }, p0);
         dl.push(['JTWC', (p0.kt ? Math.round(p0.kt * KMH / 5) * 5 + ' km/h (1-min), gusts ' + Math.round(p0.gust * KMH / 5) * 5 + ' km/h' : '') + (j.move ? ', moving ' + compass(j.move[0]) + ' at ' + Math.round(j.move[1] * KMH) + ' km/h' : '')]);
         if (pk !== p0 && pk.kt > p0.kt) dl.push(['JTWC peak', 'About ' + Math.round(pk.kt * KMH / 5) * 5 + ' km/h by ' + when(pk.t)]);
+        if (!o.bom && p0.lat != null) dl.push(['Where', cap(whereTxt(p0)) + ' (' + posTxt(p0) + ')']);
+        var cl = null; j.pts.forEach(function (p) { if (p.lat == null) return; var n = nearWA(p, true); if (n && (!cl || n.d < cl.n.d)) cl = { p: p, n: n }; });
+        if (cl) dl.push(['Closest to WA', cl.n.d > 1500 ? 'Not forecast to come within 1,500 km of the WA coast in the next ' + Math.round(j.pts[j.pts.length - 1].h / 24) + ' days'
+          : 'About ' + rkm(cl.n.d) + ' km ' + compass(cl.n.b) + ' of ' + cl.n.n + ', ' + when(cl.p.t) + (cl.p.kt ? ' (' + CATN[catKt(cl.p.kt)].toLowerCase() + ')' : '')]);
       }
       if (o.inv) {
         var v = o.inv;
@@ -227,9 +245,18 @@
       if (o.bom) o.bom.pts.forEach(function (p) { var k = p.t && new Date(p.t).getTime(); seen[k] = rows.length; rows.push({ t: p.t, b: catBom(p.cat), bl: p.cat, j: null }); });
       if (o.jtwc) o.jtwc.pts.forEach(function (p) { var k = new Date(p.t).getTime(); if (seen[k] != null) rows[seen[k]].j = p; else rows.push({ t: p.t, j: p }); });
       rows.sort(function (a, b) { return new Date(a.t) - new Date(b.t); });
-      if (rows.length) more += '<table><tr><th>When (AWST)</th>' + (o.bom ? '<th>Bureau</th>' : '') + (o.jtwc ? '<th>JTWC</th>' : '') + '</tr>' + rows.map(function (r) {
+      // each row: strength (category, winds, gusts), where it is (nearest WA place) and how it's moving since the row before
+      var prevP = null;
+      rows.forEach(function (r) { var p = r.j && r.j.lat != null ? r.j : null; r.pos = p;
+        if (p && prevP) { var hrs = (new Date(p.t) - new Date(prevP.t)) / 3600000, d = km({ lat: prevP.lat, lng: lng(prevP.lng) }, { lat: p.lat, lng: lng(p.lng) });
+          if (hrs > 0) r.mv = d / hrs < 2 ? 'almost still' : ABR(bearTo({ lat: prevP.lat, lng: lng(prevP.lng) }, { lat: p.lat, lng: lng(p.lng) })) + ' ' + Math.round(d / hrs) + ' km/h'; }
+        if (p) prevP = p; });
+      if (rows.length) more += '<table class="fc"><tr><th>When (AWST)</th>' + (o.bom ? '<th>Bureau</th>' : '') + (o.jtwc ? '<th>JTWC strength</th><th>Where and moving</th>' : '') + '</tr>' + rows.map(function (r) {
+        var j = r.j, c = j ? catKt(j.kt) : 0, nw = r.pos ? nearWA(r.pos) : null;
         return '<tr><td>' + esc(when(r.t)) + '</td>' + (o.bom ? '<td>' + (r.bl ? '<i style="--c:var(--' + CATS[r.b] + ')"></i>' + esc(cap(r.bl)) : '–') + '</td>' : '')
-          + (o.jtwc ? '<td>' + (r.j ? '<i style="--c:var(--' + CATS[catKt(r.j.kt)] + ')"></i>' + Math.round(r.j.kt * KMH / 5) * 5 + ' km/h' : '–') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
+          + (o.jtwc ? '<td>' + (j ? '<i style="--c:var(--' + CATS[c] + ')"></i>' + '<b style="font-weight:600;white-space:nowrap">' + (c ? 'Cat ' + c : 'Low') + '</b> <span style="white-space:nowrap">' + Math.round(j.kt * KMH / 5) * 5 + ' km/h</span>' + (j.gust ? '<small>gusts ' + Math.round(j.gust * KMH / 5) * 5 + ' km/h</small>' : '') : '–') + '</td>'
+            + '<td>' + (nw ? rkm(nw.d) + ' km ' + ABR(nw.b) + ' of ' + esc(nw.n.replace(/^the Cocos Islands$/, 'Cocos').replace(/^Christmas Island$/, 'Christmas Is')) : '–') + (r.mv ? '<small>moving ' + esc(r.mv) + '</small>' : r.pos ? '<small>' + posTxt(r.pos) + '</small>' : '') + '</td>' : '') + '</tr>'; }).join('') + '</table>'
+        + (o.jtwc ? '<p style="font-size:12px;color:var(--muted);margin-top:4px">Category on the Australian scale (from JTWC\'s 1-minute winds). Distances are from the nearest WA town or island to the centre.</p>' : '');
       if (o.inv) { var bits = invTxt(o.inv).slice(1); if (bits.length) more += '<p><b>JTWC\'s reasoning:</b> ' + esc(bits.join(' ')) + '</p>';
         more += '<p style="font-size:12.5px;color:var(--muted)">' + esc(sentenceCase(o.inv.text).substring(0, 1400)) + '</p>'; }
       if (more) h += '<details' + (sel === o.key ? ' open' : '') + '><summary>Outlook and forecast</summary>' + more + '</details>';
