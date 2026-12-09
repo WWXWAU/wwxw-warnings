@@ -45,6 +45,16 @@ jobs:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           npx cap add android
+          # The page view's renderer stopping (Android killing it, or a crash) used to close the whole app: start the screen again instead (Tom, 9 Dec)
+          MA=$(find android/app/src/main/java -name MainActivity.java | head -1); PK=$(sed -n 's/^package \(.*\);/\1/p' "$MA")
+          printf '%s\n' "package $PK;" "" "import android.os.Bundle;" "import android.webkit.RenderProcessGoneDetail;" "import android.webkit.WebView;" "import com.getcapacitor.BridgeActivity;" "import com.getcapacitor.BridgeWebViewClient;" "" \
+            "public class MainActivity extends BridgeActivity {" \
+            "    @Override" "    public void onCreate(Bundle savedInstanceState) {" "        super.onCreate(savedInstanceState);" \
+            "        if (bridge != null) bridge.setWebViewClient(new BridgeWebViewClient(bridge) {" \
+            "            @Override" "            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {" \
+            "                try { ((android.view.ViewGroup) view.getParent()).removeView(view); view.destroy(); } catch (Exception e) {}" \
+            "                runOnUiThread(() -> recreate());" "                return true;" "            }" "        });" "    }" "}" > "$MA"
+          cat "$MA"
           sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/; s/compileSdkVersion = [0-9]*/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]*/targetSdkVersion = 36/' android/variables.gradle && grep -n 'SdkVersion' android/variables.gradle   # Android 7.0+, targets Android 16 (API 36): Google Play's requirements
           echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
           RES=android/app/src/main/res
