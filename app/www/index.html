@@ -431,7 +431,7 @@ function body(k) {
       + ck('farm.et', 'High ET on the day', 'When the day\'s ET at one of your places reaches your level')
       + (P.farm.et ? '<div><span class="lbl">Crop</span>' + chips('farm.crop', [['short', 'Short crop'], ['tall', 'Tall crop']], P.farm.crop, 'c2') + '</div>'
         + '<div><span class="lbl">When ET reaches</span>' + chips('farm.mm', [[4, '4 mm'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9'], [10, '10'], [12, '12']], P.farm.mm, 'c4') + '</div>'
-        + '<div class="two">Send at ' + fsel('farm.hr', P.farm.hr, [4, 5, 6, 7, 8, 9, 10]) + '</div>' : '')
+        + '<div class="two">Send at ' + fsel('farm.hr', P.farm.hr, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]) + '</div>' : '')
       + '<p class="hint">From the WWXW farm forecast (the same as the Farm page), for up to 5 of your places. At most one of each a day.</p>';
   }
   if (k === 'road') {
