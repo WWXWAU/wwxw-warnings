@@ -245,12 +245,15 @@ def flood_class(lvl, f):
     return c
 
 
-def bom_gauges(rows, F, matched, pos, now):
+def bom_gauges(rows, F, matched, pos, now, G=None):
     """The Bureau's flood-warning gauges that DWER doesn't run (shires, Water Corporation and others): level, trend
     and the last 7 days from each gauge's table page, every run; positions from Water Data Online by name."""
     out = []
     for r in rows:
-        if r['bom'] in matched: continue
+        dw = None
+        if r['bom'] in matched:   # the same gauge as a DWER one: use the Bureau's reading only when it's newer (11 Dec, Tom)
+            dw = next((g for g in G or [] if g.get('fl') and g['fl'].get('bom') == r['bom']), None)
+            if not dw or r['h'] is None or (not dw['off_air'] and abs(r['h'] - dw['lvl']) <= 0.03): continue   # same level: nothing newer to take
         sid = 'B' + r['bom']
         try: t = get('http://www.bom.gov.au/fwo/%s/%s.%s.tbl.shtml' % (r['prod'], r['prod'], r['bom']), timeout=60, tries=2)
         except Exception as e:  # noqa: BLE001
@@ -265,6 +268,16 @@ def bom_gauges(rows, F, matched, pos, now):
         ts = sorted(ser); last = ts[-1]; lvl = ser[last]
         hr = [k for k in ts if k <= last - dt.timedelta(minutes=50)]
         rate = round(lvl - ser[hr[-1]], 3) if hr and (last - hr[-1]) <= dt.timedelta(hours=2) else None
+        if dw is not None:
+            try: dwt = dt.datetime.fromisoformat(dw['at'])
+            except Exception: dwt = None  # noqa: BLE001
+            if dwt is None or last > dwt:
+                log('  newer from the Bureau: %s %s %.2f m at %s (DWER %.2f m at %s)' % (dw['river'], dw['name'], lvl, last.strftime('%H:%M'), dw['lvl'], dw['at'][11:16]))
+                dw.update({'lvl': round(lvl, 3), 'at': last.isoformat(), 'rate': rate, 'newer': 'bom', 'age': round((now - last).total_seconds() / 3600, 1), 'off_air': False,
+                           'trend': 'Rising' if (rate or 0) >= 0.005 else 'Falling' if (rate or 0) <= -0.005 else 'Steady'})
+                dw['fl']['cls'] = flood_class(lvl, dw['fl'])
+                dw['bomhist'] = {k.strftime('%Y-%m-%dT%H:00'): ser[k] for k in ts if not dwt or k > dwt}   # the Bureau's readings since DWER's last
+            time.sleep(0.3); continue
         mm = re.match(r'(.*?) at (.*)', r['name']); river, place = (mm.group(1), mm.group(2)) if mm else (r['name'], '')
         if sid in KNOWN_POS: pos[sid] = KNOWN_POS[sid]
         if not pos.get(sid):
@@ -1105,7 +1118,7 @@ def main(out_dir):
         g['off_air'] = g['cls'] == 'rowGREY' or g['age'] is None or g['age'] > 48
     try:
         rows, F, matched = flood_levels(G, out_dir, now)
-        G += bom_gauges(rows, F, matched, pos, now)
+        G += bom_gauges(rows, F, matched, pos, now, G)
         try: G += hcs_gauges(G, pos, now)
         except Exception as e:  # noqa: BLE001
             log('Bureau water-level sites skipped: %s' % e)
@@ -1127,6 +1140,7 @@ def main(out_dir):
         H['seeded'] = now.strftime('%Y-%m-%d')
     for g in G:
         if g.get('hist'): H['h'].setdefault(g['id'], {}).update(g.pop('hist')); continue   # a Bureau gauge: its own last 7 days
+        if g.get('bomhist'): H['h'].setdefault(g['id'], {}).update(g.pop('bomhist'))   # a DWER gauge running behind: the Bureau's newer readings
         if not g['at']: continue
         H['h'].setdefault(g['id'], {})[g['at'][:13] + ':00'] = g['lvl']
     # DWER's hourly tables, once an hour: their flow in m3/s, and their stage record to fill any gap in ours
