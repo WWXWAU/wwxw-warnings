@@ -21,7 +21,8 @@ DWER = 'https://kumina.water.wa.gov.au/waterinformation'
 KIWIS = 'http://www.bom.gov.au/waterdata/services?service=kisters&type=queryServices&datasource=0&format=json&'
 AWST = dt.timezone(dt.timedelta(hours=8))
 KEEP_H = 8 * 24
-KNOWN_POS = {'B509440': [-31.9595, 115.8577]}   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
+KNOWN_POS = {'B509440': [-31.9595, 115.8577],   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
+             'B503000': [-18.83108, 125.88294]}  # Christmas Creek at Homestead (Kimberley; DWER 802005's spot): its bare name matched a Wheatbelt 'Homestead'
 NOT_TIDAL = {'803001'}   # inland gauges whose storm pulses fooled the tide test (Lennard River at Mt Joseph)
 TIDAL = {'616004', '616094', 'B509440'}   # known tide-affected gauges (Swan estuary at Guildford; below Kent Street Weir; Barrack Street Jetty), on top of the test below
 
@@ -271,8 +272,9 @@ def bom_gauges(rows, F, matched, pos, now):
                 try: res = json.loads(get(q, timeout=60, tries=2))[1:]
                 except Exception: res = []  # noqa: BLE001
                 res = [z for z in res if z[2] and -36 < float(z[2]) < -13 and 112 < float(z[3]) < 130]   # in WA
-                exact = [z for z in res if z[0].strip().lower() == term.lower()]
-                res = exact or [z for z in res if words(z[0]) & words(river)] or res[:1]
+                generic = len(term.split()) < 2   # a one-word place ('Homestead', 'Bridge') matches gauges anywhere: it must share a word with the river too
+                exact = [z for z in res if z[0].strip().lower() == term.lower() and (not generic or words(z[0]) & words(river))]
+                res = exact or [z for z in res if words(z[0]) & words(river)] or ([] if generic else res[:1])
                 if res:
                     pos[sid] = [round(float(res[0][2]), 5), round(float(res[0][3]), 5)]; break
         hourly = {}
