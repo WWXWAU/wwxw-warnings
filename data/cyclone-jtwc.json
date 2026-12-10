@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T00:56Z",
+ "updated": "2026-12-10T01:28Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -120,50 +120,50 @@
      "t": "2026-12-09T18:00:00Z",
      "h": 0,
      "lat": 1.4,
-     "lng": 77.7,
-     "n": 32
+     "lng": 77.6,
+     "n": 39
     },
     {
      "t": "2026-12-10T06:00:00Z",
      "h": 12,
-     "lat": 1.7,
-     "lng": 76.1,
-     "n": 32
+     "lat": 1.6,
+     "lng": 75.9,
+     "n": 39
     },
     {
      "t": "2026-12-10T18:00:00Z",
      "h": 24,
-     "lat": 1.9,
-     "lng": 74.3,
-     "n": 31
+     "lat": 1.8,
+     "lng": 74.2,
+     "n": 38
     },
     {
      "t": "2026-12-11T06:00:00Z",
      "h": 36,
-     "lat": 2.3,
-     "lng": 72.6,
-     "n": 31
+     "lat": 2.1,
+     "lng": 72.7,
+     "n": 38
     },
     {
      "t": "2026-12-11T18:00:00Z",
      "h": 48,
-     "lat": 2.9,
-     "lng": 71.3,
-     "n": 31
+     "lat": 2.7,
+     "lng": 71.0,
+     "n": 38
     },
     {
      "t": "2026-12-12T06:00:00Z",
      "h": 60,
-     "lat": 3.5,
-     "lng": 69.7,
-     "n": 31
+     "lat": 3.4,
+     "lng": 69.6,
+     "n": 38
     },
     {
      "t": "2026-12-12T18:00:00Z",
      "h": 72,
-     "lat": 3.6,
-     "lng": 68.9,
-     "n": 30
+     "lat": 3.3,
+     "lng": 68.4,
+     "n": 37
     },
     {
      "t": "2026-12-13T06:00:00Z",
@@ -425,78 +425,78 @@
      "t": "2026-12-09T18:00:00Z",
      "h": 0,
      "lat": -7.7,
-     "lng": 79.4,
-     "n": 32
+     "lng": 79.3,
+     "n": 39
     },
     {
      "t": "2026-12-10T06:00:00Z",
      "h": 12,
-     "lat": -8.5,
+     "lat": -8.4,
      "lng": 78.6,
-     "n": 32
+     "n": 39
     },
     {
      "t": "2026-12-10T18:00:00Z",
      "h": 24,
      "lat": -9.0,
      "lng": 77.8,
-     "n": 32
+     "n": 39
     },
     {
      "t": "2026-12-11T06:00:00Z",
      "h": 36,
-     "lat": -10.1,
-     "lng": 76.9,
-     "n": 32
+     "lat": -10.0,
+     "lng": 76.7,
+     "n": 39
     },
     {
      "t": "2026-12-11T18:00:00Z",
      "h": 48,
-     "lat": -11.5,
-     "lng": 75.6,
-     "n": 32
+     "lat": -11.2,
+     "lng": 75.4,
+     "n": 39
     },
     {
      "t": "2026-12-12T06:00:00Z",
      "h": 60,
-     "lat": -12.5,
-     "lng": 74.1,
-     "n": 32
+     "lat": -12.4,
+     "lng": 73.8,
+     "n": 39
     },
     {
      "t": "2026-12-12T18:00:00Z",
      "h": 72,
-     "lat": -13.6,
-     "lng": 72.4,
-     "n": 32
+     "lat": -13.4,
+     "lng": 72.3,
+     "n": 39
     },
     {
      "t": "2026-12-13T06:00:00Z",
      "h": 84,
-     "lat": -14.7,
-     "lng": 71.2,
-     "n": 32
+     "lat": -14.6,
+     "lng": 70.8,
+     "n": 39
     },
     {
      "t": "2026-12-13T18:00:00Z",
      "h": 96,
-     "lat": -16.0,
-     "lng": 70.6,
-     "n": 32
+     "lat": -15.7,
+     "lng": 70.2,
+     "n": 39
     },
     {
      "t": "2026-12-14T06:00:00Z",
      "h": 108,
-     "lat": -17.1,
-     "lng": 70.4,
-     "n": 32
+     "lat": -17.4,
+     "lng": 69.4,
+     "n": 39
     },
     {
      "t": "2026-12-14T18:00:00Z",
      "h": 120,
-     "lat": -18.3,
-     "lng": 70.2,
-     "n": 32
+     "lat": -18.6,
+     "lng": 69.7,
+     "n": 39
     }
    ]
   }
@@ -504,15 +504,15 @@
  "invests": [
   {
    "id": "92P",
-   "lat": -9.9,
-   "lng": 172.9,
-   "chance": "low",
+   "lat": -9.5,
+   "lng": 171.8,
+   "chance": "medium",
    "kt": [
-    18,
-    23
+    23,
+    28
    ],
    "hpa": 1005,
-   "text": "PREVIOUSLY LOCATED NEAR 9.2S 172.3E IS NOW LOCATED NEAR 9.9S 172.9E, APPROXIMATELY 294 NM NORTH-NORTHWEST OF PAGO PAGO. ANIMATED MULTISPECTRAL SATELLITE IMAGERY (MSI) DEPICTS A DISORGANIZED LOW-LEVEL CIRCULATION CENTER (LLCC) WITH DEEP FLARING CONVECTION DEVELOPING IN A DISORGANIZED FASHION IN THE VICINITY OF THE LLCC. ENVIRONMENTAL ANALYSIS REVEALS FAVORABLE CONDITIONS FOR DEVELOPMENT WITH LOW (15 KNOTS OR LESS) VERTICAL WIND SHEAR, UPPER-LEVEL POLEWARD OUTFLOW ALOFT, AND WARM (29-30 C) SEA SURFACE TEMPERATURES. GLOBAL MODELS ARE IN FAIR AGREEMENT THAT 92P WILL CONTINUE TO SLOWLY CONSOLIDATE WITHIN THE NEXT 48-72 HOURS, WHILE TRACKING SOUTHEASTWARD. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 18 TO 23 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1005 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS REMAINS LOW.",
+   "text": "PREVIOUSLY LOCATED NEAR 9.2S 172.3E IS NOW LOCATED NEAR 9.5S 171.8E, APPROXIMATELY 296 NM NORTH- NORTHWEST OF PAGO PAGO. ANIMATED MULTISPECTRAL SATELLITE IMAGERY (MSI) DEPICTS BANDS OF DEEP CONVECTION BUILDING OVER THE NORTHWESTERN PERIPHERY OF AN ELONGATED LOW-LEVEL CIRCULATION CENTER (LLCC). ENVIRONMENTAL ANALYSIS REVEALS FAVORABLE CONDITIONS FOR FURTHER DEVELOPMENT WITH LOW (15 KNOTS OR LESS) VERTICAL WIND SHEAR, GOOD UPPER- LEVEL POLEWARD OUTFLOW, AND WARM (29-30 C) SEA SURFACE TEMPERATURES. GLOBAL MODELS ARE IN FAIR AGREEMENT THAT 92P WILL CONTINUE TO CONSOLIDATE OVER THE NEXT 48 HOURS, WHILE TRACKING GENERALLY SOUTHEASTWARD. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 23 TO 28 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1005 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS IS UPGRADED TO MEDIUM.",
    "src": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt",
    "past": [],
    "models": []
