@@ -8,8 +8,8 @@
    "type": "Severe Thunderstorm Warning",
    "status": "current",
    "headline": "Severe Thunderstorm Warning for Gascoyne, Goldfields, South Interior, South East Coastal and Great Southern forecast districts",
-   "sent": "2026-12-10T09:28:01+00:00",
-   "expires": "2026-12-10T12:27:58+00:00",
+   "sent": "2026-12-10T09:35:22+00:00",
+   "expires": "2026-12-10T12:35:20+00:00",
    "hazards": [
     "damaging winds",
     "large hail"
@@ -730,8 +730,8 @@
     "Gibson",
     "Wiluna"
    ],
-   "post": "img/IDW21033-0-202612100928-post.png",
-   "story": "img/IDW21033-0-202612100928-story.png"
+   "post": "img/IDW21033-0-202612100935-post.png",
+   "story": "img/IDW21033-0-202612100935-story.png"
   },
   {
    "id": "IDW21033-1",
@@ -739,8 +739,8 @@
    "type": "Severe Thunderstorm Warning",
    "status": "cancelled",
    "headline": "Cancellation of Severe Thunderstorm Warning for Central Wheat Belt forecast district",
-   "sent": "2026-12-10T09:28:01+00:00",
-   "expires": "2026-12-10T12:27:58+00:00",
+   "sent": "2026-12-10T09:35:22+00:00",
+   "expires": "2026-12-10T12:35:20+00:00",
    "hazards": [],
    "districts": [
     "Central Wheat Belt"
@@ -1287,5 +1287,5 @@
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
   }
  ],
- "updated": "2026-12-10T09:29:05+00:00"
+ "updated": "2026-12-10T09:37:14+00:00"
 }
