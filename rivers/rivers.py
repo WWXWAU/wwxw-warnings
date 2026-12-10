@@ -23,6 +23,7 @@ AWST = dt.timezone(dt.timedelta(hours=8))
 KEEP_H = 8 * 24
 KNOWN_POS = {'B509440': [-31.9595, 115.8577],   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
              'B503000': [-18.83108, 125.88294]}  # Christmas Creek at Homestead (Kimberley; DWER 802005's spot): its bare name matched a Wheatbelt 'Homestead'
+SAME_SITE = {'503000': '802005'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, or one reading lagging)
 NOT_TIDAL = {'803001'}   # inland gauges whose storm pulses fooled the tide test (Lennard River at Mt Joseph)
 TIDAL = {'616004', '616094', 'B509440'}   # known tide-affected gauges (Swan estuary at Guildford; below Kent Street Weir; Barrack Street Jetty), on top of the test below
 
@@ -159,7 +160,7 @@ STOP = {'river', 'brook', 'creek', 'at', 'the', 'rd', 'road', 'bridge', 'br', 'o
 
 
 def words(t):
-    ab = {'mt': 'mount', 'st': 'street', 'ck': 'creek', 'hwy': 'highway', 'nth': 'north', 'sth': 'south'}
+    ab = {'mt': 'mount', 'st': 'street', 'ck': 'creek', 'hwy': 'highway', 'nth': 'north', 'sth': 'south', 'hstd': 'homestead', 'hs': 'homestead', 'rd': 'road', 'br': 'bridge', 'xing': 'crossing'}
     return set(ab.get(w, w) for w in re.findall(r'[a-z]+', t.lower()) if ab.get(w, w) not in STOP and len(w) > 1)
 
 
@@ -206,7 +207,9 @@ def flood_levels(G, out_dir, now):
     for r in rows:
         if r['datum'] != 'LGH': continue
         rw = words(r['name']); best, bs = None, 0
-        for g in G:
+        same = next((g for g in G if g['id'] == SAME_SITE.get(r['bom'])), None)   # known to be the same gauge
+        if same and same['id'] not in used: best, bs = same, 9
+        for g in G if bs < 9 else []:
             if g['id'] in used: continue
             gw = words(g['river'] + ' ' + g['name'])
             if not (rw & gw): continue
