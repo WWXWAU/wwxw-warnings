@@ -124,7 +124,7 @@
     function catKt(kt1) {   // JTWC 1-minute knots -> Australian category (10-minute ~ 0.88 x 1-minute)
       if (kt1 == null) return 0; var k = kt1 * 0.88;
       return k >= 108 ? 5 : k >= 86 ? 4 : k >= 64 ? 3 : k >= 48 ? 2 : k >= 34 ? 1 : 0; }
-    function lng(x) { return x > 180 ? x - 360 : x; }
+    function lng(x) { return x < -30 ? x + 360 : x; }   // keep the Pacific east of 180 (e.g. 190 not -170) so tracks crossing the dateline draw as short lines, not round the world
     function km(a, b) { var R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r;
       var h = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) * Math.sin(dg / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
     function when(t, long) { if (!t) return ''; var d = new Date(t); if (isNaN(d)) return '';
