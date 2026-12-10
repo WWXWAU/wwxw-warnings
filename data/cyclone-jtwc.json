@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T01:28Z",
+ "updated": "2026-12-10T01:49Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -113,6 +113,12 @@
      "lat": 1.4,
      "lng": 77.3,
      "kt": 55
+    },
+    {
+     "t": "2026-12-10T00:00:00Z",
+     "lat": 1.5,
+     "lng": 76.5,
+     "kt": 65
     }
    ],
    "models": [
@@ -418,6 +424,12 @@
      "lat": -7.6,
      "lng": 79.3,
      "kt": 105
+    },
+    {
+     "t": "2026-12-10T00:00:00Z",
+     "lat": -7.8,
+     "lng": 79.1,
+     "kt": 95
     }
    ],
    "models": [
@@ -514,7 +526,14 @@
    "hpa": 1005,
    "text": "PREVIOUSLY LOCATED NEAR 9.2S 172.3E IS NOW LOCATED NEAR 9.5S 171.8E, APPROXIMATELY 296 NM NORTH- NORTHWEST OF PAGO PAGO. ANIMATED MULTISPECTRAL SATELLITE IMAGERY (MSI) DEPICTS BANDS OF DEEP CONVECTION BUILDING OVER THE NORTHWESTERN PERIPHERY OF AN ELONGATED LOW-LEVEL CIRCULATION CENTER (LLCC). ENVIRONMENTAL ANALYSIS REVEALS FAVORABLE CONDITIONS FOR FURTHER DEVELOPMENT WITH LOW (15 KNOTS OR LESS) VERTICAL WIND SHEAR, GOOD UPPER- LEVEL POLEWARD OUTFLOW, AND WARM (29-30 C) SEA SURFACE TEMPERATURES. GLOBAL MODELS ARE IN FAIR AGREEMENT THAT 92P WILL CONTINUE TO CONSOLIDATE OVER THE NEXT 48 HOURS, WHILE TRACKING GENERALLY SOUTHEASTWARD. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 23 TO 28 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1005 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS IS UPGRADED TO MEDIUM.",
    "src": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt",
-   "past": [],
+   "past": [
+    {
+     "t": "2026-12-10T00:00:00Z",
+     "lat": -9.5,
+     "lng": 188.2,
+     "kt": 25
+    }
+   ],
    "models": []
   }
  ]
