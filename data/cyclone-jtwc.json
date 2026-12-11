@@ -1,47 +1,39 @@
 {
- "updated": "2026-12-11T01:30Z",
+ "updated": "2026-12-11T01:50Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
    "id": "06B",
    "name": "Kaani",
    "kind": "Tropical Cyclone",
-   "warning": 11,
-   "issued": "2026-12-10T18:00:00Z",
+   "warning": 12,
+   "issued": "2026-12-11T00:00:00Z",
    "move": [
-    290,
+    285,
     9
    ],
    "pts": [
     {
      "h": 0,
-     "t": "2026-12-10T18:00:00Z",
-     "lat": 1.9,
-     "lng": 73.7,
-     "kt": 45,
-     "gust": 55
-    },
-    {
-     "h": 12,
-     "t": "2026-12-11T06:00:00Z",
-     "lat": 2.2,
-     "lng": 72.1,
-     "kt": 40,
-     "gust": 50
-    },
-    {
-     "h": 24,
-     "t": "2026-12-11T18:00:00Z",
-     "lat": 2.5,
-     "lng": 70.5,
+     "t": "2026-12-11T00:00:00Z",
+     "lat": 2.1,
+     "lng": 72.8,
      "kt": 35,
      "gust": 45
     },
     {
-     "h": 36,
-     "t": "2026-12-12T06:00:00Z",
-     "lat": 2.9,
-     "lng": 68.9,
+     "h": 12,
+     "t": "2026-12-11T12:00:00Z",
+     "lat": 2.4,
+     "lng": 71.3,
+     "kt": 35,
+     "gust": 45
+    },
+    {
+     "h": 24,
+     "t": "2026-12-12T00:00:00Z",
+     "lat": 2.8,
+     "lng": 69.7,
      "kt": 30,
      "gust": 40
     }
@@ -113,6 +105,12 @@
      "lat": 1.9,
      "lng": 73.7,
      "kt": 45
+    },
+    {
+     "t": "2026-12-11T00:00:00Z",
+     "lat": 2.1,
+     "lng": 72.8,
+     "kt": 35
     }
    ],
    "models": [
@@ -418,6 +416,12 @@
      "lat": -8.6,
      "lng": 77.4,
      "kt": 105
+    },
+    {
+     "t": "2026-12-11T00:00:00Z",
+     "lat": -9.0,
+     "lng": 76.7,
+     "kt": 115
     }
    ],
    "models": [
@@ -501,5 +505,19 @@
    ]
   }
  ],
- "invests": []
+ "invests": [
+  {
+   "id": "92P",
+   "lat": -8.9,
+   "lng": 188.2,
+   "chance": "high",
+   "kt": [
+    23,
+    28
+   ],
+   "hpa": 1005,
+   "text": "PREVIOUSLY LOCATED NEAR 9.2S 172.3W IS NOW LOCATED NEAR 8.9S 171.8W, APPROXIMATELY 135 NM NORTH- NORTHWEST OF SWAINS ISLAND. ANIMATED ENHANCED INFRARED (EIR) SATELLITE IMAGERY DEPICTS DEEP CONVECTION BUILDING OVER THE CENTER OF AN ELONGATED LOW-LEVEL CIRCULATION CENTER (LLCC). ENVIRONMENTAL ANALYSIS REVEALS FAVORABLE CONDITIONS FOR FURTHER DEVELOPMENT WITH LOW (5-10 KTS) VERTICAL WIND SHEAR, GOOD UPPER-LEVEL POLEWARD OUTFLOW, AND WARM (29-30 C) SEA SURFACE TEMPERATURES. GLOBAL MODELS ARE IN AGREEMENT THAT 92P WILL CONTINUE TO CONSOLIDATE OVER THE NEXT 24 HOURS WHILE TRACKING SLOWLY EASTWARD. MAXIMUM SUSTAINED SURFACE WINDS ARE ESTIMATED AT 23 TO 28 KNOTS. MINIMUM SEA LEVEL PRESSURE IS ESTIMATED TO BE NEAR 1005 MB. THE POTENTIAL FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE WITHIN THE NEXT 24 HOURS IS UPGRADED TO HIGH. SEE REF A (WTPS21 PGTW 101930) FOR FURTHER DETAILS.",
+   "src": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt"
+  }
+ ]
 }
