@@ -1,41 +1,41 @@
 {
- "updated": "2026-12-11T06:55Z",
+ "updated": "2026-12-11T07:38Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
    "id": "06B",
    "name": "Kaani",
    "kind": "Tropical Cyclone",
-   "warning": 12,
-   "issued": "2026-12-11T00:00:00Z",
+   "warning": 13,
+   "issued": "2026-12-11T06:00:00Z",
    "move": [
-    285,
-    9
+    280,
+    6
    ],
    "pts": [
     {
      "h": 0,
-     "t": "2026-12-11T00:00:00Z",
-     "lat": 2.1,
+     "t": "2026-12-11T06:00:00Z",
+     "lat": 2.3,
      "lng": 72.8,
-     "kt": 35,
-     "gust": 45
+     "kt": 25,
+     "gust": 35
     },
     {
      "h": 12,
-     "t": "2026-12-11T12:00:00Z",
-     "lat": 2.4,
-     "lng": 71.3,
-     "kt": 35,
-     "gust": 45
+     "t": "2026-12-11T18:00:00Z",
+     "lat": 2.5,
+     "lng": 71.2,
+     "kt": 25,
+     "gust": 35
     },
     {
      "h": 24,
-     "t": "2026-12-12T00:00:00Z",
-     "lat": 2.8,
-     "lng": 69.7,
-     "kt": 30,
-     "gust": 40
+     "t": "2026-12-12T06:00:00Z",
+     "lat": 2.7,
+     "lng": 69.6,
+     "kt": 20,
+     "gust": 30
     }
    ],
    "src": "https://www.metoc.navy.mil/jtwc/products/io0626web.txt",
