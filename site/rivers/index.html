@@ -8,7 +8,8 @@
 <script>/* In the WWXW app (opened with ?app=1) the app's own tab bar replaces this menu */try{if(/[?&]app=1\b/.test(location.search))sessionStorage.setItem('wwxwApp','1');if(sessionStorage.getItem('wwxwApp')==='1'){document.documentElement.classList.add('in-app');parent.postMessage({wwxwPath:location.pathname},'*');}}catch(e){}</script>
 <script>/* In the WWXW app, links between our pages ask for a fresh copy (else the phone may show an old saved one) */document.addEventListener("click",function(e){try{if(sessionStorage.getItem("wwxwApp")!=="1")return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;u.searchParams.set("app","1");u.searchParams.set("v",Date.now().toString(36));a.href=u.toString();}catch(x){}},true);</script>
 <script>/* In the WWXW app a saved image goes to the app, which opens the phone's share/save menu */(function(){if(window.top===window)return;var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var a=this;try{if(a.download&&/^(blob:|data:)/.test(a.href)){fetch(a.href).then(function(r){return r.blob();}).then(function(b){var f=new FileReader();f.onload=function(){window.top.postMessage({wwxwSave:{name:a.download,data:f.result}},"*");};f.readAsDataURL(b);});if(sessionStorage.getItem("wwxwApp")==="1")return;}}catch(e){}return c.apply(this,arguments);};/* in the app only the app saves it: the page itself trying to download reloads it (back to Today) */})();</script>
-<style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}</style>
+<style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}    .gsrc { font-size: 12px; color: var(--muted); }
+  </style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFFFFF">
   <title>WA River Levels — West WX Watchers</title>
@@ -457,7 +458,7 @@
         a = m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
       // DWER gauges send when the level changes (or on a schedule), so a quiet gauge is usually a steady river, not a fault
       var dwer = g.src !== 'bom', warn = dwer ? 24 * 60 : 3 * 60, bad = dwer ? 48 * 60 : 24 * 60;
-      return '<span class="age' + (m > bad ? ' stale' : m > warn ? ' old' : '') + '" title="' + (dwer ? 'DWER gauges report when the level changes, so a few hours without a report usually means the river is steady' : 'Most recent reading from this gauge') + '">Latest data ' + esc(when(g.at)) + ' · ' + a + '</span>';
+      return '<span class="age' + (m > bad ? ' stale' : m > warn ? ' old' : '') + '" title="' + (dwer ? 'DWER gauges report when the level changes, so a few hours without a report usually means the river is steady' : 'Most recent reading from this gauge') + '">' + esc(when(g.at)) + ' · ' + a + '</span>';
     };
     var when = function (iso) { if (!iso) return ''; var d = new Date(iso); return d.toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }); };
     var yearOf = function (iso) { return iso ? new Date(iso + 'T12:00:00+08:00').toLocaleDateString('en-AU', { month: 'short', year: 'numeric', timeZone: 'Australia/Perth' }) : ''; };
@@ -860,12 +861,12 @@
       if (fly && map && g.lat != null) map.easeTo({ center: [g.lng, g.lat], zoom: Math.max(map.getZoom(), 8), duration: 600 });
       var s = STATUS[status(g)], el = $('detail');
       el.style.setProperty('--c', 'var(' + s[1] + ')');
-      var bom = g.src === 'bom', gid = bom ? 'Bureau gauge ' + g.id.slice(1) : 'gauge ' + g.id;
-      el.innerHTML = '<div class="hd"><h2>' + esc(g.river) + ageTag(g) + '<small>' + esc(g.name) + (g.dist ? ' · ' + esc(g.dist) : '') + ' · ' + gid + '</small></h2><button class="x" type="button" aria-label="Close">×</button></div>'
-        + '<div class="facts"><div><b>' + m2(g.lvl) + '</b><span>Level, ' + esc(when(g.at)) + '</span></div>'
-        + '<div><b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : cmh(rr(g))) + '</b><span>' + s[0] + (g.off_air ? '' : ' · per hour, last 3 hours') + '</span></div>'
-        + '<div><b>' + (g.d24 == null ? '–' : cm(g.d24)) + '</b><span>Change in 24 hours</span></div>'
-        + '<div><b>' + (g.q == null ? '–' : fq(g.q)) + '</b><span>' + (g.q == null ? 'No flow published' : 'Flow, ' + esc(whenK(g.qat)) + (g.dq != null && Math.abs(g.dq) >= 0.001 ? ' · ' + (g.dq > 0 ? '+' : '−') + fq(Math.abs(g.dq)) + ' in the hour' : '')) + '</span></div></div>'
+      var bom = g.src === 'bom';
+      el.innerHTML = '<div class="hd"><h2>' + esc(g.river) + ageTag(g) + '<small>' + esc(g.name) + (g.dist ? ' · ' + esc(g.dist) : '') + '</small></h2><button class="x" type="button" aria-label="Close">×</button></div>'
+        + '<div class="facts"><div><b>' + m2(g.lvl) + '</b><span>Level</span></div>'
+        + '<div><b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : cmh(rr(g))) + '</b><span>' + s[0] + (g.off_air ? '' : ' (per hour)') + '</span></div>'
+        + '<div><b>' + (g.d24 == null ? '–' : cm(g.d24)) + '</b><span>Last 24 hours</span></div>'
+        + '<div><b>' + (g.q == null ? '–' : fq(g.q)) + '</b><span>' + (g.q == null ? 'Flow not published' : 'Flow') + '</span></div></div>'
         + rainLine(g)
         + floodBox(g)
         + peakLine(g)
@@ -875,13 +876,11 @@
         + '<div class="chint">Scroll or pinch to zoom, drag to move along. <button type="button" id="chartReset" hidden>Show all 7 days</button><button type="button" class="save" id="saveChart" style="margin-left:auto">Save image</button></div>'
         + '<div class="more">' + (g.rec != null ? '<p>Record: <b>' + m2(g.rec) + '</b> (' + yearOf(g.recd) + ')' + '.' + '</p>' : '')
         + (g.hi8 != null ? '<p>Highest in the last week: ' + m2(g.hi8) + '.</p>' : '')
-        + (g.q != null ? '<p>Flow is DWER\'s own figure from its hourly discharge report for this gauge (provisional).</p>' : '')
-        + (g.still ? '<p>A lake, inlet or weir pool: its level isn\'t compared with river records on this page.</p>' : '')
-        + (g.tidal ? '<p>This gauge rises and falls with the tide, so it isn\'t counted as rising.</p>' : '')
-        + (g.note ? '<p>Gauge note: ' + esc(g.note) + '</p>' : '')
-        + (bom ? '<p>One of the Bureau of Meteorology\'s flood-warning gauges (run by another agency, read from the Bureau). Its readings stop between floods at some sites.</p>'
-               + '<p><a href="https://www.bom.gov.au/fwo/' + g.prod + '/' + g.prod + '.' + g.id.slice(1) + '.plt.shtml" target="_blank" rel="noopener">The Bureau\'s page for this gauge</a></p></div>'
-               : '<p><a href="https://kumina.water.wa.gov.au/waterinformation/wir/reports/publish/' + g.id + '/tel.htm" target="_blank" rel="noopener">DWER\'s page for this gauge</a></p></div>');
+        + (g.still ? '<p>Lake, inlet or weir pool: not compared with river records.</p>' : '')
+        + (g.tidal ? '<p>Tidal: rises and falls with the tide.</p>' : '')
+        + (g.note ? '<p>' + esc(g.note) + '</p>' : '')
+        + (bom ? '<p class="gsrc">Bureau gauge ' + g.id.slice(1) + ' · <a href="https://www.bom.gov.au/fwo/' + g.prod + '/' + g.prod + '.' + g.id.slice(1) + '.plt.shtml" target="_blank" rel="noopener">Bureau page</a></p></div>'
+               : '<p class="gsrc">DWER gauge ' + g.id + ' · <a href="https://kumina.water.wa.gov.au/waterinformation/wir/reports/publish/' + g.id + '/tel.htm" target="_blank" rel="noopener">DWER page</a></p></div>');
       el.hidden = false;
       el.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () {
         chartVar = b.getAttribute('data-v'); el.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); chart(g); }); });
@@ -893,8 +892,8 @@
       if (rcard) { rcard.remove(); rcard = null; }   // a road's marker from before
       if (rc && window.innerWidth <= 1000) {
         rc.innerHTML = '<button class="x" type="button" aria-label="Close">×</button><b>' + esc(g.river) + '</b><br><span style="color:var(--muted)">' + esc(g.name) + '</span>'
-          + '<br>Level <b>' + m2(g.lvl) + '</b> · <b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : s[0]) + '</b>' + (g.d24 == null ? '' : ' · 24 h ' + cm(g.d24))
-          + '<br><a href="#detail" style="color:var(--accent);font-weight:600">Chart and details ↓</a>';
+          + '<br><b>' + m2(g.lvl) + '</b> · <b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : s[0]) + '</b>' + (g.d24 == null ? '' : ' · ' + cm(g.d24) + ' in 24 h')
+          + '<br><a href="#detail" style="color:var(--accent);font-weight:600">Chart ↓</a>';
         rc.hidden = false;
         rc.querySelector('.x').onclick = function (ev) { ev.stopPropagation(); rc.hidden = true; };
         rc.querySelector('a').onclick = function (ev) { ev.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
