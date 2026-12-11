@@ -420,7 +420,7 @@
       document.getElementById('etsub').textContent = 'Short crop ' + tot.toFixed(0) + ' mm' + (tott ? ', tall crop ' + tott.toFixed(0) + ' mm' : '') + ' over the week';
       document.getElementById('etbars').innerHTML = ets.map(function (v, k) {
         var t = ett[k], hs = isNaN(v) ? 0 : Math.round(v / mx * 70), ht = isNaN(t) ? hs : Math.round(t / mx * 70);
-        return '<div class="' + (k === dayI ? 'sel' : '') + '"><span class="v">' + (isNaN(v) ? '–' : v.toFixed(1)) + (isNaN(t) ? '' : '<br><span style="font-weight:500;color:var(--muted)">' + t.toFixed(1) + '</span>') + '</span><i style="height:' + ht + 'px"><b style="height:' + hs + 'px"></b></i><span>' + dayLabel(A.days[k].date, k).replace('Tomorrow', 'Tmrw') + '</span></div>'; }).join('');
+        return '<div class="' + (k === dayI ? 'sel' : '') + '"><span class="v">' + (isNaN(v) ? '–' : v.toFixed(1)) + (isNaN(t) ? '' : '<br><span style="font-weight:500;color:var(--muted)">' + t.toFixed(1) + '</span>') + '</span><i style="height:' + ht + 'px"><b style="height:' + hs + 'px"></b></i><span style="white-space:nowrap">' + dayLabel(A.days[k].date, k).replace('Tomorrow', 'Tmrw').split(' ')[0] + '</span></div>'; }).join('');
       document.getElementById('etcard').hidden = false;
       var nr = '<tr><th>Morning</th><th style="text-align:right">Low</th><th style="text-align:right">Grass</th><th>Frost</th><th>Fog</th><th style="text-align:right">Soil 6 cm</th></tr>', any = false;
       A.days.forEach(function (x, k) {
