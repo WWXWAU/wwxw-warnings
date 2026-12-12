@@ -1373,6 +1373,7 @@ def travel(G, H, now):
                     W['open'][key] = {'a': g['id'], 'b': b['id'], 'pk': d['pk'], 'pred': lag, 'rise': d['rise'], 'first': d.get('first'),
                                       'base': H['h'].get(b['id'], {}).get(kp), 'lo': r['lo'], 'win': min(KEEP_H - 12, int(2.5 * max(lag, r['hi']) + 24))}
             d['eta'] = eta.isoformat(timespec='minutes')
+            d['from'] = (tp + dt.timedelta(hours=min(lag, r['lo']))).isoformat(timespec='minutes')   # the earliest past floods started rising there (12 Dec, Tom)
             # has it got there? the downstream gauge's rise since this peak (0.2 m+ = arriving; logged by learn() = peaked there)
             if any(e['a'] == g['id'] and e['pk'] == d['pk'] for e in W['log']):
                 d.pop('st'); continue                                     # arrived and peaked there: the next reach takes over
@@ -1387,7 +1388,7 @@ def travel(G, H, now):
                 d['arrt'] = next(k for k in ks_ if hb[k] >= base_b + 0.1) + '+08:00'   # when the rise began there
             elif now > eta + dt.timedelta(hours=max(6, r['hi'] - r['med'] + 3)):
                 d.pop('st'); continue                                     # well past due and not seen there: dropped
-        b.setdefault('inc', []).append({'fr': g['id'], 'fn': g['name'], 'fr_r': g['river'], 'st': d['st'], 'eta': d.get('eta'), 'lag': lag, 'reach': d.get('reach'), 'fade': d.get('fade'), 'rfirst': d.get('rfirst'), 'arr': d.get('arr'), 'arrt': d.get('arrt'), 'short': d.get('short')})
+        b.setdefault('inc', []).append({'fr': g['id'], 'fn': g['name'], 'fr_r': g['river'], 'st': d['st'], 'eta': d.get('eta'), 'from': d.get('from'), 'lag': lag, 'reach': d.get('reach'), 'fade': d.get('fade'), 'rfirst': d.get('rfirst'), 'arr': d.get('arr'), 'arrt': d.get('arrt'), 'short': d.get('short')})
     act = [g for g in G if g.get('dn', {}).get('st')]
     log('Travel times: %d gauges; flood waves under way: %s' % (n, ', '.join('%s %s -> %s (%s%s)' % (g['river'], g['name'], g['dn']['tn'], g['dn']['st'],
         ', due ' + g['dn']['eta'] if g['dn'].get('eta') else '') + (', may fade out' if g['dn'].get('fade') else '') for g in act) or 'none'))

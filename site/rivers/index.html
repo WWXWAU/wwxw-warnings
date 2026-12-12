@@ -937,7 +937,7 @@
         }
         if (w.eta && !w.arr && Date.now() > new Date(w.eta).getTime() + 36e5) { h += '<div class="rain wave"><b>Water from upstream overdue:</b> ' + esc(w.fr_r) + ' at ' + esc(w.fn) + ' peaked and was expected here around ' + esc(when(w.eta)) + ', but there\'s no rise yet. It may have faded out on the way.</div>'; return; }
         if (w.fade) { h += '<div class="rain wave"><b>Small rise upstream</b> at ' + esc(w.fr_r) + ' at ' + esc(w.fn) + ': it may not get here.' + odds(w, w.fn, g.name) + (w.eta ? ' If it does, around ' + esc(when(w.eta)) + '.' : '') + '</div>'; return; }
-        h += '<div class="rain wave"><b>Flood wave coming</b> from ' + esc(w.fr_r) + ' at ' + esc(w.fn) + (w.eta ? ': past floods put its peak here around <b>' + esc(when(w.eta)) + '</b>.' : ': still rising there; its peak usually gets here ' + hrs(w.lag) + ' after it peaks there.') + '</div>';
+        h += '<div class="rain wave"><b>Flood wave coming</b> from ' + esc(w.fr_r) + ' at ' + esc(w.fn) + (w.eta ? ': ' + (w.from && new Date(w.from) < new Date(w.eta) ? 'it should start rising here from about <b>' + esc(when(w.from)) + '</b>, and ' : '') + 'past floods put its peak here around <b>' + esc(when(w.eta)) + '</b>.' : ': still rising there; its peak usually gets here ' + hrs(w.lag) + ' after it peaks there.') + '</div>';
       });
       if (!d) return h;
       var rng = d.lo + '–' + d.hi + ' h over ' + d.n + ' past floods' + (d.big !== d.med ? '; ' + d.big + ' h in the bigger ones' : '');
@@ -946,14 +946,19 @@
       if (d.st === 'peaked' && d.arr) h += '<div class="rain wave"><b>Flood wave arriving</b> at ' + esc(d.tr) + ' at ' + esc(d.tn) + ': up ' + Math.round(d.arr * 100) + ' cm there ' + (d.arrt ? 'since ' + esc(when(d.arrt)) + ', ' + hrs(Math.round((new Date(d.arrt) - new Date(d.pk)) / 36e5)) + ' after this gauge peaked ' + esc(when(d.pk)) : 'since this gauge peaked ' + esc(when(d.pk))) + ' (expected ' + esc(when(d.eta)) + ').</div>';
       else if (late(d)) h += '<div class="rain wave"><b>Overdue:</b> peaked here ' + esc(when(d.pk)) + ' and was expected at ' + esc(d.tr) + ' at ' + esc(d.tn) + ' around ' + esc(when(d.eta)) + ', but there\'s no rise there yet. It may have faded out on the way (a short burst of water often soaks into the bed).' + odds(d, g.name, d.tn) + '</div>';
       else if (d.st === 'peaked' && d.eta && d.fade) h += '<div class="rain wave"><b>Small rise:</b> peaked here ' + esc(when(d.pk)) + ' but may not reach ' + esc(d.tr) + ' at ' + esc(d.tn) + '.' + odds(d, g.name, d.tn) + ' If it does, around ' + esc(when(d.eta)) + '.' + cal + '</div>';
-      else if (d.st === 'peaked' && d.eta) h += '<div class="rain wave"><b>Flood wave on its way</b> to ' + esc(d.tr) + ' at ' + esc(d.tn) + ': peaked here ' + esc(when(d.pk)) + ', so expect the peak there around <b>' + esc(when(d.eta)) + '</b> (' + rng + ').' + odds(d, g.name, d.tn) + fst + cal + '</div>';
+      else if (d.st === 'peaked' && d.eta) h += '<div class="rain wave"><b>Flood wave on its way</b> to ' + esc(d.tr) + ' at ' + esc(d.tn) + ': peaked here ' + esc(when(d.pk)) + ', so expect ' + (d.from && new Date(d.from) < new Date(d.eta) ? 'it to start rising there from about <b>' + esc(when(d.from)) + '</b> and ' : '') + 'the peak there around <b>' + esc(when(d.eta)) + '</b> (' + rng + ').' + odds(d, g.name, d.tn) + fst + cal + '</div>';
       else if (d.st === 'rising') h += '<div class="rain wave"><b>Rising:</b> once it peaks here, the peak usually reaches ' + esc(d.tr) + ' at ' + esc(d.tn) + ' ' + hrs(d.med) + ' later (' + rng + ').' + fst + cal + '</div>';
       else h += '<div class="rain">Downstream: ' + esc(d.tr) + ' at ' + esc(d.tn) + '. Flood peaks usually take ' + hrs(d.med) + ' to get there (' + rng + ').' + fst + cal + '</div>';
       return h;
     }
+    function hm(iso) {   // '6 pm', or 'Sun 6 pm' when it isn't today (map labels)
+      var d = new Date(iso), o = { timeZone: 'Australia/Perth' }, t = d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(/\s/g, ' ');
+      var same = d.toLocaleDateString('en-AU', o) === new Date().toLocaleDateString('en-AU', o);
+      return same ? t : d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short' }) + ' ' + t;
+    }
     function wavesFC() {
       return { type: 'FeatureCollection', features: waves().map(function (g) { var b = byIdT(g.dn.to); if (!b || g.lat == null || b.lat == null) return null;
-        var t = g.dn.st === 'peaked' && g.dn.eta ? when(g.dn.eta) : hrs(g.dn.med) + ' after peak';
+        var t = g.dn.st === 'peaked' && g.dn.eta ? (g.dn.arr ? 'rising there' : g.dn.from && new Date(g.dn.from) < new Date(g.dn.eta) ? 'rising from ~' + hm(g.dn.from) : '') + (g.dn.arr || g.dn.from ? ' · peak ~' : 'peak ~') + hm(g.dn.eta) : hrs(g.dn.med) + ' after peak';
         if (g.dn.fade) t = 'may fade out' + (g.dn.st === 'peaked' && g.dn.eta ? ' · ' + t : '');
         if (late(g.dn)) t = 'no rise there yet';
         // labels along a line are kept upright, so on a line running west the text reads the other way: put the arrow on that side
