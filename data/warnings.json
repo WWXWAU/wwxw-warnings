@@ -1,6 +1,210 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-12T15:21:05+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Kimberley and North Interior forecast districts",
+   "sent": "2026-12-12T22:22:37+00:00",
+   "expires": "2026-12-13T01:22:33+00:00",
+   "hazards": [
+    "heavy rainfall"
+   ],
+   "districts": [
+    "Kimberley",
+    "North Interior"
+   ],
+   "towns": [],
+   "townsPlaced": [],
+   "description": "Severe thunderstorms are likely to produce heavy rainfall that may lead to flash flooding in the warning area over the next couple of hours. \n          \n          70.0 mm of rainfall recorded at Larrawa Airfield in 2 hours to 06:00 am.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       125.914,
+       -19.761
+      ],
+      [
+       125.91,
+       -19.556
+      ],
+      [
+       125.936,
+       -19.492
+      ],
+      [
+       125.938,
+       -19.371
+      ],
+      [
+       125.964,
+       -19.307
+      ],
+      [
+       125.967,
+       -19.207
+      ],
+      [
+       125.992,
+       -19.148
+      ],
+      [
+       125.994,
+       -19.026
+      ],
+      [
+       126.02,
+       -18.962
+      ],
+      [
+       126.023,
+       -18.862
+      ],
+      [
+       126.048,
+       -18.802
+      ],
+      [
+       126.05,
+       -18.68
+      ],
+      [
+       126.076,
+       -18.616
+      ],
+      [
+       126.079,
+       -18.516
+      ],
+      [
+       126.137,
+       -18.302
+      ],
+      [
+       126.296,
+       -18.146
+      ],
+      [
+       126.372,
+       -18.124
+      ],
+      [
+       126.424,
+       -18.085
+      ],
+      [
+       126.467,
+       -18.087
+      ],
+      [
+       126.535,
+       -18.132
+      ],
+      [
+       126.642,
+       -18.14
+      ],
+      [
+       126.698,
+       -18.167
+      ],
+      [
+       126.777,
+       -18.243
+      ],
+      [
+       126.862,
+       -18.403
+      ],
+      [
+       126.892,
+       -18.521
+      ],
+      [
+       126.892,
+       -18.845
+      ],
+      [
+       126.839,
+       -19.04
+      ],
+      [
+       126.836,
+       -19.115
+      ],
+      [
+       126.811,
+       -19.172
+      ],
+      [
+       126.807,
+       -19.248
+      ],
+      [
+       126.75,
+       -19.433
+      ],
+      [
+       126.533,
+       -19.797
+      ],
+      [
+       126.523,
+       -20.046
+      ],
+      [
+       126.444,
+       -20.122
+      ],
+      [
+       126.32,
+       -20.153
+      ],
+      [
+       126.253,
+       -20.152
+      ],
+      [
+       126.112,
+       -20.1
+      ],
+      [
+       126.028,
+       -20.025
+      ],
+      [
+       125.967,
+       -19.938
+      ],
+      [
+       125.939,
+       -19.885
+      ],
+      [
+       125.935,
+       -19.808
+      ],
+      [
+       125.914,
+       -19.761
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 482,
+   "peopleTowns": [
+    "Mueller Ranges"
+   ],
+   "post": "img/IDW21033-202612122222-post.png",
+   "story": "img/IDW21033-202612122222-story.png"
+  }
+ ],
+ "updated": "2026-12-12T22:23:59+00:00"
 }
