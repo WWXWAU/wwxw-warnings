@@ -23,7 +23,7 @@ AWST = dt.timezone(dt.timedelta(hours=8))
 KEEP_H = 8 * 24
 KNOWN_POS = {'B509440': [-31.9595, 115.8577],   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
              'B503000': [-18.83108, 125.88294]}  # Christmas Creek at Homestead (Kimberley; DWER 802005's spot): its bare name matched a Wheatbelt 'Homestead'
-SAME_SITE = {'503000': '802005'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, or one reading lagging)
+SAME_SITE = {'503000': '802005', '502059': '802156'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, or one reading lagging)
 NOT_TIDAL = {'803001'}   # inland gauges whose storm pulses fooled the tide test (Lennard River at Mt Joseph)
 TIDAL = {'616004', '616094', 'B509440'}   # known tide-affected gauges (Swan estuary at Guildford; below Kent Street Weir; Barrack Street Jetty), on top of the test below
 
