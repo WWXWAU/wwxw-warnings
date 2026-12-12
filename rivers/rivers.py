@@ -1386,8 +1386,8 @@ def travel(G, H, now):
             if since and base_b is not None and max(since) - base_b >= 0.2:
                 d['arr'] = round(max(since) - base_b, 2)                  # arriving now
                 d['arrt'] = next(k for k in ks_ if hb[k] >= base_b + 0.1) + '+08:00'   # when the rise began there
-            elif now > eta + dt.timedelta(hours=max(6, r['hi'] - r['med'] + 3)):
-                d.pop('st'); continue                                     # well past due and not seen there: dropped
+            elif now > (eta if d.get('fade') else eta + dt.timedelta(hours=min(12, max(6, r['hi'] - r['med'] + 3)))):
+                d.pop('st'); continue                                     # past due and not seen there: dropped (12 Dec, Tom: a wave that may fade goes at its due time, others within 12 h)
         b.setdefault('inc', []).append({'fr': g['id'], 'fn': g['name'], 'fr_r': g['river'], 'st': d['st'], 'eta': d.get('eta'), 'from': d.get('from'), 'lag': lag, 'reach': d.get('reach'), 'fade': d.get('fade'), 'rfirst': d.get('rfirst'), 'arr': d.get('arr'), 'arrt': d.get('arrt'), 'short': d.get('short')})
     act = [g for g in G if g.get('dn', {}).get('st')]
     log('Travel times: %d gauges; flood waves under way: %s' % (n, ', '.join('%s %s -> %s (%s%s)' % (g['river'], g['name'], g['dn']['tn'], g['dn']['st'],
