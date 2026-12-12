@@ -460,7 +460,8 @@
       var dwer = g.src !== 'bom', warn = dwer ? 24 * 60 : 3 * 60, bad = dwer ? 48 * 60 : 24 * 60;
       return '<span class="age' + (m > bad ? ' stale' : m > warn ? ' old' : '') + '" title="' + (dwer ? 'DWER gauges report when the level changes, so a few hours without a report usually means the river is steady' : 'Most recent reading from this gauge') + '">' + esc(when(g.at)) + ' · ' + a + '</span>';
     };
-    var when = function (iso) { if (!iso) return ''; var d = new Date(iso); return d.toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }); };
+    var when = function (iso) { if (!iso) return ''; var d = new Date(iso), far = Math.abs(d - Date.now()) > 4 * 864e5;   // a date too when it's days away, so 'Thu' can't be last week or next (12 Dec)
+      return d.toLocaleString('en-AU', far ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' } : { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }); };
     var yearOf = function (iso) { return iso ? new Date(iso + 'T12:00:00+08:00').toLocaleDateString('en-AU', { month: 'short', year: 'numeric', timeZone: 'Australia/Perth' }) : ''; };
     var place = function (g) { return g.river + ' at ' + g.name; };
     var FLOOD = { minor: ['Minor flood', '--minor', 1], moderate: ['Moderate flood', '--moderate', 2], major: ['Major flood', '--major', 3] };
@@ -954,7 +955,7 @@
     function hm(iso) {   // '6 pm', or 'Sun 6 pm' when it isn't today (map labels)
       var d = new Date(iso), o = { timeZone: 'Australia/Perth' }, t = d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(/\s/g, ' ');
       var same = d.toLocaleDateString('en-AU', o) === new Date().toLocaleDateString('en-AU', o);
-      return same ? t : d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short' }) + ' ' + t;
+      return same ? t : d.toLocaleDateString('en-AU', Math.abs(d - Date.now()) > 4 * 864e5 ? { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short' } : { timeZone: 'Australia/Perth', weekday: 'short' }) + ' ' + t;
     }
     function wavesFC() {
       return { type: 'FeatureCollection', features: waves().map(function (g) { var b = byIdT(g.dn.to); if (!b || g.lat == null || b.lat == null) return null;
