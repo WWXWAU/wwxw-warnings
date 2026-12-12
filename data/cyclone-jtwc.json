@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T05:03Z",
+ "updated": "2026-12-12T06:10Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -285,12 +285,6 @@
    ],
    "src": "https://www.metoc.navy.mil/jtwc/products/sh0527web.txt",
    "past": [
-    {
-     "t": "2026-12-06T06:00:00Z",
-     "lat": -5.1,
-     "lng": 84.2,
-     "kt": 90
-    },
     {
      "t": "2026-12-06T12:00:00Z",
      "lat": -4.8,
