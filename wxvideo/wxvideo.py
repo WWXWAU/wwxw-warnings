@@ -11,7 +11,7 @@ data.json (VideoMaker.gs in the rainfall project):
    "days": 1, "points": [[name, lat, lng, value], ...]}
 """
 import argparse, csv, json, math, os, re, subprocess, sys, tempfile
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy.spatial import cKDTree
@@ -378,6 +378,22 @@ def logo_img(height):
     return _FC[k]
 
 TITLE, SRC = "Yesterday's rain", 'BoM, DPIRD, DWER'
+# 13 Dec (Tom): a clock that counts through the period (t0 to t1, from the data) while the totals count up, then holds
+# at the end time; under the title card. Not on the end card, and not in the styles with their own clock (h2h, timelapse).
+CLOCK = {'t0': None, 't1': None, 'n': 0, 'off': False, 'secs': 3.0, 'hold': 1.5}
+def clock_text(ms):
+    d = datetime.fromtimestamp(ms / 1000 + 8 * 3600, tz=timezone.utc)
+    return d.strftime('%a %-d %b · %-I:%M %p').replace('AM', 'am').replace('PM', 'pm')
+def emit(ff, img):
+    if CLOCK['t0'] is not None and not CLOCK['off'] and CLOCK['n'] < (CLOCK['secs'] + CLOCK['hold']) * FPS:   # counts over the opening, holds, then goes (cards come next)
+        f = min(1.0, CLOCK['n'] / (CLOCK['secs'] * FPS)); k = 1 - (1 - f) ** 2
+        ms = CLOCK['t0'] + (CLOCK['t1'] - CLOCK['t0']) * k; ms = round(ms / 900000) * 900000   # to the quarter hour
+        img = img.copy(); dr = ImageDraw.Draw(img); fnt = font(700, 34)
+        txt = clock_text(ms); tw = dr.textlength(txt, font=fnt)
+        text_box(dr, (W - 30 - 44 - tw, 292), txt, fnt, ON_ACCENT if f >= 1 else TEXT, ACCENT if f >= 1 else SURFACE, pad=(22, 10))
+    CLOCK['n'] += 1
+    ff.stdin.write(img.convert('RGB').tobytes())
+
 def top_card(img, sub, cap, tag=None, slide=1.0):
     y0 = int(36 - 280 * (1 - ease(slide)))
     card(img, (30, y0, W - 30, y0 + 238))
@@ -593,7 +609,7 @@ def render_3d(ff, bases, gauges, ranked, regions, full, period, cap, badge, ntop
                 bottom_card(frame)
             else:
                 end_card(frame, t)
-            ff.stdin.write(frame.convert('RGB').tobytes())
+            emit(ff, frame)
         T += dur; prev = b if b is not None else prev
     return T
 
@@ -608,6 +624,7 @@ def set_ppd(p):
     BW = int((LNG1 - LNG0) * PPD); BH = int((merc(LAT0) - merc(LAT1)) * SCALE)
 
 def end_card(frame, t):
+    CLOCK['off'] = True
     fade = ease(t / 0.5)
     frame.alpha_composite(Image.new('RGBA', (W, H), BG + (int(250 * fade),)))
     dr = ImageDraw.Draw(frame)
@@ -686,7 +703,7 @@ def render_build(ff, gauges, states, full, period, cap, badge, ntop, dists):
     for i in range(int(1.2 * FPS)):
         t = i / FPS; fr = plain.copy()
         top_card(fr, period, cap, None, slide=min(1.0, t / 0.6)); bottom_card(fr)
-        ff.stdin.write(fr.convert('RGB').tobytes())
+        emit(ff, fr)
     T = 1.2
     for name, ds, g in seq:
         m = Image.new('L', (W, H), 0)
@@ -703,7 +720,7 @@ def render_build(ff, gauges, states, full, period, cap, badge, ntop, dists):
             top_card(fr, period, cap, name)
             stat_card(fr, [('Wettest so far', K['fmt'](cur['v']) if cur else '—'), ('Gauges 1 mm+', str(nw))])
             bottom_card(fr)
-            ff.stdin.write(fr.convert('RGB').tobytes())
+            emit(ff, fr)
         shown = Image.composite(Image.new('L', (W, H), 255), shown, m)
         if g is not None:
             nwet += sum(1 for x in by[name] if x['v'] >= 1)
@@ -720,11 +737,11 @@ def render_build(ff, gauges, states, full, period, cap, badge, ntop, dists):
         top_card(fr, period, cap, None)
         if t > 1.0: summary_card(fr, ranked[:ntop], badge, t - 1.0)
         bottom_card(fr)
-        ff.stdin.write(fr.convert('RGB').tobytes())
+        emit(ff, fr)
     T += ts
     cue('swell', T)
     for i in range(int(2.2 * FPS)):
-        fr = base_frame(shown); end_card(fr, i / FPS); ff.stdin.write(fr.convert('RGB').tobytes())
+        fr = base_frame(shown); end_card(fr, i / FPS); emit(ff, fr)
     return T + 2.2
 
 # ---------------------------------------------------------------- style: head to head (two stations race)
@@ -823,10 +840,10 @@ def render_h2h(ff, doc, states, period):
             for k, s in enumerate(S):
                 dr.ellipse([430, 1530 + k * 90, 456, 1556 + k * 90], fill=H2H_COL[k])
                 dr.text((476, 1543 + k * 90), s['name'].title()[:24], font=font(600, 34), fill=TEXT, anchor='lm')
-        ff.stdin.write(fr.convert('RGB').tobytes())
+        emit(ff, fr)
     T = total; cue('swell', T)
     for i in range(int(2.2 * FPS)):
-        fr = Image.new('RGBA', (W, H), BG + (255,)); end_card(fr, 1.0); ff.stdin.write(fr.convert('RGB').tobytes())
+        fr = Image.new('RGBA', (W, H), BG + (255,)); end_card(fr, 1.0); emit(ff, fr)
     return T + 2.2
 
 # ---------------------------------------------------------------- style: time-lapse (hour by hour)
@@ -864,7 +881,7 @@ def render_timelapse(ff, doc, states, full, period, cap, ntop):
             top_card(f, period, clock.strftime('%-I %p').replace('AM', 'am').replace('PM', 'pm') + ' ' + clock.strftime('%a %-d %b'), None, slide=min(1.0, (T + t) / 0.6))
             stat_card(f, [(('Highest' if K['order'] != 1 else 'Lowest') + ' this hour', K['fmt'](top['v'])), ('Peak so far', K['fmt'](best['v']) + ' ' + label_name(best)[:14])])
             bottom_card(f)
-            ff.stdin.write(f.convert('RGB').tobytes())
+            emit(ff, f)
         T += dur
     ranked = sorted(peak.values(), key=lambda g: -score(g))
     last = frames[-1][1]
@@ -875,10 +892,10 @@ def render_timelapse(ff, doc, states, full, period, cap, ntop):
     cue('ding', T + 0.2 + 0.12 * ntop + 0.9)
     for i in range(int(ts * FPS)):
         f = last.copy(); top_card(f, period, cap, None); summary_card(f, ranked[:ntop], badge, i / FPS); bottom_card(f)
-        ff.stdin.write(f.convert('RGB').tobytes())
+        emit(ff, f)
     T += ts; cue('swell', T)
     for i in range(int(2.2 * FPS)):
-        f = last.copy(); end_card(f, i / FPS); ff.stdin.write(f.convert('RGB').tobytes())
+        f = last.copy(); end_card(f, i / FPS); emit(ff, f)
     return T + 2.2
 
 # ---------------------------------------------------------------- main
@@ -903,6 +920,7 @@ def main():
     if doc.get('order') in (-1, 1) and kind != 'rain': K['order'] = doc['order']   # tell the story of the highest or the lowest
     CLIP = doc.get('clip') or None
     TITLE, period, SRC = doc['title'], doc['sub'], doc.get('src', 'BoM, DPIRD, DWER')
+    if doc.get('t0') and doc.get('t1') and style not in ('h2h', 'timelapse'): CLOCK['t0'], CLOCK['t1'] = float(doc['t0']), float(doc['t1'])
     states = json.load(open(os.path.join(HERE, 'aus_states.json')))
     towns = json.load(open(os.path.join(HERE, 'towns.json'))); TOWNS[:] = towns
     ranked = sorted(gauges, key=lambda g: -score(g))
@@ -983,7 +1001,7 @@ def render_flat(ff, bases, gauges, ranked, regions, full, period, cap, badge, nt
                 bottom_card(frame)
             else:
                 end_card(frame, t)
-            ff.stdin.write(frame.convert('RGB').tobytes())
+            emit(ff, frame)
         T += dur; prev = cam
     return T
 
