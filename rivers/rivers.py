@@ -1270,6 +1270,22 @@ def calibrated(r, live):
                 lastlive={'pk': last['pk'], 'lag': last['lag'], 'pred': last['pred']})
 
 
+def one_per_event(lv):
+    """A pair's logged waves with repeats removed, so each rise counts once in the travel times and fade-out odds.
+    The Coongan's 11 Nov 2026 rise was logged 22 times as its peak crept along: 10 "arrived" (all the same peak
+    downstream, with wrong shorter delays) and 12 "faded". The earliest entry stands; an arrival at the same
+    downstream peak, or a faded entry within 48 hours of one kept, is a repeat."""
+    out = []
+    for e in sorted(lv, key=lambda e: e['pk']):
+        h = dt.datetime.fromisoformat(e['pk'])
+        if e.get('pkb') and any(x.get('pkb') == e['pkb'] and x['a'] == e['a'] and x['b'] == e['b'] for x in out):
+            continue
+        if e.get('faded') and any(x['a'] == e['a'] and x['b'] == e['b'] and abs((dt.datetime.fromisoformat(x['pk']) - h).total_seconds()) <= 48 * 3600 for x in out):
+            continue
+        out.append(e)
+    return out
+
+
 def learn(W, by, H, now):
     """Close the flood waves being watched: once the downstream gauge has peaked (risen 0.2 m+ above its level when
     the upstream gauge peaked, then dropped 5 cm+ for 3 hours) or the watch window has run out, log the real delay
@@ -1287,12 +1303,17 @@ def learn(W, by, H, now):
             tb = dt.datetime.fromisoformat(kb).replace(tzinfo=AWST)
             if vb - base >= 0.2 and kb != ks[-1] and len(after) >= 3 and max(after[-3:]) <= vb - 0.05:
                 lag = int(round((tb - ta).total_seconds() / 3600))
+                if any(e['a'] == w['a'] and e['b'] == w['b'] and e.get('pkb') == tb.isoformat(timespec='minutes') for e in W['log']):
+                    del W['open'][key]; continue                            # that downstream peak is already logged (14 Dec): once only
                 W['log'].append({'a': w['a'], 'b': w['b'], 'pk': w['pk'], 'pkb': tb.isoformat(timespec='minutes'), 'lag': lag, 'pred': w['pred'], 'first': w.get('first'),
                                  'err': lag - w['pred'], 'rise': w['rise'], 'riseb': round(vb - base, 2)})
                 log('Flood wave learnt: %s %s -> %s %s took %d h (predicted %d h)' % (by.get(w['a'], {}).get('river', ''), by.get(w['a'], {}).get('name', w['a']),
                     by.get(w['b'], {}).get('river', ''), by.get(w['b'], {}).get('name', w['b']), lag, w['pred']))
                 del W['open'][key]; continue
         if done:                                                            # it faded out on the way: logged too (how often rises this size get there)
+            ha = dt.datetime.fromisoformat(w['pk'])
+            if any(e['a'] == w['a'] and e['b'] == w['b'] and abs((dt.datetime.fromisoformat(e['pk']) - ha).total_seconds()) <= 48 * 3600 for e in W['log']):
+                del W['open'][key]; continue                                # the same rise already logged (14 Dec): count it once
             W['log'].append({'a': w['a'], 'b': w['b'], 'pk': w['pk'], 'rise': w['rise'], 'pred': w['pred'], 'first': w.get('first'), 'faded': True})
             log('Flood wave not seen downstream: %s -> %s (peak %s)' % (w['a'], w['b'], w['pk'])); del W['open'][key]
     W['log'] = W['log'][-500:]
@@ -1315,7 +1336,7 @@ def travel(G, H, now):
         if not r or 'med' not in r or r['to'] not in by: continue
         if r['n'] < 10 and r['hi'] - r['lo'] > r['med']: continue           # too few floods, too spread out to be a useful guide
         b = by[r['to']]
-        lv = [e for e in W['log'] if e['a'] == g['id'] and e['b'] == b['id']]
+        lv = one_per_event([e for e in W['log'] if e['a'] == g['id'] and e['b'] == b['id']])   # each rise once (14 Dec)
         r = calibrated(r, [e for e in lv if not e.get('faded')])
         d = {'to': b['id'], 'tn': b['name'], 'tr': b['river'], 'n': r['n'], 'med': r['med'], 'lo': r['lo'], 'hi': r['hi'], 'big': r['big']}
         if r.get('cal'): d['cal'] = r['cal']; d['last'] = r['lastlive']
