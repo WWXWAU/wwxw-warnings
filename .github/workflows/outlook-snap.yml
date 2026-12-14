@@ -11,6 +11,8 @@ jobs:
   snap:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4   # the outlook map image script and its map files (tools/, wxvideo/)
+        with: { sparse-checkout: "tools\nwxvideo" }
       - name: Fetch the locked copies (outlook, cyclones, cyclones world view)
         run: |
           mkdir out
