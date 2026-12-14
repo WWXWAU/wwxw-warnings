@@ -6,7 +6,7 @@ shot() { adb exec-out screencap -p > shots/$1.png; }
 texts() { tr '>' '\n' < /tmp/u.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -${1:-15}; }
 mkdir -p shots
 adb install -r wwxw.apk
-adb emu geo fix 115.8605 -31.9505; adb shell settings put secure location_mode 3
+adb emu geo fix 115.8605 -31.9505
 adb logcat -c
 adb shell am start -n com.westweatherwatchers.app/.MainActivity
 sleep 30; shot 1start
