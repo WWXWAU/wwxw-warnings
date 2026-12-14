@@ -441,7 +441,7 @@
         var el = $('outl'); if (!d || !d.areas || !d.areas.length) { el.hidden = true; return; }
         var f = function (h) { return new Date(Date.now() + h * 3600000).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Perth' }); };
         el.innerHTML = '<h2>Outlook: new tropical lows</h2><div style="font-size:13px;color:var(--muted)">Chance a tropical low or cyclone forms or passes within 300 km, from the computer models</div>'
-          + '<table><tr><th>Area</th><th>Days 1–7</th><th>Days 8–15<br><span style="font-weight:400">' + f(168) + '–' + f(360) + '</span></th></tr>'
+          + '<table><tr><th>Area</th><th>Days 1–7</th><th>Days 8–15<br><span style="font-weight:400">' + (function (x, y) { var A = x.split(' '), B = y.split(' '); return A[1] === B[1] ? A[0] + '–' + y : x + '–' + y; })(f(168), f(360)) + '</span></th></tr>'
           + d.areas.map(function (a) { return '<tr><td>' + esc(a.name) + '</td><td class="p">' + outlPc(a.w1) + '</td><td class="p">' + outlPc(a.w2) + '</td></tr>'; }).join('') + '</table>'
           + '<p style="font-size:12px;color:var(--muted);margin:6px 0 0">Share of ' + (d.n1 || 0) + ' model ensemble runs (ECMWF, GFS, Canadian and US Navy ensembles) with a new low or cyclone near each area. Days 8–15 are much less certain'
           + (d.n2 ? ' and use only the ' + d.n2 + ' runs that reach that far' : '') + '. Not counting systems already named above. Model guidance only, not an official forecast: follow the Bureau of Meteorology.</p>';
