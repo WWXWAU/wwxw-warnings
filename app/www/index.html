@@ -887,6 +887,9 @@ function plusDelete() {
 function plusShowMsg() { try { $('sPlus').scrollTop = 0; var m = $('psMsg'); if (m && m.textContent) m.scrollIntoView({ block: 'center' }); } catch (e) {} }
 function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); if (t) try { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }
 function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
+// 14 Dec (Pete): the sign-in box sat under the plan cards, off the bottom of the screen, so the tap looked like it did nothing.
+// Signing in now hides the plans and puts the email box at the top.
+function plusSignInOnly() { PS.signin = true; PS.want = null; PS.msg = ''; PS.err = false; plusDraw(); try { $('sPlus').scrollTop = 0; } catch (e) {} setTimeout(function () { var e = $('psEmail'); if (e) e.focus(); }, 50); }
 function plusWant(w) { PS.want = w; PS.signin = false; PS.msg = ''; PS.err = false; plusDraw(); setTimeout(function () { var e = $('psEmail') || $('psCode'); if (e) e.focus(); }, 50); }
 function plusPkgHtml(pk, i) {
   var pr = pk.product || {}, yr = pk.packageType === 'ANNUAL' || /annual|year/i.test(pk.identifier), opt = pr.defaultOption || {}, fr = opt.freePhase;
@@ -899,7 +902,7 @@ function plusDraw() {
   if (!PS.token) {
     // 14 Dec (Tom): plans first, then the email. Tap a plan -> email -> code -> the store's purchase sheet opens for that plan.
     var pick = function (w, b, sm) { return '<button class="pk' + (PS.want === w ? ' on' : '') + '" onclick="plusWant(\'' + w + '\')">' + (w === 'y' ? '<span class="save">Best value</span>' : '') + '<b>' + b + '</b><small>' + sm + '</small></button>'; };
-    if (plusBuyable()) signIn = '<p class="note" style="margin-top:4px"><b>Try it free for 7 days.</b> Cancel any time in ' + STORE + '.</p>'
+    if (plusBuyable() && !PS.signin) signIn = '<p class="note" style="margin-top:4px"><b>Try it free for 7 days.</b> Cancel any time in ' + STORE + '.</p>'
       + pick('m', 'Monthly', 'First 7 days free, then A$4.99 a month') + pick('y', 'Yearly', 'First 7 days free, then A$39.99 a year (save a third)');
     var form = PS.step === 'code' || PS.want || PS.signin || !plusBuyable();
     if (form) {
@@ -909,7 +912,8 @@ function plusDraw() {
         + '<button class="go" onclick="plusVerify()">' + (PS.want ? 'Continue' : 'Sign in') + '</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
       else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">' + (PS.want ? 'Continue' : 'Sign in') + '</button>';
     }
-    if (!PS.signin && plusBuyable() && PS.step !== 'code') signIn += '<p class="note"><button class="lnk" onclick="PS.signin=true;PS.want=null;PS.msg=\'\';plusDraw()">Already a member or founding tester? Sign in</button></p>';
+    if (!PS.signin && plusBuyable() && PS.step !== 'code') signIn += '<p class="note"><button class="lnk" onclick="plusSignInOnly()">Already a member or founding tester? Sign in</button></p>';
+    if (PS.signin && plusBuyable() && PS.step !== 'code') signIn += '<p class="note"><button class="lnk" onclick="PS.signin=false;PS.msg=\'\';plusDraw()">Not a member yet? See the plans</button></p>';
     signIn += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
