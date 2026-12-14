@@ -43,8 +43,8 @@ infos = call('GET', f'/apps/{AID}/appInfos')['data']
 info = [i for i in infos if i['attributes'].get('appStoreState') != 'READY_FOR_SALE'][0]; IID = info['id']
 il = call('GET', f'/appInfos/{IID}/appInfoLocalizations')['data']
 il = [x for x in il if x['attributes']['locale'] == L['locale']] or il
-call('PATCH', f"/appInfoLocalizations/{il[0]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': il[0]['id'], 'attributes': {'subtitle': L['subtitle'], 'privacyPolicyUrl': L['privacyPolicyUrl']}}})
-print('Subtitle and privacy policy link set')
+call('PATCH', f"/appInfoLocalizations/{il[0]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': il[0]['id'], 'attributes': {'name': L['name'], 'subtitle': L['subtitle'], 'privacyPolicyUrl': L['privacyPolicyUrl']}}})
+print('Name, subtitle and privacy policy link set')
 call('PATCH', f'/appInfos/{IID}', {'data': {'type': 'appInfos', 'id': IID, 'relationships': {'primaryCategory': {'data': {'type': 'appCategories', 'id': 'WEATHER'}}}}}, ok_fail=True)
 print('Category: Weather')
 
