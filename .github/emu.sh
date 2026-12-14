@@ -6,13 +6,14 @@ shot() { adb exec-out screencap -p > shots/$1.png; }
 texts() { tr '>' '\n' < /tmp/u.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -${1:-15}; }
 mkdir -p shots
 adb install -r wwxw.apk
+adb emu geo fix 115.8605 -31.9505; adb shell settings put secure location_mode 3
 adb logcat -c
 adb shell am start -n com.westweatherwatchers.app/.MainActivity
 sleep 30; shot 1start
 adb shell input tap 160 583; sleep 4; shot 2ok
 adb shell input tap 15 610; sleep 20; shot 3home; dump; texts 20
 sleep 10; dump; tapt 'text="Use my location"'; sleep 4; shot 4loc; dump; texts 10
-tapt 'While using the app'; for k in 1 2 3 4 5 6; do sleep 5; shot 5after$k; adb shell pidof com.westweatherwatchers.app || echo "GONE at $k"; done
+tapt 'While using the app'; for k in 1 2 3 4 5 6; do adb emu geo fix 115.8605 -31.9505; sleep 5; shot 5after$k; adb shell pidof com.westweatherwatchers.app || echo "GONE at $k"; done
 echo "=== app running? ==="; adb shell pidof com.westweatherwatchers.app || echo "NOT RUNNING"
 adb logcat -d > shots/logcat.txt
 P=$(grep -o 'Start proc [0-9]*:com.westweatherwatchers.app' shots/logcat.txt | head -1)
