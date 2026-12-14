@@ -99,7 +99,7 @@ def chance_raster(g, W, H, k=1):
     out = (v[r0, c0] * (1 - fc) * (1 - fr) + v[r0, c0 + 1] * fc * (1 - fr) + v[r0 + 1, c0] * (1 - fc) * fr + v[r0 + 1, c0 + 1] * fc * fr)
     outside = (C < -0.5) | (C > g['W'] - 0.5) | (R < -0.5) | (R > g['H'] - 0.5)
     out[outside] = 0
-    im = Image.fromarray(np.clip(out * 2.5, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(max(1.6, 0.35 * g['res'] * KX) * k))   # blur works on 8-bit; about a third of a grid cell
+    im = Image.fromarray(np.clip(out * 2.5, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(max(1.6, 0.6 * g['res'] * KX) * k))   # blur works on 8-bit; about a third of a grid cell
     return np.array(im).astype(np.float32) / 2.5
 
 
@@ -149,14 +149,20 @@ def draw_map(g, land, states, k=2):
     d = ImageDraw.Draw(img)
     f = font(500, 19)
     wide = LON1 - LON0 > 40
+    taken = []   # label boxes already drawn: a town whose name would overlap one is left off
     for nm, la, lo in TOWNS:
         if wide and nm in ('Karratha', 'Onslow', 'Carnarvon', 'Derby', 'Wyndham', 'Kalumburu', 'Katherine', 'Nhulunbuy', 'Fitzroy Crossing', 'Newman', 'Christmas Island', 'Geraldton'):
             continue
         x, y = px(lo, la)
         if not (8 < x < SZ - 8 and 8 < y < MAP_H - 8):
             continue
-        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=INK, outline=(255, 255, 255), width=2)
         right = x < SZ - 170
+        tw = d.textlength(nm, font=f)
+        bx = (x + 4, y - 13, x + 14 + tw, y + 13) if right else (x - 14 - tw, y - 13, x - 4, y + 13)
+        if any(not (bx[2] < t[0] or bx[0] > t[2] or bx[3] < t[1] or bx[1] > t[3]) for t in taken):
+            continue
+        taken.append(bx)
+        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=INK, outline=(255, 255, 255), width=2)
         d.text((x + 9, y) if right else (x - 9, y), nm, font=f, fill=INK, anchor='lm' if right else 'rm', stroke_width=3, stroke_fill=(255, 255, 255))
     return img
 
