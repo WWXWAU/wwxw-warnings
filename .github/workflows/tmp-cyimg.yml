@@ -1,0 +1,17 @@
+name: tmp-cyimg
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow numpy
+          curl -sSL "https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=snapjson&kind=cygrid" -o grid.json
+          head -c 300 grid.json; echo
+          curl -sSL https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson -o land.json; ls -la land.json
+          python tools/cyoutlookimg.py grid.json land.json shots
+      - if: always()
+        run: cd shots && git init -q && git config user.email a@b && git config user.name tmp && git add -A && git commit -qm shots && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:tmp-sat
