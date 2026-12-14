@@ -1,0 +1,31 @@
+name: River gauge satellite pictures
+# Monthly (and by hand): Copernicus Sentinel-2 pictures of the northern gauges, dry and in flood (rivers/satpics.py),
+# published on the river-pics branch for the Rivers page's gauge cards.
+on:
+  schedule: [{ cron: '23 19 5 * *' }]   # the 6th, 3:23 am Perth
+  workflow_dispatch:
+    inputs:
+      ids: { description: 'Only these gauge ids (space separated; empty = all northern gauges)', default: '' }
+permissions:
+  contents: write
+concurrency: { group: river-pics, cancel-in-progress: false }
+jobs:
+  pics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q rasterio pyproj pillow numpy requests
+      - name: Last month's pictures and today's gauges
+        run: |
+          mkdir out
+          git fetch -q --depth 1 origin river-pics 2>/dev/null && git --work-tree=out checkout FETCH_HEAD -- . 2>/dev/null || true
+          git fetch -q --depth 1 origin river-data && git show FETCH_HEAD:rivers.json > /tmp/rivers.json
+      - name: Pictures
+        env: { AWS_NO_SIGN_REQUEST: 'YES', GDAL_DISABLE_READDIR_ON_OPEN: EMPTY_DIR }
+        run: python rivers/satpics.py /tmp/rivers.json data/rivers-travel.json out ${{ github.event.inputs.ids }}
+      - name: Publish (one commit, no history)
+        run: |
+          cd out && rm -rf .git && git init -q -b river-pics && git add -A
+          git -c user.name=wwxw-bot -c user.email=actions@users.noreply.github.com commit -qm "River gauge pictures $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" river-pics
