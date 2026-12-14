@@ -149,7 +149,11 @@ def draw_map(g, land, states, k=2):
 def peak_of(g):
     if not g:
         return None
-    v = decode(g)
+    v = decode(g).copy()
+    lons = g['w'] + (np.arange(g['W']) + 0.5) * g['res']
+    lats = np.degrees(2 * np.arctan(np.exp(g['yN'] - (np.arange(g['H']) + 0.5) * g['dy'])) - np.pi / 2)
+    v[:, (lons < LON0 + 2) | (lons > LON1 - 2)] = 0          # only what's on the map
+    v[(lats > LAT_TOP - 1) | (lats < -36), :] = 0
     r, c = np.unravel_index(np.argmax(v), v.shape)
     lo = g['w'] + (c + 0.5) * g['res']
     la = math.degrees(2 * math.atan(math.exp(g['yN'] - (r + 0.5) * g['dy'])) - math.pi / 2)
