@@ -66,6 +66,13 @@
     .card h2 small { font-size: 12px; font-weight: 500; color: var(--muted); }
     .pill { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; color: #fff; background: var(--pc, #607D8B); margin: 6px 6px 0 0; }
     .lead { margin: 8px 0 4px; font-size: 14.5px; font-weight: 600; }
+    .outl { margin-top: 12px; }
+    .outl h2 { margin: 0 0 2px; font-size: 16px; }
+    .outl table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
+    .outl th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 6px 4px 0; }
+    .outl td { padding: 6px 6px 6px 0; border-top: 1px solid var(--line); }
+    .outl td.p { width: 25%; white-space: nowrap; }
+    .outl .pc { display: inline-block; min-width: 46px; text-align: center; border-radius: 999px; padding: 2px 8px; font-weight: 700; font-size: 13px; }
     dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 13.5px; }
     dt { color: var(--accent); font-weight: 600; }
     dd { margin: 0; }
@@ -103,6 +110,7 @@
       <span><i style="background:var(--low)"></i>Low</span><span style="gap:2px">Cat <i style="background:var(--c1)"></i>1 <i style="background:var(--c2)"></i>2 <i style="background:var(--c3)"></i>3 <i style="background:var(--c4)"></i>4 <i style="background:var(--c5)"></i>5</span>
     </div>
     <div class="cards" id="cards"><div class="msg">Loading…</div></div>
+    <div class="card outl" id="outl" hidden></div>
     <p class="note" id="note"></p>
   </div>
   <div class="legal">Not for the protection of life or property · © West WX Watchers, no copying or reposting without consent · <a href="/terms/">Terms of use</a></div>
@@ -421,6 +429,26 @@
           if (!map) startMap(); else if (map.getSource('tc')) map.getSource('tc').setData(fc());
         });
     }
+    // ---- 14 Dec (Tom): the models' outlook for new tropical lows, by WA area (days 1-7 and 8-15), from the outlook's public summary
+    var OUTL = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/pages-outlook/cyclone-outlook.json';
+    function outlPc(p) {
+      if (p === null || p === undefined) return '<span class="pc" style="color:var(--muted)">–</span>';
+      var bg = p >= 50 ? '#B3261E' : p >= 25 ? '#E8710A' : p >= 10 ? '#F2C230' : p >= 5 ? '#9FD3D7' : 'transparent', fg = p >= 25 ? '#fff' : 'var(--text)';
+      return '<span class="pc" style="background:' + bg + ';color:' + fg + (p < 5 ? ';border:1px solid var(--line)' : '') + '">' + (p < 5 ? '&lt;5%' : p + '%') + '</span>';
+    }
+    function loadOutl() {
+      fetch(OUTL + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        var el = $('outl'); if (!d || !d.areas || !d.areas.length) { el.hidden = true; return; }
+        var f = function (h) { return new Date(Date.now() + h * 3600000).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Perth' }); };
+        el.innerHTML = '<h2>Outlook: new tropical lows</h2><div style="font-size:13px;color:var(--muted)">Chance a tropical low or cyclone forms or passes within 300 km, from the computer models</div>'
+          + '<table><tr><th>Area</th><th>Days 1–7</th><th>Days 8–15<br><span style="font-weight:400">' + f(168) + '–' + f(360) + '</span></th></tr>'
+          + d.areas.map(function (a) { return '<tr><td>' + esc(a.name) + '</td><td class="p">' + outlPc(a.w1) + '</td><td class="p">' + outlPc(a.w2) + '</td></tr>'; }).join('') + '</table>'
+          + '<p style="font-size:12px;color:var(--muted);margin:6px 0 0">Share of ' + (d.n1 || 0) + ' model ensemble runs (ECMWF, GFS, Canadian and US Navy ensembles) with a new low or cyclone near each area. Days 8–15 are much less certain'
+          + (d.n2 ? ' and use only the ' + d.n2 + ' runs that reach that far' : '') + '. Not counting systems already named above. Model guidance only, not an official forecast: follow the Bureau of Meteorology.</p>';
+        el.hidden = false;
+      }).catch(function () {});
+    }
+    var _loadO = load; load = function () { _loadO(); loadOutl(); };
     var LAST = 0, _load = load; load = function () { LAST = Date.now(); _load(); };
     load(); setInterval(function () { if (!document.hidden) load(); }, 5 * 60000);   // only while on screen (battery)
     // coming back to the app or the tab (timers sleep while the phone's screen is off): fetch straight away

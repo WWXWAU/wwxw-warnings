@@ -26,6 +26,9 @@ jobs:
           print('locked copy OK:', p, round(os.path.getsize(p) / 1024), 'KB, key', d['kid'])
           PY
           done
+          # the app's public cyclone outlook: chance by WA area, days 1-7 and 8-15 (public models only, no Google)
+          curl -sSL --max-time 200 "https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=snapjson&kind=cypublic" -o cyp.json || true
+          python3 -c "import json;d=json.load(open('cyp.json'));assert 'areas' in d;print('cyclone outlook:',str(d)[:300])" && cp cyp.json out/cyclone-outlook.json || true
           # the outlook's other days, each its own locked file
           curl -sSL --max-time 280 "https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=snapjson&kind=days" -o days.json || true
           python3 - <<'PY' || true
