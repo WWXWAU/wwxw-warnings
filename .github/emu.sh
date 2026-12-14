@@ -1,19 +1,19 @@
 #!/bin/bash
 set +e
-tapt() { B=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -i "$1" | grep -o 'bounds="[^"]*"' | head -1 | grep -o '[0-9]*' | tr '\n' ' '); echo "$1 -> $B"; set -- $B; if [ -n "$1" ]; then adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); fi; }
-dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; }
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml; }
+tapt() { B=$(tr '>' '\n' < /tmp/u.xml | grep -i "$1" | grep -o 'bounds="[^"]*"' | ${2:-head -1} | grep -o '[0-9]*' | tr '\n' ' '); echo "TAP $1 -> $B"; set -- $B; if [ -n "$1" ]; then adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); fi; }
 shot() { adb exec-out screencap -p > shots/$1.png; }
+texts() { tr '>' '\n' < /tmp/u.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -${1:-15}; }
 mkdir -p shots
 adb install -r wwxw.apk
 adb logcat -c
 adb shell am start -n com.westweatherwatchers.app/.MainActivity
-sleep 30; shot 1start; dump
-adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -30
-tapt 'OK, got it'; sleep 3; shot 2ok
-adb shell input tap 135 2280; sleep 12; shot 3home; dump
-adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -30
-tapt 'Use my location'; sleep 5; shot 4afterloc; dump
-adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -20
-tapt 'While using the app'; sleep 20; shot 5after
+sleep 30; shot 1start; dump; texts 8
+tapt 'text="Home"' 'tail -1'; sleep 15; shot 2home; dump; texts 25
+tapt 'Use my location'; sleep 6; shot 3afterloc; dump; texts 12
+tapt 'While using the app'; sleep 25; shot 4after; dump; texts 12
 echo "=== app running? ==="; adb shell pidof com.westweatherwatchers.app || echo "NOT RUNNING"
-echo "=== logcat ==="; adb logcat -d > shots/logcat.txt; grep -iE "AndroidRuntime|FATAL|Capacitor|renderer|geoloc|Process.*died|westweather.*(died|crash|kill)|exception|Permission" shots/logcat.txt | tail -120
+adb logcat -d > shots/logcat.txt
+P=$(grep -o 'Start proc [0-9]*:com.westweatherwatchers.app' shots/logcat.txt | head -1)
+echo "proc: $P"
+grep -iE "AndroidRuntime|FATAL|renderer|RenderProcess|crash|westweatherwatchers|Capacitor|geoloc|chromium.*(error|crash)" shots/logcat.txt | grep -v "PackageWatchdog\|RescueParty" | tail -80

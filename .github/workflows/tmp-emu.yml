@@ -1,5 +1,7 @@
 name: tmp-emu
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -21,7 +23,5 @@ jobs:
           disable-animations: true
           script: bash .github/emu.sh
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots/
+        run: |
+          cd shots && git init -q && git config user.email a@b && git config user.name tmp && git add -A && git commit -qm shots && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:tmp-shots
