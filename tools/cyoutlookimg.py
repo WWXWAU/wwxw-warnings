@@ -87,8 +87,8 @@ def chance_raster(g, W, H, k=1):
     out = (v[r0, c0] * (1 - fc) * (1 - fr) + v[r0, c0 + 1] * fc * (1 - fr) + v[r0 + 1, c0] * (1 - fc) * fr + v[r0 + 1, c0 + 1] * fc * fr)
     outside = (C < -0.5) | (C > g['W'] - 0.5) | (R < -0.5) | (R > g['H'] - 0.5)
     out[outside] = 0
-    im = Image.fromarray(out.astype(np.float32), 'F').filter(ImageFilter.GaussianBlur(1.6 * k))
-    return np.array(im)
+    im = Image.fromarray(np.clip(out * 2.5, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(1.6 * k))   # blur works on 8-bit
+    return np.array(im).astype(np.float32) / 2.5
 
 
 def polys(geo):
