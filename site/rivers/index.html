@@ -1252,6 +1252,22 @@
     window.riverRoads = function (fc) { ROADS = fc; drawState(); drawLists(); if (map && map.getSource('froads')) { map.getSource('froads').setData(ROADS); map.getSource('roadpts').setData(roadPts()); } };   // for testing
     window.riverMap = function () { return map; };   // for testing
     window.riverPick = function (id) { var w = G.filter(function (g) { return g.up && g.q != null; })[0]; pick(id || (w ? w.id : byId('616011') ? '616011' : G[0].id), true); };   // for testing
+    // ---- 14 Dec (Tom): satellite pictures of the gauge, dry and in flood (rivers/satpics.py, river-pics branch)
+    var SATB = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/river-pics/', SATI = null;
+    function satDate(t) { return new Date(t + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function satPics(g) {
+      var go = function () {
+        var el = document.getElementById('satpics'), e = SATI && SATI.g && SATI.g[g.id]; if (!el || !e || sel !== g.id) return;
+        var v = '?v=' + encodeURIComponent(SATI.built || ''), h = '';
+        var pic = function (k, cap) { var u = SATB + (e.src || g.id) + '_' + k + '.jpg' + v; return '<a href="' + u + '" target="_blank" rel="noopener"><img loading="lazy" src="' + u + '" alt="' + cap.replace(/<[^>]+>/g, '') + '"><span>' + cap + '</span></a>'; };
+        if (e.d) h += pic('dry', '<b>Dry</b> · ' + satDate(e.d.t));
+        if (e.f) h += pic('flood', '<b>In flood</b> · ' + satDate(e.f.t) + (e.f.after > 0 ? ' (' + e.f.after + ' day' + (e.f.after > 1 ? 's' : '') + ' after ' + (e.f.k === 'record' ? 'the record ' + m2(e.f.m) : 'the peak') + ')' : e.f.k === 'record' ? ' (record flood, ' + m2(e.f.m) + ')' : ''));
+        if (h) el.innerHTML = h + '<div class="cr">Satellite, 5 km across, gauge ringed · Copernicus Sentinel-2 (ESA). Tap to enlarge.</div>';
+      };
+      if (SATI) return go();
+      fetch(SATB + 'index.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { SATI = d; go(); }).catch(function () { SATI = {}; });
+    }
+
   })();
   </script>
   <style>
@@ -1299,22 +1315,6 @@ var part='rivers',n=0,iv=setInterval(function(){var m=document.querySelector('.m
 setTimeout(function(){var a=document.createElement('a');a.href='/help/#'+part;a.textContent='?';a.setAttribute('aria-label','How to use this map');a.title='How to use this map';
 a.style.cssText='position:absolute;left:10px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--surface,#fff);color:var(--accent,#0E7C86);border:1px solid var(--line,#C9D8DC);font:700 16px/28px Lexend,Segoe UI,Arial,sans-serif;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.18)';
 var r=m.getBoundingClientRect(),top=10;for(var k=0;k<6;k++){var el=document.elementFromPoint(r.left+25,r.top+top+15);if(!el||el===m||el.classList.contains('maplibregl-canvas')||el.closest('.maplibregl-canvas-container'))break;top+=Math.max(40,(el.getBoundingClientRect().bottom-r.top)-top+8);}
-a.style.top=top+'px';m.appendChild(a);},800);},500);})();
-    // ---- 14 Dec (Tom): satellite pictures of the gauge, dry and in flood (rivers/satpics.py, river-pics branch)
-    var SATB = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/river-pics/', SATI = null;
-    function satDate(t) { return new Date(t + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); }
-    function satPics(g) {
-      var go = function () {
-        var el = document.getElementById('satpics'), e = SATI && SATI.g && SATI.g[g.id]; if (!el || !e || sel !== g.id) return;
-        var v = '?v=' + encodeURIComponent(SATI.built || ''), h = '';
-        var pic = function (k, cap) { var u = SATB + (e.src || g.id) + '_' + k + '.jpg' + v; return '<a href="' + u + '" target="_blank" rel="noopener"><img loading="lazy" src="' + u + '" alt="' + cap.replace(/<[^>]+>/g, '') + '"><span>' + cap + '</span></a>'; };
-        if (e.d) h += pic('dry', '<b>Dry</b> · ' + satDate(e.d.t));
-        if (e.f) h += pic('flood', '<b>In flood</b> · ' + satDate(e.f.t) + (e.f.after > 0 ? ' (' + e.f.after + ' day' + (e.f.after > 1 ? 's' : '') + ' after ' + (e.f.k === 'record' ? 'the record ' + m2(e.f.m) : 'the peak') + ')' : e.f.k === 'record' ? ' (record flood, ' + m2(e.f.m) + ')' : ''));
-        if (h) el.innerHTML = h + '<div class="cr">Satellite, 5 km across, gauge ringed · Copernicus Sentinel-2 (ESA). Tap to enlarge.</div>';
-      };
-      if (SATI) return go();
-      fetch(SATB + 'index.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { SATI = d; go(); }).catch(function () { SATI = {}; });
-    }
-</script>
+a.style.top=top+'px';m.appendChild(a);},800);},500);})();</script>
 </body>
 </html>
