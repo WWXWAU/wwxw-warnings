@@ -23,7 +23,8 @@ AWST = dt.timezone(dt.timedelta(hours=8))
 KEEP_H = 8 * 24
 KNOWN_POS = {'B509440': [-31.9595, 115.8577],   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
              'B503000': [-18.83108, 125.88294]}  # Christmas Creek at Homestead (Kimberley; DWER 802005's spot): its bare name matched a Wheatbelt 'Homestead'
-SAME_SITE = {'503000': '802005', '502059': '802156'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, or one reading lagging)
+SAME_SITE = {'503000': '802005', '502059': '802156', '503014': '802055'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, one reading lagging, or one gone wrong)
+# 14 Dec: Fitzroy Crossing's DWER gauge read 0.25-0.63 m in Monday's rise while the Bureau's (same datum) read 1.05-1.24 m, so they weren't matched and showed as two dots
 NOT_TIDAL = {'803001'}   # inland gauges whose storm pulses fooled the tide test (Lennard River at Mt Joseph)
 TIDAL = {'616004', '616094', 'B509440'}   # known tide-affected gauges (Swan estuary at Guildford; below Kent Street Weir; Barrack Street Jetty), on top of the test below
 
@@ -271,12 +272,13 @@ def bom_gauges(rows, F, matched, pos, now, G=None):
         if dw is not None:
             try: dwt = dt.datetime.fromisoformat(dw['at'])
             except Exception: dwt = None  # noqa: BLE001
-            if dwt is None or last > dwt:
+            same = SAME_SITE.get(r['bom']) == dw['id']   # a known same-site pair: the Bureau's reading wins at the same time too, if they disagree
+            if dwt is None or last > dwt or (same and last >= dwt and abs(lvl - dw['lvl']) > 0.03):
                 log('  newer from the Bureau: %s %s %.2f m at %s (DWER %.2f m at %s)' % (dw['river'], dw['name'], lvl, last.strftime('%H:%M'), dw['lvl'], dw['at'][11:16]))
                 dw.update({'lvl': round(lvl, 3), 'at': last.isoformat(), 'rate': rate, 'newer': 'bom', 'age': round((now - last).total_seconds() / 3600, 1), 'off_air': False,
                            'trend': 'Rising' if (rate or 0) >= 0.005 else 'Falling' if (rate or 0) <= -0.005 else 'Steady'})
                 dw['fl']['cls'] = flood_class(lvl, dw['fl'])
-                dw['bomhist'] = {k.strftime('%Y-%m-%dT%H:00'): ser[k] for k in ts if not dwt or k > dwt}   # the Bureau's readings since DWER's last
+                dw['bomhist'] = {k.strftime('%Y-%m-%dT%H:00'): ser[k] for k in ts if not dwt or k > dwt or same}   # the Bureau's readings since DWER's last (all 7 days for a same-site pair)
             time.sleep(0.3); continue
         mm = re.match(r'(.*?) at (.*)', r['name']); river, place = (mm.group(1), mm.group(2)) if mm else (r['name'], '')
         if sid in KNOWN_POS: pos[sid] = KNOWN_POS[sid]
