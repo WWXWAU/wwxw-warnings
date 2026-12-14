@@ -45,7 +45,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'Your location finds the weather, warnings and alerts near you. It stays on your phone.'" $P
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string remote-notification" $P
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'West WX Watchers'" $P   # 14 Dec (Tom): the full name under the icon
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName WWXW" $P   # 14 Dec (Tom): keep WWXW under the icon; the stores show the full name
           # version: 1.0.<run>, build <run>
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.${GITHUB_RUN_NUMBER}" $P
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" $P
