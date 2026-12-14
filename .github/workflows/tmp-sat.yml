@@ -1,0 +1,14 @@
+name: tmp-sat
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - run: pip install -q rasterio pyproj pillow numpy requests && mkdir -p shots && python3 .github/sat.py
+        env: { AWS_NO_SIGN_REQUEST: 'YES', GDAL_DISABLE_READDIR_ON_OPEN: EMPTY_DIR }
+      - if: always()
+        run: cd shots && git init -q && git config user.email a@b && git config user.name tmp && git add -A && git commit -qm shots && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:tmp-sat
