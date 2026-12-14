@@ -117,7 +117,7 @@ body{display:flex;flex-direction:column;padding:0;overflow:hidden;}
 #sPlus .badge{background:var(--accent);color:#fff;border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;}
 #sPlus li small{color:var(--muted);}
 #sPlus .pk{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--surface);min-height:64px;}
-#sPlus .pk b{font-size:16px;}#sPlus .pk small{display:block;color:var(--muted);font-size:13px;margin-top:2px;}#sPlus .pk .save{float:right;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;}
+#sPlus .pk.on{border-color:var(--accent);}#sPlus .pk b{font-size:16px;}#sPlus .pk small{display:block;color:var(--muted);font-size:13px;margin-top:2px;}#sPlus .pk .save{float:right;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;}
 #sPlus input{width:100%;min-height:46px;margin:6px 0;font-size:16px;}#sPlus .go{width:100%;min-height:48px;border-radius:999px;background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:600;margin-top:6px;}
 #sPlus .lnk{background:transparent;border:0;color:var(--accent);padding:8px 0;min-height:0;font-size:14px;}#sPlus .pmsg{margin:10px 0;font-size:14px;}#sPlus .pmsg.err{color:#c0392b;}
 .pluscard{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0 12px;background:var(--surface);}
@@ -798,7 +798,7 @@ function plusSet(d) {   // a reply from the server: {ok, token?, email, plus, pl
 }
 function plusSignOut() {
   if (PS.token) plusPost({ plus: 'signout', token: PS.token }).catch(function () {});   // frees this phone's sign-in for another device
-  PS.token = null; PS.email = ''; PS.plus = false; PS.plan = ''; PS.until = ''; PS.rcid = ''; PS.pkgs = null; PS.step = 'email'; PS.msg = '';
+  PS.token = null; PS.email = ''; PS.plus = false; PS.plan = ''; PS.until = ''; PS.rcid = ''; PS.pkgs = null; PS.step = 'email'; PS.msg = ''; PS.want = null; PS.signin = false;
   plusSave(); plusTellPage(); if (RC && PS.rcUser) { RC.logOut().catch(function () {}); PS.rcUser = null; }
   plusDraw(); try { $('sPlus').scrollTop = 0; } catch (e) {}
 }
@@ -826,6 +826,11 @@ function rcLoad() {
     var cur = o && o.current; PS.pkgs = cur ? cur.availablePackages || [] : [];
     if (!PS.pkgs.length) { PS.pkgs = null; PS.pkErr = 'No plans came back from ' + STORE + ' (offering "default" empty or not found).'; }
     plusDraw();
+    if (PS.want && PS.pkgs) {   // they picked a plan before signing in: open the purchase sheet for it now
+      var w = PS.want; PS.want = null;
+      var ix = PS.pkgs.map(function (pk) { return pk.packageType === 'ANNUAL' || /annual|year/i.test(pk.identifier) ? 'y' : 'm'; }).indexOf(w);
+      if (ix >= 0) plusBuy(ix);
+    }
   }).catch(function (e) { PS.pkgs = null; PS.pkErr = STORE + ': ' + (e && (e.message || e.code) || e); plusDraw(); });
 }
 function rcTime(p, what, ms) {
@@ -868,7 +873,7 @@ function plusCode() {
 function plusVerify() {
   var cd = ($('psCode') || {}).value || ''; plusMsg('Checking…');
   plusPost({ plus: 'verify', email: PS.sentTo, code: cd }).then(function (d) {
-    if (d && d.ok) { PS.step = 'email'; PS.msg = ''; try { plusSet(d); plusDraw(); if (!PS.plus) rcLoad(); } catch (e) { plusMsg('Signed in, but the screen hit a problem: ' + (e && e.message || e), true); } }
+    if (d && d.ok) { PS.step = 'email'; PS.msg = ''; PS.signin = false; try { plusSet(d); if (PS.plus) PS.want = null; plusDraw(); if (!PS.plus) rcLoad(); } catch (e) { plusMsg('Signed in, but the screen hit a problem: ' + (e && e.message || e), true); } }
     else plusMsg(d && d.msg || 'That code didn\'t work.', true);
   }, function () { plusMsg('Couldn\'t reach West WX Watchers. Check your connection and try again.', true); });
 }
@@ -882,6 +887,7 @@ function plusDelete() {
 function plusShowMsg() { try { $('sPlus').scrollTop = 0; var m = $('psMsg'); if (m && m.textContent) m.scrollIntoView({ block: 'center' }); } catch (e) {} }
 function plusMsg(t, err) { PS.msg = t; PS.err = !!err; var m = $('psMsg'); if (m) { m.textContent = t; m.className = 'pmsg' + (err ? ' err' : ''); if (t) try { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }
 function plusDate(d) { if (!d) return ''; var p = d.split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
+function plusWant(w) { PS.want = w; PS.signin = false; PS.msg = ''; PS.err = false; plusDraw(); setTimeout(function () { var e = $('psEmail') || $('psCode'); if (e) e.focus(); }, 50); }
 function plusPkgHtml(pk, i) {
   var pr = pk.product || {}, yr = pk.packageType === 'ANNUAL' || /annual|year/i.test(pk.identifier), opt = pr.defaultOption || {}, fr = opt.freePhase;
   var trial = fr ? 'First 7 days free, then ' : '';
@@ -891,11 +897,19 @@ function plusPkgHtml(pk, i) {
 function plusDraw() {
   var signIn = '';
   if (!PS.token) {
-    signIn = (plusBuyable() ? '<div class="pk" style="cursor:default"><b>7 days free</b><small>then A$4.99 a month, or A$39.99 a year (save a third). Cancel any time in ' + STORE + '.</small></div>' : '')
-      + '<p>Sign in with your email, so Plus also works on the website. Members are signed in straight away; anyone else gets a code by email, then picks monthly or yearly. Founding testers: use the email you joined with, and Plus is free.</p>';
-    if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
-      + '<button class="go" onclick="plusVerify()">Sign in</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
-    else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">Sign in</button>';
+    // 14 Dec (Tom): plans first, then the email. Tap a plan -> email -> code -> the store's purchase sheet opens for that plan.
+    var pick = function (w, b, sm) { return '<button class="pk' + (PS.want === w ? ' on' : '') + '" onclick="plusWant(\'' + w + '\')">' + (w === 'y' ? '<span class="save">Best value</span>' : '') + '<b>' + b + '</b><small>' + sm + '</small></button>'; };
+    if (plusBuyable()) signIn = '<p class="note" style="margin-top:4px"><b>Try it free for 7 days.</b> Cancel any time in ' + STORE + '.</p>'
+      + pick('m', 'Monthly', 'First 7 days free, then A$4.99 a month') + pick('y', 'Yearly', 'First 7 days free, then A$39.99 a year (save a third)');
+    var form = PS.step === 'code' || PS.want || PS.signin || !plusBuyable();
+    if (form) {
+      signIn += '<p>' + (PS.want && PS.step !== 'code' ? 'Enter your email to start. Plus then works on the website too, with the same email.'
+        : PS.step === 'code' ? 'We\'ve emailed a 6-digit code to ' + esc(PS.sentTo) + '.' : 'Sign in with the email you joined with. Founding testers: Plus is free.') + '</p>';
+      if (PS.step === 'code') signIn += '<input id="psCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Sign-in code" onfocus="plusFocus(this)">'
+        + '<button class="go" onclick="plusVerify()">' + (PS.want ? 'Continue' : 'Sign in') + '</button><button class="lnk" onclick="PS.step=\'email\';PS.msg=\'\';plusDraw()">Use a different email</button>';
+      else signIn += '<input id="psEmail" type="email" autocomplete="email" placeholder="Your email" aria-label="Email" onfocus="plusFocus(this)" value="' + esc(PS.sentTo) + '"><button class="go" onclick="plusCode()">' + (PS.want ? 'Continue' : 'Sign in') + '</button>';
+    }
+    if (!PS.signin && plusBuyable() && PS.step !== 'code') signIn += '<p class="note"><button class="lnk" onclick="PS.signin=true;PS.want=null;PS.msg=\'\';plusDraw()">Already a member or founding tester? Sign in</button></p>';
     signIn += '<p id="psMsg" class="pmsg' + (PS.err ? ' err' : '') + '">' + esc(PS.msg) + '</p>';
   }
   var h = '<span class="badge">WWXW Plus</span><h2>More from West WX Watchers</h2>' + signIn
