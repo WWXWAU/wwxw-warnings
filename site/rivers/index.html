@@ -9,6 +9,13 @@
 <script>/* In the WWXW app, links between our pages ask for a fresh copy (else the phone may show an old saved one) */document.addEventListener("click",function(e){try{if(sessionStorage.getItem("wwxwApp")!=="1")return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;u.searchParams.set("app","1");u.searchParams.set("v",Date.now().toString(36));a.href=u.toString();}catch(x){}},true);</script>
 <script>/* In the WWXW app a saved image goes to the app, which opens the phone's share/save menu */(function(){if(window.top===window)return;var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var a=this;try{if(a.download&&/^(blob:|data:)/.test(a.href)){fetch(a.href).then(function(r){return r.blob();}).then(function(b){var f=new FileReader();f.onload=function(){window.top.postMessage({wwxwSave:{name:a.download,data:f.result}},"*");};f.readAsDataURL(b);});if(sessionStorage.getItem("wwxwApp")==="1")return;}}catch(e){}return c.apply(this,arguments);};/* in the app only the app saves it: the page itself trying to download reloads it (back to Today) */})();</script>
 <style>.in-app nav.tabs[aria-label="West WX Watchers"],.in-app .legal{display:none!important}    .gsrc { font-size: 12px; color: var(--muted); }
+    .sat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+    .sat:empty { display: none; }
+    .sat a { display: block; text-decoration: none; color: inherit; }
+    .sat img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: var(--line); }
+    .sat span { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+    .sat span b { color: var(--text); }
+    .sat .cr { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
   </style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFFFFF">
@@ -875,6 +882,7 @@
         + (g.q != null ? '<div class="seg" role="group" aria-label="Chart"><button type="button" data-v="lvl" aria-pressed="' + (chartVar === 'lvl') + '">Level</button><button type="button" data-v="q" aria-pressed="' + (chartVar === 'q') + '">Flow</button></div>' : '')
         + '<div class="chart" id="chart"><svg id="chartSvg" role="img" aria-label="Level or flow over the last 7 days. Scroll to zoom, drag to move along, double-click to see all 7 days."></svg><div class="tipc" id="tipc" hidden></div></div>'
         + '<div class="chint">Scroll or pinch to zoom, drag to move along. <button type="button" id="chartReset" hidden>Show all 7 days</button><button type="button" class="save" id="saveChart" style="margin-left:auto">Save image</button></div>'
+        + '<div class="sat" id="satpics"></div>'
         + '<div class="more">' + (g.rec != null ? '<p>Record: <b>' + m2(g.rec) + '</b> (' + yearOf(g.recd) + ')' + '.' + '</p>' : '')
         + (g.hi8 != null ? '<p>Highest in the last week: ' + m2(g.hi8) + '.</p>' : '')
         + (g.still ? '<p>Lake, inlet or weir pool: not compared with river records.</p>' : '')
@@ -888,6 +896,7 @@
       if (g.q == null) chartVar = 'lvl';
       el.querySelector('.x').addEventListener('click', function () { el.hidden = true; if (map && map.getSource('g')) map.setFeatureState({ source: 'g', id: +sel }, { sel: false }); sel = null; });
       chart(g);
+      satPics(g);
       // Tom, 2 Dec: no jumping down the page; a short card on the map, the chart and the rest stay below
       var rc = $('rcard');
       if (rcard) { rcard.remove(); rcard = null; }   // a road's marker from before
@@ -1290,6 +1299,22 @@ var part='rivers',n=0,iv=setInterval(function(){var m=document.querySelector('.m
 setTimeout(function(){var a=document.createElement('a');a.href='/help/#'+part;a.textContent='?';a.setAttribute('aria-label','How to use this map');a.title='How to use this map';
 a.style.cssText='position:absolute;left:10px;z-index:5;width:30px;height:30px;border-radius:50%;background:var(--surface,#fff);color:var(--accent,#0E7C86);border:1px solid var(--line,#C9D8DC);font:700 16px/28px Lexend,Segoe UI,Arial,sans-serif;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.18)';
 var r=m.getBoundingClientRect(),top=10;for(var k=0;k<6;k++){var el=document.elementFromPoint(r.left+25,r.top+top+15);if(!el||el===m||el.classList.contains('maplibregl-canvas')||el.closest('.maplibregl-canvas-container'))break;top+=Math.max(40,(el.getBoundingClientRect().bottom-r.top)-top+8);}
-a.style.top=top+'px';m.appendChild(a);},800);},500);})();</script>
+a.style.top=top+'px';m.appendChild(a);},800);},500);})();
+    // ---- 14 Dec (Tom): satellite pictures of the gauge, dry and in flood (rivers/satpics.py, river-pics branch)
+    var SATB = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/river-pics/', SATI = null;
+    function satDate(t) { return new Date(t + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function satPics(g) {
+      var go = function () {
+        var el = document.getElementById('satpics'), e = SATI && SATI.g && SATI.g[g.id]; if (!el || !e || sel !== g.id) return;
+        var v = '?v=' + encodeURIComponent(SATI.built || ''), h = '';
+        var pic = function (k, cap) { var u = SATB + (e.src || g.id) + '_' + k + '.jpg' + v; return '<a href="' + u + '" target="_blank" rel="noopener"><img loading="lazy" src="' + u + '" alt="' + cap.replace(/<[^>]+>/g, '') + '"><span>' + cap + '</span></a>'; };
+        if (e.d) h += pic('dry', '<b>Dry</b> · ' + satDate(e.d.t));
+        if (e.f) h += pic('flood', '<b>In flood</b> · ' + satDate(e.f.t) + (e.f.after > 0 ? ' (' + e.f.after + ' day' + (e.f.after > 1 ? 's' : '') + ' after ' + (e.f.k === 'record' ? 'the record ' + m2(e.f.m) : 'the peak') + ')' : e.f.k === 'record' ? ' (record flood, ' + m2(e.f.m) + ')' : ''));
+        if (h) el.innerHTML = h + '<div class="cr">Satellite, 5 km across, gauge ringed · Copernicus Sentinel-2 (ESA). Tap to enlarge.</div>';
+      };
+      if (SATI) return go();
+      fetch(SATB + 'index.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { SATI = d; go(); }).catch(function () { SATI = {}; });
+    }
+</script>
 </body>
 </html>

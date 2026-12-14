@@ -103,6 +103,8 @@ def best_flood(lat, lng, cands):
             f = clear_frac(it, lat, lng)
             if f > 0.04:
                 continue
+            if kind == 'record':   # the record flood wins whenever it has a clear picture (record levels and rises aren't comparable)
+                return (1e9, it, pk, size, kind, after)
             score = size / (1 + max(0, after) / 4.0)
             if best is None or score > best[0]:
                 best = (score, it, pk, size, kind, after)
