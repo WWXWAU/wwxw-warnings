@@ -5,6 +5,7 @@ tapt() { B=$(tr '>' '\n' < /tmp/u.xml | grep -i "$1" | grep -o 'bounds="[^"]*"' 
 shot() { adb exec-out screencap -p > shots/$1.png; }
 texts() { tr '>' '\n' < /tmp/u.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -${1:-15}; }
 mkdir -p shots
+sleep 180
 adb install -r wwxw.apk
 adb emu geo fix 115.8605 -31.9505
 adb logcat -c
