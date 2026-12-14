@@ -160,7 +160,21 @@ def peak_of(g):
     return int(v[r, c]), lo, la
 
 
-def render(g, days, t0, out, land, states):
+NAMES = [('EN', 'ECMWF'), ('AE', 'ECMWF AI (AIFS)'), ('GE', 'GFS'), ('CE', 'Canadian'), ('NE', 'US Navy')]
+
+
+def models_text(sets, n):
+    """The ensembles that made this week's chances (14 Dec: days 8-15 is only the ones whose runs reach it)."""
+    if not sets:
+        return 'ECMWF, AIFS, GFS, Canadian and US Navy ensembles + Google DeepMind (experimental)'
+    nm = [b for a, b in NAMES if a in sets]
+    t = (', '.join(nm[:-1]) + ' and ' + nm[-1] if len(nm) > 1 else (nm[0] if nm else ''))
+    if nm: t += ' ensemble' + ('s' if len(nm) > 1 else '')
+    if 'GG' in sets: t += (' + ' if nm else '') + 'Google DeepMind (experimental)'
+    return t + (' · %d runs' % n if n else '')
+
+
+def render(g, days, t0, out, land, states, sets=None, n=None):
     img = Image.new('RGB', (SZ, SZ), (255, 255, 255))
     d = ImageDraw.Draw(img)
     # header
@@ -200,8 +214,7 @@ def render(g, days, t0, out, land, states):
     d.text((36, y0 + 40), '% chance of a tropical low or cyclone passing within 300 km', font=font(600, 27), fill=INK, anchor='lm')
     d.text((36, y0 + 82), 'Days %d–%d: %s – %s' % (days[0], days[1], a.strftime('%a %-d %b'), b.strftime('%a %-d %b %Y')), font=font(600, 27), fill=INK, anchor='lm')
     d.line([36, y0 + 118, SZ - 36, y0 + 118], fill=(205, 214, 217), width=2)
-    d.text((SZ / 2, y0 + 150), 'West WX Watchers outlook: ECMWF, AIFS, GFS, Canadian and US Navy ensembles + Google DeepMind (experimental)',
-           font=font(400, 17), fill=MUTED, anchor='mm')
+    d.text((SZ / 2, y0 + 150), 'West WX Watchers outlook: ' + models_text(sets, n), font=font(400, 17), fill=MUTED, anchor='mm')
     img.save(out, optimize=False)
     print('saved', out, 'peak', pk)
 
@@ -212,8 +225,8 @@ def main():
     states = json.load(open(os.path.join(ASSETS, 'aus_states.json')))
     outd = sys.argv[3]; os.makedirs(outd, exist_ok=True)
     t0 = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).replace(tzinfo=None)
-    render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook-days1-7.png'), land, states)
-    render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook-days8-15.png'), land, states)
+    render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook-days1-7.png'), land, states, G.get('s1'), G.get('n'))
+    render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook-days8-15.png'), land, states, G.get('s2'), G.get('n2'))
 
 
 if __name__ == '__main__':
