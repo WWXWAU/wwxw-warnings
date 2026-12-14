@@ -29,6 +29,9 @@ STOPS = [(5, (222, 244, 240)), (15, (170, 226, 218)), (25, (104, 200, 196)), (35
          (55, (44, 92, 160)), (65, (88, 70, 168)), (75, (136, 58, 160)), (88, (190, 48, 128)), (100, (226, 56, 92))]
 BANDS = [(5, 10), (10, 20), (20, 30), (30, 40), (40, 50), (50, 60), (60, 70), (70, 80), (80, 90), (90, 101)]
 TOWNS = [('Perth', -31.95, 115.86), ('Exmouth', -21.93, 114.13), ('Port Hedland', -20.31, 118.6), ('Broome', -17.96, 122.24),
+         ('Karratha', -20.74, 116.85), ('Onslow', -21.64, 115.11), ('Carnarvon', -24.88, 113.66), ('Derby', -17.3, 123.63), ('Wyndham', -15.49, 128.12),
+         ('Kalumburu', -14.29, 126.64), ('Katherine', -14.47, 132.26), ('Nhulunbuy', -12.18, 136.78), ('Fitzroy Crossing', -18.19, 125.56),
+         ('Newman', -23.36, 119.73), ('Christmas Island', -10.49, 105.64), ('Geraldton', -28.78, 114.61),
          ('Kununurra', -15.77, 128.74), ('Darwin', -12.46, 130.84), ('Weipa', -12.63, 141.86), ('Cairns', -16.92, 145.77),
          ('Townsville', -19.26, 146.82), ('Alice Springs', -23.7, 133.88), ('Port Moresby', -9.44, 147.18)]
 
@@ -46,6 +49,15 @@ merc = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
 KX = SZ / (LON1 - LON0)                       # px per degree of longitude
 KY = KX * 180 / math.pi                       # px per Mercator radian (same scale)
 Y_TOP = merc(LAT_TOP)
+# 14 Dec (Tom): the same map cropped to an area: [key, name, west, east, top latitude]
+AREAS = [('aus', 'Northern Australia', 100.0, 160.0, -3.0), ('wa', 'Western Australia', 104.0, 132.0, -7.0),
+         ('kimtop', 'Kimberley & Top End', 117.0, 143.0, -7.5), ('pilgas', 'Pilbara & Gascoyne', 106.0, 126.0, -13.0)]
+
+
+def set_view(lon0, lon1, lat_top):
+    global LON0, LON1, LAT_TOP, KX, KY, Y_TOP
+    LON0, LON1, LAT_TOP = lon0, lon1, lat_top
+    KX = SZ / (LON1 - LON0); KY = KX * 180 / math.pi; Y_TOP = merc(LAT_TOP)
 
 
 def px(lo, la):
@@ -87,7 +99,7 @@ def chance_raster(g, W, H, k=1):
     out = (v[r0, c0] * (1 - fc) * (1 - fr) + v[r0, c0 + 1] * fc * (1 - fr) + v[r0 + 1, c0] * (1 - fc) * fr + v[r0 + 1, c0 + 1] * fc * fr)
     outside = (C < -0.5) | (C > g['W'] - 0.5) | (R < -0.5) | (R > g['H'] - 0.5)
     out[outside] = 0
-    im = Image.fromarray(np.clip(out * 2.5, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(1.6 * k))   # blur works on 8-bit
+    im = Image.fromarray(np.clip(out * 2.5, 0, 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(max(1.6, 0.35 * g['res'] * KX) * k))   # blur works on 8-bit; about a third of a grid cell
     return np.array(im).astype(np.float32) / 2.5
 
 
@@ -136,7 +148,10 @@ def draw_map(g, land, states, k=2):
     img = base.resize((SZ, MAP_H), Image.LANCZOS)
     d = ImageDraw.Draw(img)
     f = font(500, 19)
+    wide = LON1 - LON0 > 40
     for nm, la, lo in TOWNS:
+        if wide and nm in ('Karratha', 'Onslow', 'Carnarvon', 'Derby', 'Wyndham', 'Kalumburu', 'Katherine', 'Nhulunbuy', 'Fitzroy Crossing', 'Newman', 'Christmas Island', 'Geraldton'):
+            continue
         x, y = px(lo, la)
         if not (8 < x < SZ - 8 and 8 < y < MAP_H - 8):
             continue
@@ -174,7 +189,7 @@ def models_text(sets, n):
     return t + (' · %d runs' % n if n else '')
 
 
-def render(g, days, t0, out, land, states, sets=None, n=None):
+def render(g, days, t0, out, land, states, sets=None, n=None, area=None):
     img = Image.new('RGB', (SZ, SZ), (255, 255, 255))
     d = ImageDraw.Draw(img)
     # header
@@ -183,7 +198,7 @@ def render(g, days, t0, out, land, states, sets=None, n=None):
     lh = 96; logo = logo.resize((int(logo.width * lh / logo.height), lh), Image.LANCZOS)
     img.paste(logo, (28, (HEAD - lh) // 2), logo)
     d.text((SZ - 30, 58), 'Tropical low outlook', font=font(700, 42), fill=(255, 255, 255), anchor='rm')
-    d.text((SZ - 30, 108), t0.strftime('%A %-d %B'), font=font(400, 26), fill=(150, 190, 198), anchor='rm')
+    d.text((SZ - 30, 108), (area + ' · ' if area and area != 'Northern Australia' else '') + t0.strftime('%A %-d %B'), font=font(400, 26), fill=(150, 190, 198), anchor='rm')
     # legend strip
     y0 = HEAD
     d.rectangle([0, y0, SZ, y0 + LEG], fill=(255, 255, 255))
@@ -225,8 +240,11 @@ def main():
     states = json.load(open(os.path.join(ASSETS, 'aus_states.json')))
     outd = sys.argv[3]; os.makedirs(outd, exist_ok=True)
     t0 = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).replace(tzinfo=None)
-    render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook-days1-7.png'), land, states, G.get('s1'), G.get('n'))
-    render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook-days8-15.png'), land, states, G.get('s2'), G.get('n2'))
+    for key, name, w, e, top in AREAS:
+        set_view(w, e, top)
+        sfx = '' if key == 'aus' else '-' + key   # the Northern Australia ones keep their first names
+        render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook%s-days1-7.png' % sfx), land, states, G.get('s1'), G.get('n'), name)
+        render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook%s-days8-15.png' % sfx), land, states, G.get('s2'), G.get('n2'), name)
 
 
 if __name__ == '__main__':
