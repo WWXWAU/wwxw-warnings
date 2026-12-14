@@ -1360,7 +1360,12 @@ def travel(G, H, now):
         gap = (hp - max(prev)) / 24 if prev else None
         if gap is not None and gap >= 60:
             d['first'] = round(gap)
-            if r.get('first'): lag = max(lag, r['first']['med']); d['fmed'] = r['first']['med']; d['fn'] = r['first']['n']
+            fl = [e['lag'] for e in lv if e.get('first') and not e.get('faded') and e.get('lag')]   # first flows this job has watched arrive here (14 Dec)
+            fh = r.get('first') or {}
+            if fl:                                                          # each counts twice beside the record's (as calibrated() does)
+                allf = sorted([fh['med']] * fh.get('n', 0) + fl * 2) if fh.get('med') else sorted(fl)
+                fh = {'med': allf[len(allf) // 2], 'n': fh.get('n', 0) + len(fl)}
+            if fh.get('med'): lag = max(lag, fh['med']); d['fmed'] = fh['med']; d['fn'] = fh['n']
             if r.get('wet'): d['wmed'] = r['wet']['med']
         if not W['lastpk'].get(g['id']) or W['lastpk'][g['id']] < hp: W['lastpk'][g['id']] = hp
         d['st'] = 'peaked' if peaked else 'rising'
