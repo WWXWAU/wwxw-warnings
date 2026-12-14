@@ -43,7 +43,7 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
-        bridge.setWebChromeClient(new BridgeWebChromeClient(bridge) {
+        bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 if (hasLoc()) { callback.invoke(origin, true, false); return; }
