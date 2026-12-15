@@ -1,8 +1,0 @@
-name: tmp-chk
-on: workflow_dispatch
-permissions: { contents: read }
-jobs:
-  t:
-    runs-on: ubuntu-latest
-    steps:
-      - run: for p in /app /app/ /app/index.html /img/ /brand/wwxw-logo-banner-dark.png; do echo "$p $(curl -s -o /tmp/o -w '%{http_code}' https://westweatherwatchers.com$p) $(head -c 120 /tmp/o | tr '\n' ' ')"; done
