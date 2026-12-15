@@ -698,7 +698,17 @@ window.addEventListener('load', function () {
   drawTabs(); showTab('alerts'); loadPlus(); drawPlaces(); drawKinds(); loadLists(); setupPush();
   // A page's "Save image" (Live Obs, Rivers, Ripper) can't download inside the app: the page sends the picture here,
   // and it opens the phone's share menu (save to Photos or Files, or post it straight to Facebook)
-  window.addEventListener('message', function (e) {
+  // 16 Dec (Tom): the Home page (the website, in a frame) asks the app for the location: the app's own location works on
+// every phone, the frame's doesn't always. Only our site may ask; the answer goes back to that frame only.
+window.addEventListener('message', function (e) {
+  var d = e.data || {}; if (!d.wwxwLoc || e.origin !== SITE) return;
+  var src = e.source, send = function (o) { o.wwxwLocId = d.id; try { src.postMessage(o, SITE); } catch (x) {} };
+  send({ ack: 1 });
+  if (!navigator.geolocation) { send({ code: 2 }); return; }
+  navigator.geolocation.getCurrentPosition(function (p) { send({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+    function (er) { send({ code: er && er.code || 2 }); }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
+});
+window.addEventListener('message', function (e) {
     if (!/^https:\/\/([\w-]+\.)*(westweatherwatchers\.com|googleusercontent\.com)$/.test(e.origin) || !e.data || !e.data.wwxwSave) return;
     var d = e.data.wwxwSave, FS = Capacitor.Plugins.Filesystem, SH = Capacitor.Plugins.Share;
     if (!FS || !SH || typeof d.data !== 'string' || d.data.indexOf('base64,') < 0) return;

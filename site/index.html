@@ -188,6 +188,13 @@
       .tile { padding: 9px 10px 10px; }
       .tile .th { font-size: 14.5px; }
       .tile p { font-size: 12px; }
+      /* In the app (Tom, 16 Dec): every page on one screen, even with big phone text: icon + name tiles, 3 across */
+      .in-app .tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .in-app .tile { padding: 10px 4px; align-items: center; text-align: center; }
+      .in-app .tile .th { flex-direction: column; gap: 5px; font-size: 13.5px; }
+      .in-app .tile svg { width: 26px; height: 26px; }
+      .in-app .tile p { display: none; }
+      .in-app .tiles .t-sk, .in-app .tiles .tile:last-child:nth-child(odd) { grid-column: 2; }
     }
     /* Live BoM warning banner (severe thunderstorms and tropical cyclones) */
     .wbanner { display: none; flex-shrink: 0; background: #5a1414; border-bottom: 1px solid #c62828; color: #ffe3e3;
@@ -387,12 +394,26 @@
     function locate() {
       if (!navigator.geolocation) { askView('Location isn\'t available here: pick a town instead.'); return; }
       body.innerHTML = '<div class="msg">Finding you…</div>';
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        put({ m: 'gps' }); here = { lat: pos.coords.latitude, lng: pos.coords.longitude, gps: true }; draw();
-      }, function (e) {
-        put(null);
-        askView(e && e.code === 1 ? 'Location is turned off for this site or app. Allow it in your settings, or pick a town.' : 'Couldn\'t get your location just now. Try again, or pick a town.');
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+      // 16 Dec (Tom: "my location not working" in the app): never stuck on "Finding you…" (25 s), and in the app the app
+      // itself finds the location (as on its Alerts page) and passes it in; an older app that doesn't answer: the page asks
+      var done = false, ok = function (lat, lng) { if (done) return; done = true; put({ m: 'gps' }); here = { lat: lat, lng: lng, gps: true }; draw(); };
+      var bad = function (code) {
+        if (done) return; done = true; put(null);
+        askView(code === 1 ? 'Location is turned off for this site or app. Allow it in your settings, or pick a town.' : 'Couldn\'t get your location just now. Try again, or pick a town.');
+      };
+      setTimeout(function () { bad(3); }, 25000);
+      var self = function () { navigator.geolocation.getCurrentPosition(function (pos) { ok(pos.coords.latitude, pos.coords.longitude); }, function (e) { bad(e && e.code); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }); };
+      var inApp = false; try { inApp = sessionStorage.getItem('wwxwApp') === '1' && window.parent !== window; } catch (x) {}
+      if (!inApp) { self(); return; }
+      var acked = false, id = 'L' + Date.now();
+      window.addEventListener('message', function on(e) {
+        var d = e.data || {}; if (d.wwxwLocId !== id) return;
+        if (d.ack) { acked = true; return; }
+        window.removeEventListener('message', on);
+        if (d.lat != null) ok(+d.lat, +d.lng); else bad(d.code);
+      });
+      try { window.parent.postMessage({ wwxwLoc: 1, id: id }, '*'); } catch (x) {}
+      setTimeout(function () { if (!acked && !done) self(); }, 1500);
     }
     function fromTown(a) {
       var p = FC && FC.places.filter(function (x) { return x.a === a; })[0];
