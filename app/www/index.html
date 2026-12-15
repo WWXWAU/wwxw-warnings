@@ -819,6 +819,21 @@ function rcReady() {
   window._rcConf = true;
   return rcTime(Promise.resolve(p), first ? 'Setting up ' + STORE : 'Signing in to ' + STORE).then(function () { PS.rcUser = PS.rcid; });
 }
+// 15 Dec: the plan cards show the store's own prices (each person's App Store / Google Play country) before sign-in.
+// Apple's reviewers use a US account: hard-coded A$ prices on the cards didn't match the $ on the purchase sheet.
+function rcPreview() {
+  if (PS.prevAsk || !plusBuyable() || PS.token) return;
+  PS.prevAsk = true;
+  var go = function () { return rcTime(RC.getOfferings(), 'Loading the plans from ' + STORE); };
+  var start;
+  try { start = window._rcConf ? Promise.resolve() : Promise.resolve(RC.configure({ apiKey: RC_KEY[PLAT] })).then(function () { window._rcConf = true; }); }
+  catch (e) { return; }
+  start.then(go).then(function (o) {
+    var pk = (o && o.current && o.current.availablePackages) || [], pv = {};
+    pk.forEach(function (x) { var pr = x.product || {}, k = x.packageType === 'ANNUAL' || /annual|year/i.test(x.identifier) ? 'y' : 'm'; pv[k] = { s: pr.priceString, v: pr.price }; });
+    if (pv.m && pv.y) { PS.prev = pv; if (!PS.token) plusDraw(); }
+  }).catch(function () {});
+}
 function rcLoad() {
   if (!plusBuyable() || !PS.token || PS.plus) return;
   PS.pkgs = null; PS.pkErr = '';
@@ -903,7 +918,12 @@ function plusDraw() {
     // 14 Dec (Tom): plans first, then the email. Tap a plan -> email -> code -> the store's purchase sheet opens for that plan.
     var pick = function (w, b, sm) { return '<button class="pk' + (PS.want === w ? ' on' : '') + '" onclick="plusWant(\'' + w + '\')">' + (w === 'y' ? '<span class="save">Best value</span>' : '') + '<b>' + b + '</b><small>' + sm + '</small></button>'; };
     if (plusBuyable() && !PS.signin) signIn = '<p class="note" style="margin-top:4px"><b>Try it free for 7 days.</b> Cancel any time in ' + STORE + '.</p>'
-      + pick('m', 'Monthly', 'First 7 days free, then A$4.99 a month') + pick('y', 'Yearly', 'First 7 days free, then A$39.99 a year (save a third)');
+      + (function () {   // the store's own prices once loaded (rcPreview), else ours in A$
+          var pv = PS.prev; rcPreview();
+          if (!pv) return pick('m', 'Monthly', 'First 7 days free, then A$4.99 a month') + pick('y', 'Yearly', 'First 7 days free, then A$39.99 a year (save a third)');
+          var sv = pv.m.v && pv.y.v ? Math.round(100 * (1 - pv.y.v / (12 * pv.m.v))) : 0;
+          return pick('m', 'Monthly', 'First 7 days free, then ' + esc(pv.m.s) + ' a month') + pick('y', 'Yearly', 'First 7 days free, then ' + esc(pv.y.s) + ' a year' + (sv >= 5 ? ' (save ' + sv + '%)' : ''));
+        })();
     var form = PS.step === 'code' || PS.want || PS.signin || !plusBuyable();
     if (form) {
       signIn += '<p>' + (PS.want && PS.step !== 'code' ? 'Enter your email to start. Plus then works on the website too, with the same email.'
