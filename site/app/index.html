@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get the West Weather Watchers app</title>
+<meta name="description" content="West Weather Watchers for iPhone and Android: WA rain, weather, rivers, cyclones and alerts for your places.">
+<style>
+  :root { --ink: #12232B; --muted: #5E7680; --accent: #0E7C86; --bg: #EEF3F4; }
+  body { margin: 0; font-family: Lexend, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 460px; margin: 0 auto; padding: 48px 22px; text-align: center; }
+  .logo { display: inline-block; background: var(--ink); border-radius: 16px; padding: 14px 18px; }
+  .logo img { width: 220px; max-width: 60vw; display: block; }
+  h1 { font-size: 24px; margin: 22px 0 6px; }
+  p { color: var(--muted); line-height: 1.5; margin: 0 0 22px; }
+  a.store { display: block; margin: 10px 0; padding: 14px 18px; border-radius: 14px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 17px; }
+  a.store small { display: block; font-weight: 400; font-size: 12px; opacity: .75; }
+  .soon { color: var(--muted); font-size: 14px; }
+  a.home { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <span class="logo"><img src="/brand/wwxw-logo-banner-dark.png" alt="West WX Watchers"></span>
+  <h1>Get the app</h1>
+  <p>WA rain, live weather, rivers, cyclones and alerts for your places, on your phone.</p>
+  <div id="stores"><p class="soon">Loading…</p></div>
+  <p style="margin-top:26px"><a class="home" href="/">Back to westweatherwatchers.com</a></p>
+</main>
+<script>
+/* 15 Dec (Tom): one link (and QR code) for both phones. iPhones go to the App Store, Android to Google Play; a computer
+   sees both buttons. Nothing happens until app-config.json "appsLive" is true (launch day). */
+(function () {
+  var IOS = 'https://apps.apple.com/au/app/id6840835073', AND = 'https://play.google.com/store/apps/details?id=com.westweatherwatchers.app', ua = navigator.userAgent || '';
+  var isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), isAnd = /Android/.test(ua);
+  fetch('/app-config.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (c) {
+    var el = document.getElementById('stores');
+    if (!c.appsLive) { el.innerHTML = '<p class="soon">The app is coming very soon. Follow us on Facebook to hear when it\'s out.</p>'; return; }
+    if (isIos) { location.replace(IOS); return; }
+    if (isAnd) { location.replace(AND); return; }
+    el.innerHTML = '<a class="store" href="' + IOS + '"><small>Download on the</small>App Store</a><a class="store" href="' + AND + '"><small>Get it on</small>Google Play</a>';
+  });
+})();
+</script>
+</body>
+</html>
