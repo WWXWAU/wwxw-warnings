@@ -1,0 +1,13 @@
+name: tmp-ascid
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { KID: '${{ secrets.ASC_KEY_ID }}', ISS: '${{ secrets.ASC_ISSUER_ID }}', P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          printf '%s' "$P8" > /tmp/k.p8
+          T=$(python3 app/ios-patch/asc-jwt.py /tmp/k.p8 "$KID" "$ISS"); rm -f /tmp/k.p8
+          curl -s -H "Authorization: Bearer $T" "https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.westweatherwatchers.app" | python3 -c "import json,sys;a=json.load(sys.stdin)['data'][0];print('APPLEID',a['id'],a['attributes']['name'])"
