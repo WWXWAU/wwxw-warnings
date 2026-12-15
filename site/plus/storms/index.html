@@ -77,7 +77,6 @@
 
   <main>
     <h1>Storm outlook</h1>
-    <p class="sub" id="sub">WWXW Plus · where storms are expected, from the same outlook as your storm alerts</p>
     <div id="box"><p class="sub">Loading the storm outlook…</p></div>
   </main>
   <script src="/plus.js"></script>
@@ -222,9 +221,12 @@
       if (map) { try { map.remove(); } catch (e) {} map = null; }   // a fresh outlook replacing the saved one
       var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
       day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
-      box.innerHTML = '<div class="days" id="days"></div><div class="mapw"><div id="map"></div><button class="rd" id="rd" type="button" aria-pressed="false">Roads</button></div><div id="tap" hidden></div>'
-        + '<div class="key">' + LV.map(function (L, i) { return '<span><i style="background:' + (i ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
+      // Tom 15 Dec: your places first (above the map), key starts with severe
+      box.innerHTML = '<div class="days" id="days"></div>'
         + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
+        + '<p class="sub" style="margin:8px 0 6px">See map below.</p>'
+        + '<div class="mapw"><div id="map"></div><button class="rd" id="rd" type="button" aria-pressed="false">Roads</button></div><div id="tap" hidden></div>'
+        + '<div class="key">' + LV.slice().reverse().map(function (L) { return '<span><i style="background:' + (L[0] !== -1 ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
         + '<div class="card" style="margin-top:16px"><h3>How the outlook gets smarter every day</h3>'
         + '<p>We don\'t just pass on one model. Several of the world\'s leading weather models are run through our own storm checks, side by side, and an area is only marked likely when enough of them agree.</p>'
         + '<p>Every morning, yesterday\'s outlook is checked against real lightning across the whole state, square by square. What we got right, what we missed and where we over-called it is all recorded.</p>'
