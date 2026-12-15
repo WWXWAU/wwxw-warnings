@@ -56,14 +56,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .kb{border-top:1px solid var(--line);padding:12px 14px 14px;display:none;flex-direction:column;gap:12px;}
 .kind.on .kb{display:flex;}
 .lbl{font-size:12.5px;color:var(--muted);margin-bottom:6px;display:block;}
-.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
-.chips.c4{grid-template-columns:repeat(4,minmax(0,1fr));}
-.chips.c6{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;}
-.chips.c7{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
-.chips.c2{grid-template-columns:repeat(2,minmax(0,1fr));}
-.chips button{padding:3px 4px;font-size:13px;min-height:32px;}   /* smaller pills (Tom, 15 Dec) */
+.chips{display:flex;flex-wrap:wrap;gap:6px;}   /* small pills at their own width, not stretched (Tom, 15 Dec: "still massive") */
+.chips button{padding:2px 12px;font-size:13px;min-height:28px;line-height:1.2;}
 .chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:600;}
-.chips.c7 button{border-radius:12px;padding:3px 0;}
+.chips.c7 button{border-radius:999px;padding:0;width:32px;}
 label.ck{display:flex;gap:12px;align-items:center;font-size:14.5px;cursor:pointer;}
 label.ck input{accent-color:var(--accent);width:20px;height:20px;flex:none;margin:0;}
 label.ck small{display:block;color:var(--muted);font-size:12.5px;}
