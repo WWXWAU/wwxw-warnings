@@ -2299,176 +2299,55 @@
    "id": "IDW21034",
    "product": "IDW21034",
    "type": "Severe Thunderstorm Warning",
-   "status": "current",
-   "headline": "Severe Thunderstorm Warning for Goldfields forecast district",
-   "sent": "2026-12-16T12:27:58+00:00",
-   "expires": "2026-12-16T15:27:56+00:00",
-   "hazards": [
-    "damaging winds",
-    "heavy rainfall"
-   ],
+   "status": "cancelled",
+   "headline": "Cancellation of Severe Thunderstorm Warning for Goldfields forecast district",
+   "sent": "2026-12-16T13:12:05+00:00",
+   "expires": "2026-12-16T16:12:01+00:00",
+   "hazards": [],
    "districts": [
     "Goldfields"
    ],
-   "towns": [
-    "Kalgoorlie",
-    "Menzies"
-   ],
-   "townsPlaced": [
-    "Kalgoorlie",
-    "Menzies"
-   ],
-   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Kalgoorlie and Menzies.",
-   "areaSource": "image",
+   "towns": [],
+   "townsPlaced": [],
+   "description": "This warning is now cancelled.",
+   "areaSource": "districts",
    "area": {
     "type": "Polygon",
     "coordinates": [
      [
       [
-       120.711,
-       -30.608
+       123.267,
+       -32.565
       ],
       [
-       120.734,
-       -30.544
+       120.554,
+       -32.569
       ],
       [
-       120.735,
-       -30.338
+       120.554,
+       -32.765
       ],
       [
-       120.83,
-       -29.986
+       120.01,
+       -32.765
       ],
       [
-       120.831,
-       -29.823
+       120.017,
+       -26.001
       ],
       [
-       120.854,
-       -29.754
+       126.11,
+       -30.151
       ],
       [
-       120.855,
-       -29.53
-      ],
-      [
-       120.877,
-       -29.473
-      ],
-      [
-       120.885,
-       -29.373
-      ],
-      [
-       120.93,
-       -29.333
-      ],
-      [
-       121.128,
-       -29.248
-      ],
-      [
-       121.375,
-       -29.248
-      ],
-      [
-       121.529,
-       -29.293
-      ],
-      [
-       121.594,
-       -29.366
-      ],
-      [
-       121.622,
-       -29.46
-      ],
-      [
-       121.62,
-       -29.71
-      ],
-      [
-       121.672,
-       -29.814
-      ],
-      [
-       121.672,
-       -29.928
-      ],
-      [
-       121.65,
-       -29.985
-      ],
-      [
-       121.643,
-       -30.092
-      ],
-      [
-       121.648,
-       -30.592
-      ],
-      [
-       121.62,
-       -30.656
-      ],
-      [
-       121.543,
-       -30.731
-      ],
-      [
-       121.54,
-       -30.857
-      ],
-      [
-       121.418,
-       -30.953
-      ],
-      [
-       121.206,
-       -30.953
-      ],
-      [
-       121.133,
-       -30.929
-      ],
-      [
-       120.974,
-       -30.93
-      ],
-      [
-       120.904,
-       -30.908
-      ],
-      [
-       120.761,
-       -30.829
-      ],
-      [
-       120.711,
-       -30.72
-      ],
-      [
-       120.711,
-       -30.608
+       123.267,
+       -32.565
       ]
      ]
     ]
    },
-   "bomUrl": "https://www.bom.gov.au/products/IDW21034.shtml",
-   "image": "img/IDW21044.png",
-   "people": 29392,
-   "peopleTowns": [
-    "Kalgoorlie",
-    "Menzies",
-    "Mount Burges",
-    "Kookynie",
-    "Ora Banda",
-    "Kanowna"
-   ],
-   "post": "img/IDW21034-202612161227-post.png",
-   "story": "img/IDW21034-202612161227-story.png"
+   "bomUrl": "https://www.bom.gov.au/products/IDW21034.shtml"
   }
  ],
- "updated": "2026-12-16T12:30:05+00:00"
+ "updated": "2026-12-16T13:13:05+00:00"
 }
