@@ -380,7 +380,7 @@ function body(k) {
     + ck('rain.r60', 'A gauge gets <b>30 mm+ in an hour</b>') + ck('rain.r180', 'A gauge gets <b>50 mm+ in 3 hours</b>');
   if (k === 'wind') return '<div><span class="lbl">How far around each place</span>' + chips('wind.km', KM, P.wind.km) + '<p class="hint" style="margin-top:6px">Near me is within 25 km.</p></div>'
     + ck('wind.bom', 'The Bureau warns of damaging winds')
-    + '<div><span class="lbl">A station records a gust of (km/h)</span>' + chips('wind.gust', [[70, '70+'], [90, '90+'], [100, '100+'], [125, '125+']], P.wind.gust, 'c4')
+    + '<div><span class="lbl">A station records a gust of (km/h)</span>' + chips('wind.gust', [[0, 'Off'], [70, '70+'], [90, '90+'], [100, '100+'], [125, '125+']], P.wind.gust || 0, 'c4')   /* 16 Dec: Off, now the "No gust alerts" link is gone */
     + '</div>';
   if (k === 'lt') return '<div><span class="lbl">Strikes within</span>' + chips('lt.km', [[10, '10 km'], [20, '20 km'], [50, '50 km']], P.lt.km)
     + '<p class="hint" style="margin-top:6px">From the Blitzortung lightning network. At most one alert every 2 hours for each place.</p></div>';
