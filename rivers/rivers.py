@@ -134,6 +134,28 @@ def kiwis_history(ids, days=8):
     return out
 
 
+# 16 Dec (Tom): "not tidal at all" (Dimond Gorge, 250 km inland, its daily ups and downs fooled the test). Only a gauge
+# within TIDE_KM of the sea can be tidal; inland, any up and down is the river.
+TIDE_KM = 50
+_COAST = None
+def coast_km(lat, lng):
+    global _COAST
+    if _COAST is None:
+        _COAST = []
+        try:
+            import os
+            st = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'wxvideo', 'aus_states.json')))
+            g = st['Western Australia']; polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
+            for poly in polys:
+                for x, y in poly[0][::3]:
+                    if x < 128.98: _COAST.append((y, x))   # the coast, not the NT/SA border (129 E)
+        except Exception as e:
+            log('Coastline not loaded (%s): every gauge may be tidal' % e)
+    if not _COAST: return 0
+    c = math.cos(math.radians(lat))
+    return min(math.hypot(lat - y, (lng - x) * c) for y, x in _COAST) * 111.2
+
+
 def tidal(v):
     """A tide gauge (estuary, weir pool below a weir): the level swings up and down twice a day. Count the swings of
     5 cm or more over the last three days (Perth tides are mostly once a day); three or more and the 'rising' is the tide, not a flood."""
@@ -1180,7 +1202,7 @@ def main(out_dir):
             try: g['age'] = round((now - dt.datetime.fromisoformat(g['at'])).total_seconds() / 3600, 1)
             except Exception: g['age'] = None  # noqa: BLE001
             g['off_air'] = g['age'] is None or g['age'] > 48
-        g['tidal'] = g['id'] in TIDAL or g['id'] not in NOT_TIDAL and tidal([v for k, v in sorted(hh.items()) if k >= (now - dt.timedelta(hours=72)).strftime('%Y-%m-%dT%H:00')])
+        g['tidal'] = g['id'] in TIDAL or g['id'] not in NOT_TIDAL and coast_km(g['lat'], g['lng']) <= TIDE_KM and tidal([v for k, v in sorted(hh.items()) if k >= (now - dt.timedelta(hours=72)).strftime('%Y-%m-%dT%H:00')])
         # the rise over the last 3 hours, per hour (steadier than one hour's change)
         g['r3'] = None
         if g.get('at'):
