@@ -2301,138 +2301,174 @@
    "type": "Severe Thunderstorm Warning",
    "status": "current",
    "headline": "Severe Thunderstorm Warning for Goldfields forecast district",
-   "sent": "2026-12-16T11:16:06+00:00",
-   "expires": "2026-12-16T14:16:00+00:00",
+   "sent": "2026-12-16T12:27:58+00:00",
+   "expires": "2026-12-16T15:27:56+00:00",
    "hazards": [
     "damaging winds",
-    "heavy rainfall",
-    "large hail"
+    "heavy rainfall"
    ],
    "districts": [
     "Goldfields"
    ],
    "towns": [
+    "Kalgoorlie",
     "Menzies"
    ],
    "townsPlaced": [
+    "Kalgoorlie",
     "Menzies"
    ],
-   "description": "Severe thunderstorms are likely to produce damaging winds, heavy rainfall that may lead to flash flooding and large hailstones in the warning area over the next several hours. Locations which may be affected include Menzies.",
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Kalgoorlie and Menzies.",
    "areaSource": "image",
    "area": {
     "type": "Polygon",
     "coordinates": [
      [
       [
-       120.593,
-       -29.48
+       120.711,
+       -30.608
       ],
       [
-       120.594,
-       -29.252
+       120.734,
+       -30.544
       ],
       [
-       120.682,
-       -29.169
+       120.735,
+       -30.338
       ],
       [
-       120.744,
-       -29.143
+       120.83,
+       -29.986
       ],
       [
-       120.99,
-       -29.143
+       120.831,
+       -29.823
       ],
       [
-       121.143,
-       -29.187
+       120.854,
+       -29.754
       ],
       [
-       121.244,
-       -29.232
+       120.855,
+       -29.53
       ],
       [
-       121.426,
-       -29.391
+       120.877,
+       -29.473
       ],
       [
-       121.525,
-       -29.625
+       120.885,
+       -29.373
       ],
       [
-       121.51,
-       -29.729
+       120.93,
+       -29.333
       ],
       [
-       121.55,
-       -29.816
+       121.128,
+       -29.248
       ],
       [
-       121.6,
-       -30.052
+       121.375,
+       -29.248
       ],
       [
-       121.6,
-       -30.323
+       121.529,
+       -29.293
       ],
       [
-       121.574,
-       -30.449
+       121.594,
+       -29.366
       ],
       [
-       121.554,
-       -30.475
+       121.622,
+       -29.46
       ],
       [
-       121.477,
-       -30.539
+       121.62,
+       -29.71
       ],
       [
-       121.351,
-       -30.581
+       121.672,
+       -29.814
       ],
       [
-       120.96,
-       -30.581
+       121.672,
+       -29.928
       ],
       [
-       120.807,
-       -30.533
+       121.65,
+       -29.985
       ],
       [
-       120.763,
-       -30.475
+       121.643,
+       -30.092
       ],
       [
-       120.713,
-       -30.333
+       121.648,
+       -30.592
       ],
       [
-       120.615,
-       -29.973
+       121.62,
+       -30.656
       ],
       [
-       120.614,
-       -29.546
+       121.543,
+       -30.731
       ],
       [
-       120.593,
-       -29.48
+       121.54,
+       -30.857
+      ],
+      [
+       121.418,
+       -30.953
+      ],
+      [
+       121.206,
+       -30.953
+      ],
+      [
+       121.133,
+       -30.929
+      ],
+      [
+       120.974,
+       -30.93
+      ],
+      [
+       120.904,
+       -30.908
+      ],
+      [
+       120.761,
+       -30.829
+      ],
+      [
+       120.711,
+       -30.72
+      ],
+      [
+       120.711,
+       -30.608
       ]
      ]
     ]
    },
    "bomUrl": "https://www.bom.gov.au/products/IDW21034.shtml",
    "image": "img/IDW21044.png",
-   "people": 121,
+   "people": 29392,
    "peopleTowns": [
+    "Kalgoorlie",
     "Menzies",
+    "Mount Burges",
+    "Kookynie",
     "Ora Banda",
     "Kanowna"
    ],
-   "post": "img/IDW21034-202612161116-post.png",
-   "story": "img/IDW21034-202612161116-story.png"
+   "post": "img/IDW21034-202612161227-post.png",
+   "story": "img/IDW21034-202612161227-story.png"
   }
  ],
- "updated": "2026-12-16T12:05:13+00:00"
+ "updated": "2026-12-16T12:30:05+00:00"
 }
