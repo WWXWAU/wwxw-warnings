@@ -1,60 +1,6 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [
-  {
-   "id": "IDW21034",
-   "product": "IDW21034",
-   "type": "Severe Thunderstorm Warning",
-   "status": "cancelled",
-   "headline": "Cancellation of Severe Thunderstorm Warning for Goldfields forecast district",
-   "sent": "2026-12-16T13:12:05+00:00",
-   "expires": "2026-12-16T16:12:01+00:00",
-   "hazards": [],
-   "districts": [
-    "Goldfields"
-   ],
-   "towns": [],
-   "townsPlaced": [],
-   "description": "This warning is now cancelled.",
-   "areaSource": "districts",
-   "area": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       123.267,
-       -32.565
-      ],
-      [
-       120.554,
-       -32.569
-      ],
-      [
-       120.554,
-       -32.765
-      ],
-      [
-       120.01,
-       -32.765
-      ],
-      [
-       120.017,
-       -26.001
-      ],
-      [
-       126.11,
-       -30.151
-      ],
-      [
-       123.267,
-       -32.565
-      ]
-     ]
-    ]
-   },
-   "bomUrl": "https://www.bom.gov.au/products/IDW21034.shtml"
-  }
- ],
- "updated": "2026-12-16T16:21:09+00:00"
+ "warnings": [],
+ "updated": "2026-12-16T17:22:06+00:00"
 }
