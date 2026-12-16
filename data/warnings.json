@@ -444,7 +444,145 @@
    ],
    "post": "img/IDW21033-202612161027-post.png",
    "story": "img/IDW21033-202612161027-story.png"
+  },
+  {
+   "id": "IDW21034",
+   "product": "IDW21034",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Goldfields forecast district",
+   "sent": "2026-12-16T11:16:06+00:00",
+   "expires": "2026-12-16T14:16:00+00:00",
+   "hazards": [
+    "damaging winds",
+    "heavy rainfall",
+    "large hail"
+   ],
+   "districts": [
+    "Goldfields"
+   ],
+   "towns": [
+    "Menzies"
+   ],
+   "townsPlaced": [
+    "Menzies"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds, heavy rainfall that may lead to flash flooding and large hailstones in the warning area over the next several hours. Locations which may be affected include Menzies.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       120.593,
+       -29.48
+      ],
+      [
+       120.594,
+       -29.252
+      ],
+      [
+       120.682,
+       -29.169
+      ],
+      [
+       120.744,
+       -29.143
+      ],
+      [
+       120.99,
+       -29.143
+      ],
+      [
+       121.143,
+       -29.187
+      ],
+      [
+       121.244,
+       -29.232
+      ],
+      [
+       121.426,
+       -29.391
+      ],
+      [
+       121.525,
+       -29.625
+      ],
+      [
+       121.51,
+       -29.729
+      ],
+      [
+       121.55,
+       -29.816
+      ],
+      [
+       121.6,
+       -30.052
+      ],
+      [
+       121.6,
+       -30.323
+      ],
+      [
+       121.574,
+       -30.449
+      ],
+      [
+       121.554,
+       -30.475
+      ],
+      [
+       121.477,
+       -30.539
+      ],
+      [
+       121.351,
+       -30.581
+      ],
+      [
+       120.96,
+       -30.581
+      ],
+      [
+       120.807,
+       -30.533
+      ],
+      [
+       120.763,
+       -30.475
+      ],
+      [
+       120.713,
+       -30.333
+      ],
+      [
+       120.615,
+       -29.973
+      ],
+      [
+       120.614,
+       -29.546
+      ],
+      [
+       120.593,
+       -29.48
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21034.shtml",
+   "image": "img/IDW21044.png",
+   "people": 121,
+   "peopleTowns": [
+    "Menzies",
+    "Ora Banda",
+    "Kanowna"
+   ],
+   "post": "img/IDW21034-202612161116-post.png",
+   "story": "img/IDW21034-202612161116-story.png"
   }
  ],
- "updated": "2026-12-16T10:29:13+00:00"
+ "updated": "2026-12-16T11:17:15+00:00"
 }
