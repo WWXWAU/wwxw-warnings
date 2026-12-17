@@ -7,135 +7,264 @@
    "product": "IDW21033",
    "type": "Severe Thunderstorm Warning",
    "status": "current",
-   "headline": "Severe Thunderstorm Warning for Central Wheat Belt forecast district",
-   "sent": "2026-12-17T05:34:59+00:00",
-   "expires": "2026-12-17T08:34:55+00:00",
+   "headline": "Severe Thunderstorm Warning for Central West and Central Wheat Belt forecast districts",
+   "sent": "2026-12-17T06:04:27+00:00",
+   "expires": "2026-12-17T09:04:25+00:00",
    "hazards": [
     "damaging winds",
     "heavy rainfall"
    ],
    "districts": [
+    "Central West",
     "Central Wheat Belt"
    ],
    "towns": [
     "Merredin",
+    "Dalwallinu",
+    "Wongan Hills",
+    "Morawa",
     "Bruce Rock",
     "Kellerberrin"
    ],
    "townsPlaced": [
     "Merredin",
+    "Dalwallinu",
+    "Wongan Hills",
+    "Morawa",
     "Bruce Rock",
     "Kellerberrin"
    ],
-   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Merredin, Bruce Rock and Kellerberrin.",
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Merredin, Dalwallinu, Wongan Hills, Morawa, Bruce Rock and Kellerberrin.",
    "areaSource": "image",
    "area": {
-    "type": "Polygon",
+    "type": "MultiPolygon",
     "coordinates": [
      [
       [
-       117.494,
-       -31.651
-      ],
+       [
+        117.572,
+        -31.728
+       ],
+       [
+        117.571,
+        -31.587
+       ],
+       [
+        117.602,
+        -31.492
+       ],
+       [
+        117.63,
+        -31.455
+       ],
+       [
+        117.729,
+        -31.398
+       ],
+       [
+        117.864,
+        -31.348
+       ],
+       [
+        118.179,
+        -31.307
+       ],
+       [
+        118.322,
+        -31.307
+       ],
+       [
+        118.44,
+        -31.35
+       ],
+       [
+        118.547,
+        -31.444
+       ],
+       [
+        118.575,
+        -31.512
+       ],
+       [
+        118.618,
+        -31.563
+       ],
+       [
+        118.635,
+        -31.635
+       ],
+       [
+        118.591,
+        -31.741
+       ],
+       [
+        118.439,
+        -31.871
+       ],
+       [
+        118.267,
+        -31.951
+       ],
+       [
+        118.122,
+        -31.979
+       ],
+       [
+        117.932,
+        -31.979
+       ],
+       [
+        117.817,
+        -31.95
+       ],
+       [
+        117.722,
+        -31.896
+       ],
+       [
+        117.624,
+        -31.814
+       ],
+       [
+        117.572,
+        -31.728
+       ]
+      ]
+     ],
+     [
       [
-       117.495,
-       -31.599
-      ],
-      [
-       117.543,
-       -31.504
-      ],
-      [
-       117.648,
-       -31.428
-      ],
-      [
-       117.804,
-       -31.374
-      ],
-      [
-       118.122,
-       -31.333
-      ],
-      [
-       118.263,
-       -31.334
-      ],
-      [
-       118.405,
-       -31.387
-      ],
-      [
-       118.476,
-       -31.448
-      ],
-      [
-       118.497,
-       -31.512
-      ],
-      [
-       118.561,
-       -31.594
-      ],
-      [
-       118.56,
-       -31.673
-      ],
-      [
-       118.526,
-       -31.756
-      ],
-      [
-       118.332,
-       -31.923
-      ],
-      [
-       118.202,
-       -31.979
-      ],
-      [
-       118.04,
-       -32.005
-      ],
-      [
-       117.803,
-       -31.991
-      ],
-      [
-       117.661,
-       -31.924
-      ],
-      [
-       117.589,
-       -31.863
-      ],
-      [
-       117.522,
-       -31.777
-      ],
-      [
-       117.494,
-       -31.651
+       [
+        115.404,
+        -29.124
+       ],
+       [
+        115.421,
+        -28.922
+       ],
+       [
+        115.499,
+        -28.847
+       ],
+       [
+        115.622,
+        -28.831
+       ],
+       [
+        115.739,
+        -28.921
+       ],
+       [
+        115.884,
+        -29.131
+       ],
+       [
+        115.917,
+        -29.225
+       ],
+       [
+        115.99,
+        -29.289
+       ],
+       [
+        116.265,
+        -29.699
+       ],
+       [
+        116.733,
+        -30.244
+       ],
+       [
+        116.775,
+        -30.325
+       ],
+       [
+        116.857,
+        -30.376
+       ],
+       [
+        117.405,
+        -30.861
+       ],
+       [
+        117.438,
+        -30.978
+       ],
+       [
+        117.411,
+        -31.031
+       ],
+       [
+        117.257,
+        -31.134
+       ],
+       [
+        117.087,
+        -31.187
+       ],
+       [
+        116.936,
+        -31.2
+       ],
+       [
+        116.816,
+        -31.162
+       ],
+       [
+        116.65,
+        -31.07
+       ],
+       [
+        116.382,
+        -30.832
+       ],
+       [
+        116.116,
+        -30.562
+       ],
+       [
+        116.08,
+        -30.48
+       ],
+       [
+        116.008,
+        -30.416
+       ],
+       [
+        115.806,
+        -30.109
+       ],
+       [
+        115.511,
+        -29.529
+       ],
+       [
+        115.42,
+        -29.249
+       ],
+       [
+        115.404,
+        -29.124
+       ]
       ]
      ]
     ]
    },
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
    "image": "img/IDW21041.png",
-   "people": 5066,
+   "people": 9803,
    "peopleTowns": [
     "Merredin",
     "Kellerberrin",
+    "Wongan Hills",
+    "Dalwallinu",
     "Bruce Rock",
-    "Shackleton",
-    "Nangeenan",
-    "Doodlakine",
-    "Nokaning",
-    "Hines Hill"
+    "Carnamah",
+    "Mingenew",
+    "Three Springs"
    ],
-   "post": "img/IDW21033-202612170534-post.png",
-   "story": "img/IDW21033-202612170534-story.png"
+   "post": "img/IDW21033-202612170604-post.png",
+   "story": "img/IDW21033-202612170604-story.png"
   }
  ],
- "updated": "2026-12-17T05:36:02+00:00"
+ "updated": "2026-12-17T06:06:01+00:00"
 }
