@@ -407,6 +407,7 @@
     function fitAll() {
       var b = new maplibregl.LngLatBounds(); SYS.forEach(function (o) { pointsOf(o).forEach(function (p) { b.extend([lng(p.lng), p.lat]); }); });
       b.extend([113, -35]); b.extend([129, -12]);   // WA always in view, so it's clear where they are
+      if (chW) { b.extend([108, -30]); b.extend([140, -8]); }   // 18 Dec: with the chance shading on, the northern waters where lows form
       map.fitBounds(b, { padding: 24, maxZoom: 5, duration: 0 });
     }
     // land: everything that isn't water (the tiles' water layer is drawn over a land-coloured background)

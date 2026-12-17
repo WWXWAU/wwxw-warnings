@@ -13,7 +13,7 @@ jobs:
             p.on('pageerror', e => console.log('ERR', e.message));
             await p.goto('https://westweatherwatchers.com/tc/?app=1&v=' + Date.now(), { waitUntil: 'networkidle', timeout: 90000 }); await p.waitForTimeout(6000);
             console.log('ctl', await p.evaluate(() => { const c = document.getElementById('chctl'); return c ? (c.hidden ? 'hidden' : 'shown') : 'none'; }));
-            await p.screenshot({ path: 'd1.png' });
+            await p.screenshot({ path: "d1.png" });
             await p.evaluate(() => document.querySelector('#chctl button[data-w="2"]').click()); await p.waitForTimeout(2500); await p.screenshot({ path: 'd2.png' });
             await b.close(); })();
           JS
