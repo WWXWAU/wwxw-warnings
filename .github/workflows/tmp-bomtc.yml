@@ -5,6 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s --max-time 60 --list-only "ftp://ftp.bom.gov.au/anon/gen/fwo/" > list.txt
-          echo "=====NAMES"; grep -E "^ID(W|D|Q|N)(1|2)0[6-9][0-9]{2}" list.txt | tr '\n' ' '
-          for p in IDW10810 IDD10810 IDQ10810 IDW10800 IDW60280 IDD10800; do for e in txt xml; do echo "=====$p.$e"; curl -s --max-time 20 "ftp://ftp.bom.gov.au/anon/gen/fwo/$p.$e" | head -c 2500; echo; done; done
+          for d in fwo difacs radar_transparencies; do curl -s --max-time 90 --list-only "ftp://ftp.bom.gov.au/anon/gen/$d/" > $d.txt || true; echo "=====$d $(wc -l < $d.txt)"; grep -E "108[0-9]{2}|1090|IDW1[0-9]{4}|IDD1[0-9]{4}" $d.txt | tr '\n' ' ' | cut -c1-3000; echo; done
