@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for p in IDW10800 IDD10610 IDQ10810; do echo "=====$p"; curl -s --max-time 60 "ftp://ftp.bom.gov.au/anon/gen/fwo/$p.txt" | head -80; done
-          echo "=====LIST"; curl -s --max-time 60 --list-only "ftp://ftp.bom.gov.au/anon/gen/fwo/" | grep -E "^ID(W|D|Q)1(08|06)" | head -40
+          curl -s --max-time 60 --list-only "ftp://ftp.bom.gov.au/anon/gen/fwo/" > list.txt; wc -l list.txt
+          for p in $(grep -E "^ID(W|D|Q)[0-9]+\.txt$" list.txt); do h=$(curl -s --max-time 20 "ftp://ftp.bom.gov.au/anon/gen/fwo/$p" | head -c 1500 | tr '\n' ' '); if echo "$h" | grep -qi "cyclone outlook\|tropical cyclone"; then echo "=====$p"; echo "$h" | cut -c1-400; fi; done
