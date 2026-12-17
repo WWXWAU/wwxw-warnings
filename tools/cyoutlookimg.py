@@ -246,7 +246,7 @@ def overlay(g, out):
     if not g or not g.get('d'):
         return None
     v = decode(g); H, W = v.shape; k = max(1, min(6, 1800 // max(W, H)))
-    im = Image.fromarray(np.clip(v * 2.5, 0, 255).astype(np.uint8), 'L').resize((W * k, H * k), Image.BILINEAR).filter(ImageFilter.GaussianBlur(0.35 * k))
+    im = Image.fromarray(np.clip(v * 2.5, 0, 255).astype(np.uint8), 'L').resize((W * k, H * k), Image.BICUBIC).filter(ImageFilter.GaussianBlur(0.9 * k))   # 18 Dec: about a grid cell, so band edges are smooth, not stepped
     p = np.array(im).astype(np.float32) / 2.5
     rgba = np.zeros((H * k, W * k, 4), np.uint8)
     for lo, hi in [(5, 10), (10, 20), (20, 30), (30, 40), (40, 50), (50, 60), (60, 70), (70, 80), (80, 90), (90, 101)]:
