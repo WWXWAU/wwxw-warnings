@@ -7,160 +7,198 @@
    "product": "IDW21033",
    "type": "Severe Thunderstorm Warning",
    "status": "current",
-   "headline": "Severe Thunderstorm Warning for Great Southern and Central Wheat Belt forecast districts",
-   "sent": "2026-12-17T10:04:27+00:00",
-   "expires": "2026-12-17T13:04:25+00:00",
+   "headline": "Severe Thunderstorm Warning for South Coastal, Great Southern and Central Wheat Belt forecast districts",
+   "sent": "2026-12-17T10:31:19+00:00",
+   "expires": "2026-12-17T13:31:16+00:00",
    "hazards": [
     "damaging winds",
     "heavy rainfall"
    ],
    "districts": [
-    "Lower West",
+    "South Coastal",
     "Great Southern",
     "Central Wheat Belt"
    ],
    "towns": [
+    "Katanning",
+    "Narrogin",
     "Corrigin",
-    "Beverley",
-    "Pingelly"
+    "Lake Grace",
+    "Wagin",
+    "Beverley"
    ],
    "townsPlaced": [
+    "Katanning",
+    "Narrogin",
     "Corrigin",
-    "Beverley",
-    "Pingelly"
+    "Lake Grace",
+    "Wagin",
+    "Beverley"
    ],
-   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Corrigin, Beverley and Pingelly.  \n          \n          \n          Severe thunderstorms are no longer occurring in the Lower West district and the warning for this district is CANCELLED.",
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Katanning, Narrogin, Corrigin, Lake Grace, Wagin and Beverley.  \n          \n          \n          QUAIRADING AIRPORT recorded 29.8mm in 30min to 17:32 pm.",
    "areaSource": "image",
    "area": {
     "type": "Polygon",
     "coordinates": [
      [
       [
-       116.518,
-       -32.31
+       116.659,
+       -32.699
       ],
       [
-       116.549,
-       -32.231
+       116.657,
+       -32.536
       ],
       [
-       116.611,
+       116.706,
+       -32.358
+      ],
+      [
+       116.756,
+       -32.263
+      ],
+      [
+       116.859,
        -32.162
       ],
       [
-       116.735,
+       116.936,
+       -32.111
+      ],
+      [
+       117.05,
+       -32.092
+      ],
+      [
+       117.125,
        -32.058
       ],
       [
-       116.889,
-       -31.993
+       117.405,
+       -32.018
       ],
       [
-       117.25,
-       -31.953
+       117.952,
+       -32.018
       ],
       [
-       117.573,
-       -31.994
+       118.156,
+       -32.059
       ],
       [
-       117.696,
-       -32.048
+       118.391,
+       -32.139
       ],
       [
-       117.826,
-       -32.157
+       118.58,
+       -32.245
       ],
       [
-       117.926,
-       -32.306
+       118.82,
+       -32.435
       ],
       [
-       117.95,
-       -32.415
+       119.026,
+       -32.727
       ],
       [
-       117.999,
-       -32.484
+       119.086,
+       -32.961
       ],
       [
-       118.018,
-       -32.558
+       119.086,
+       -33.046
       ],
       [
-       118.035,
-       -32.687
+       119.07,
+       -33.14
       ],
       [
-       118.018,
-       -32.76
+       119.016,
+       -33.229
       ],
       [
-       117.984,
-       -32.818
+       119.007,
+       -33.297
       ],
       [
-       117.924,
-       -32.854
+       118.932,
+       -33.424
       ],
       [
-       117.689,
-       -32.919
+       118.623,
+       -33.668
       ],
       [
-       117.513,
-       -32.906
+       118.442,
+       -33.744
       ],
       [
-       117.304,
-       -32.92
+       118.368,
+       -33.751
       ],
       [
-       117.234,
-       -32.945
+       118.234,
+       -33.798
       ],
       [
-       117.116,
-       -32.945
+       118.148,
+       -33.811
       ],
       [
-       116.907,
-       -32.906
+       117.808,
+       -33.811
       ],
       [
-       116.753,
-       -32.805
+       117.588,
+       -33.76
       ],
       [
-       116.624,
-       -32.642
+       117.357,
+       -33.67
       ],
       [
-       116.519,
-       -32.399
+       117.181,
+       -33.564
       ],
       [
-       116.518,
-       -32.31
+       117.047,
+       -33.453
+      ],
+      [
+       116.859,
+       -33.217
+      ],
+      [
+       116.767,
+       -33.063
+      ],
+      [
+       116.674,
+       -32.829
+      ],
+      [
+       116.659,
+       -32.699
       ]
      ]
     ]
    },
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
    "image": "img/IDW21041.png",
-   "people": 10847,
+   "people": 19729,
    "peopleTowns": [
     "Narrogin",
-    "Beverley",
+    "Katanning",
+    "Wagin",
+    "Williams",
     "Pingelly",
     "Corrigin",
     "Brookton",
-    "Quairading",
-    "Cuballing",
-    "Wickepin"
+    "Lake Grace"
    ],
-   "post": "img/IDW21033-0-202612171004-post.png",
-   "story": "img/IDW21033-0-202612171004-story.png"
+   "post": "img/IDW21033-0-202612171031-post.png",
+   "story": "img/IDW21033-0-202612171031-story.png"
   },
   {
    "id": "IDW21033-1",
@@ -168,8 +206,8 @@
    "type": "Severe Thunderstorm Warning",
    "status": "cancelled",
    "headline": "Cancellation of Severe Thunderstorm Warning for Lower West forecast district",
-   "sent": "2026-12-17T10:04:27+00:00",
-   "expires": "2026-12-17T13:04:25+00:00",
+   "sent": "2026-12-17T10:31:19+00:00",
+   "expires": "2026-12-17T13:31:16+00:00",
    "hazards": [],
    "districts": [
     "Lower West"
@@ -702,5 +740,5 @@
    "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
   }
  ],
- "updated": "2026-12-17T10:06:04+00:00"
+ "updated": "2026-12-17T10:32:57+00:00"
 }
