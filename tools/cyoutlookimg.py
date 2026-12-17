@@ -240,6 +240,27 @@ def render(g, days, t0, out, land, states, sets=None, n=None, area=None):
     print('saved', out, 'peak', pk)
 
 
+def overlay(g, out):
+    """18 Dec (Tom): the chance shading for the app's cyclone map: a see-through PNG on the grid's own corners (rows are
+    even in Mercator, so a map image source places it exactly). Returns its corners [[w,n],[e,n],[e,s],[w,s]] and the peak."""
+    if not g or not g.get('d'):
+        return None
+    v = decode(g); H, W = v.shape; k = max(1, min(6, 1800 // max(W, H)))
+    im = Image.fromarray(np.clip(v * 2.5, 0, 255).astype(np.uint8), 'L').resize((W * k, H * k), Image.BILINEAR).filter(ImageFilter.GaussianBlur(0.35 * k))
+    p = np.array(im).astype(np.float32) / 2.5
+    rgba = np.zeros((H * k, W * k, 4), np.uint8)
+    for lo, hi in [(5, 10), (10, 20), (20, 30), (30, 40), (40, 50), (50, 60), (60, 70), (70, 80), (80, 90), (90, 101)]:
+        m = (p >= lo) & (p < hi)
+        if m.any():
+            rgba[m, :3] = colour((lo + min(hi, 100)) / 2); rgba[m, 3] = 175
+    Image.fromarray(rgba, 'RGBA').save(out, optimize=False)
+    lat = lambda y: math.degrees(2 * math.atan(math.exp(y)) - math.pi / 2)
+    w, e, n, s = g['w'], g['w'] + W * g['res'], lat(g['yN']), lat(g['yN'] - H * g['dy'])
+    r, c = np.unravel_index(np.argmax(v), v.shape)
+    pk = [int(v[r, c]), round(g['w'] + (c + 0.5) * g['res'], 2), round(lat(g['yN'] - (r + 0.5) * g['dy']), 2)]
+    return {'coords': [[w, n], [e, n], [e, s], [w, s]], 'peak': pk}
+
+
 def main():
     G = json.load(open(sys.argv[1]))
     land = json.load(open(sys.argv[2]))
@@ -251,6 +272,10 @@ def main():
         sfx = '' if key == 'aus' else '-' + key   # the Northern Australia ones keep their first names
         render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook%s-days1-7.png' % sfx), land, states, G.get('s1'), G.get('n'), name)
         render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook%s-days8-15.png' % sfx), land, states, G.get('s2'), G.get('n2'), name)
+    meta = {'made': t0.strftime('%Y-%m-%dT%H:%M'), 'w1': overlay(G.get('g1'), os.path.join(outd, 'cy-chance-days1-7.png')),
+            'w2': overlay(G.get('g2'), os.path.join(outd, 'cy-chance-days8-15.png')), 'models1': models_text(G.get('s1'), G.get('n')) if G.get('s1') else '',
+            'models2': models_text(G.get('s2'), G.get('n2')) if G.get('s2') else '', 'n': G.get('n'), 'n2': G.get('n2')}
+    json.dump(meta, open(os.path.join(outd, 'cy-chance.json'), 'w'))
 
 
 if __name__ == '__main__':

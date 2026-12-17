@@ -46,6 +46,13 @@
     .themebtn { margin-left: auto; flex: none; width: 34px; height: 30px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .themebtn svg { width: 16px; height: 16px; }
     .wrap { max-width: 1100px; margin: 0 auto; padding: 0 8px 20px; }
+    /* 18 Dec (Tom): the outlook's chance shading on the map */
+    .chctl { position: absolute; left: 8px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 3px; padding: 4px 5px 4px 9px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.15); font-size: 11.5px; }
+    .chctl span { color: var(--muted); margin-right: 3px; white-space: nowrap; }
+    .chctl button { border: 0; background: transparent; color: var(--text); font: 600 11.5px inherit; padding: 4px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .chctl button.on { background: var(--accent, #1A9E9E); color: #fff; }
+    .chkey { position: absolute; left: 8px; bottom: 46px; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
+    .chkey i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9FD3D7, #F2C230 25%, #E8710A 55%, #B3261E); }
     .mapwrap { position: relative; height: min(62svh, 640px); min-height: 360px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--water); }
     #map { position: absolute; inset: 0; }
     .key { display: flex; flex-wrap: wrap; row-gap: 3px; gap: 4px 10px; font-size: 10.5px !important; align-items: center; padding: 6px 4px 2px; font-size: 11px; color: var(--muted); white-space: nowrap; }
@@ -104,7 +111,9 @@
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button>
   </div>
   <div class="wrap">
-    <div class="mapwrap"><div id="map"></div></div>
+    <div class="mapwrap"><div id="map"></div>
+      <div class="chctl" id="chctl" hidden><span>Chance of a low</span><button data-w="0">Off</button><button data-w="1">Days 1–7</button><button data-w="2">Days 8–15</button></div>
+      <div class="chkey" id="chkey" hidden><span>5%</span><i></i><span>50%+</span></div></div>
     <div class="key" id="key">
       <span><b></b>Bureau</span><span><b class="j"></b>JTWC</span><span><u></u>Likely area</span><span><b class="p"></b>Past track</span><span><b class="m"></b>Models (invests)</span>
       <span><i style="background:var(--low)"></i>Low</span><span style="gap:2px">Cat <i style="background:var(--c1)"></i>1 <i style="background:var(--c2)"></i>2 <i style="background:var(--c3)"></i>3 <i style="background:var(--c4)"></i>4 <i style="background:var(--c5)"></i>5</span>
@@ -409,7 +418,7 @@
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Tracks: Bureau of Meteorology, JTWC' }), 'bottom-right');
-      map.on('load', function () { addLayers(); fitAll();
+      map.on('load', function () { addLayers(); setTimeout(function () { try { chanceApply(); } catch (e) {} }, 0); fitAll();
         var a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); });
     }
 
@@ -448,7 +457,33 @@
         el.hidden = false;
       }).catch(function () {});
     }
-    var _loadO = load; load = function () { _loadO(); loadOutl(); };
+    var CHB = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/pages-outlook/', CH = null, chW = 1;
+    try { var cw = localStorage.getItem('wwxw-tc-chance'); if (cw !== null) chW = +cw || 0; } catch (e) {}
+    function chanceApply() {   // under the cones and tracks; a theme change rebuilds the map and calls this again
+      if (!map || !CH) return;
+      try { if (map.getLayer('chance')) map.removeLayer('chance'); if (map.getSource('chance')) map.removeSource('chance'); } catch (e) {}
+      var w = chW === 2 ? CH.w2 : chW === 1 ? CH.w1 : null;
+      $('chkey').hidden = !w;
+      if (!w || !map.getLayer('cone')) return;
+      map.addSource('chance', { type: 'image', url: CHB + 'cy-chance-days' + (chW === 2 ? '8-15' : '1-7') + '.png?t=' + CH.t, coordinates: w.coords });
+      map.addLayer({ id: 'chance', type: 'raster', source: 'chance', paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0 } }, 'cone');
+    }
+    function chanceCtl() {
+      var el = $('chctl'); el.hidden = !CH || (!CH.w1 && !CH.w2);
+      el.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-w') === chW); b.hidden = (+b.getAttribute('data-w') === 2 && !CH.w2); });
+    }
+    $('chctl').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; chW = +b.getAttribute('data-w');
+      try { localStorage.setItem('wwxw-tc-chance', chW); } catch (x) {}
+      chanceCtl(); chanceApply();
+    });
+    function loadChance() {
+      fetch(CHB + 'cy-chance.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || (!d.w1 && !d.w2)) return; d.t = d.made; CH = d; chanceCtl();
+        if (map && map.loaded()) chanceApply(); else if (map) map.once('load', function () { setTimeout(chanceApply, 0); });
+      }).catch(function () {});
+    }
+    var _loadO = load; load = function () { _loadO(); loadOutl(); loadChance(); };
     var LAST = 0, _load = load; load = function () { LAST = Date.now(); _load(); };
     load(); setInterval(function () { if (!document.hidden) load(); }, 5 * 60000);   // only while on screen (battery)
     // coming back to the app or the tab (timers sleep while the phone's screen is off): fetch straight away
