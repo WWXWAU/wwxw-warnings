@@ -1,0 +1,21 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: |
+          cat > s.js <<'JS'
+          const { chromium } = require('playwright');
+          (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 2 });
+            p.on('pageerror', e => console.log('ERR', e.message));
+            await p.goto('https://westweatherwatchers.com/tc/?app=1&v=' + Date.now(), { waitUntil: 'networkidle', timeout: 90000 }); await p.waitForTimeout(6000);
+            console.log('ctl', await p.evaluate(() => { const c = document.getElementById('chctl'); return c ? (c.hidden ? 'hidden' : 'shown') : 'none'; }));
+            await p.screenshot({ path: 'd1.png' });
+            await p.evaluate(() => document.querySelector('#chctl button[data-w="2"]').click()); await p.waitForTimeout(2500); await p.screenshot({ path: 'd2.png' });
+            await b.close(); })();
+          JS
+          node s.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: '*.png' }
