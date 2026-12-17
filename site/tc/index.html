@@ -52,7 +52,7 @@
     .chctl button { border: 0; background: transparent; color: var(--text); font: 600 11.5px inherit; padding: 4px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .chctl button.on { background: var(--accent, #1A9E9E); color: #fff; }
     .chkey { position: absolute; left: 8px; bottom: 46px; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
-    .chkey i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9FD3D7, #F2C230 25%, #E8710A 55%, #B3261E); }
+    .chkey i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(222,244,240), rgb(104,200,196) 22%, rgb(24,124,150) 44%, rgb(88,70,168) 67%, rgb(190,48,128) 89%, rgb(226,56,92)); }   /* the shading's own colours (cyoutlookimg.py STOPS) */
     .mapwrap { position: relative; height: min(62svh, 640px); min-height: 360px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--water); }
     #map { position: absolute; inset: 0; }
     .key { display: flex; flex-wrap: wrap; row-gap: 3px; gap: 4px 10px; font-size: 10.5px !important; align-items: center; padding: 6px 4px 2px; font-size: 11px; color: var(--muted); white-space: nowrap; }
@@ -113,7 +113,7 @@
   <div class="wrap">
     <div class="mapwrap"><div id="map"></div>
       <div class="chctl" id="chctl" hidden><span>Chance of a low</span><button data-w="0">Off</button><button data-w="1">Days 1–7</button><button data-w="2">Days 8–15</button></div>
-      <div class="chkey" id="chkey" hidden><span>5%</span><i></i><span>50%+</span></div></div>
+      <div class="chkey" id="chkey" hidden><span>5%</span><i></i><span>100%</span></div></div>
     <div class="key" id="key">
       <span><b></b>Bureau</span><span><b class="j"></b>JTWC</span><span><u></u>Likely area</span><span><b class="p"></b>Past track</span><span><b class="m"></b>Models (invests)</span>
       <span><i style="background:var(--low)"></i>Low</span><span style="gap:2px">Cat <i style="background:var(--c1)"></i>1 <i style="background:var(--c2)"></i>2 <i style="background:var(--c3)"></i>3 <i style="background:var(--c4)"></i>4 <i style="background:var(--c5)"></i>5</span>
