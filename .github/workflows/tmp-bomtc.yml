@@ -4,25 +4,6 @@ jobs:
   a:
     runs-on: ubuntu-latest
     steps:
-      - run: npm i playwright@1.47.2 && npx playwright install --with-deps chromium
       - run: |
-          cat > s.js <<'JS'
-          const { chromium } = require('playwright');
-          (async () => {
-            const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1300, height: 900 } });
-            const seen = [];
-            p.on('response', async r => { const u = r.url(), ct = r.headers()['content-type'] || ''; if (/json|xml|text\/plain/.test(ct) || /\.(json|txt|xml)(\?|$)/.test(u)) { let t = ''; try { t = (await r.text()).slice(0, 1500); } catch (e) {} seen.push({ u, ct, t }); } });
-            await p.goto('https://www.bom.gov.au/weather-and-climate/specialised-forecasts-and-observations/tropical-cyclone', { waitUntil: 'networkidle', timeout: 90000 });
-            await p.waitForTimeout(6000);
-            const txt = await p.evaluate(() => document.body.innerText);
-            console.log('=====TEXT\n' + txt.slice(0, 12000));
-            for (const s of seen) console.log('=====URL ' + s.u + ' [' + s.ct + ']\n' + s.t);
-            const imgs = await p.evaluate(() => [...document.images].map(i => i.src).filter(s => !/svg|logo|icon/.test(s)));
-            console.log('=====IMGS\n' + imgs.join('\n'));
-            await p.screenshot({ path: 'tc.png', fullPage: true });
-            await b.close();
-          })();
-          JS
-          node s.js
-      - uses: actions/upload-artifact@v4
-        with: { name: tc, path: tc.png }
+          for p in IDW10800 IDD10610 IDQ10810; do echo "=====$p"; curl -s --max-time 60 "ftp://ftp.bom.gov.au/anon/gen/fwo/$p.txt" | head -80; done
+          echo "=====LIST"; curl -s --max-time 60 --list-only "ftp://ftp.bom.gov.au/anon/gen/fwo/" | grep -E "^ID(W|D|Q)1(08|06)" | head -40
