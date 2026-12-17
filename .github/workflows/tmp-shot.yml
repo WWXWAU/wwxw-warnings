@@ -1,5 +1,6 @@
 name: tmp-shot
 on: workflow_dispatch
+permissions: { contents: write }
 jobs:
   a:
     runs-on: ubuntu-latest
@@ -17,5 +18,5 @@ jobs:
             await b.close(); })();
           JS
           node s.js
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: '*.png' }
+      - run: |
+          mkdir o && cp *.png o/ && cd o && git init -q && git checkout -q -b tmp-shots && git add -A && git -c user.name=bot -c user.email=b@x commit -qm shots && git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" tmp-shots
