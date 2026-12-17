@@ -1,6 +1,141 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-16T17:22:06+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Central Wheat Belt forecast district",
+   "sent": "2026-12-17T05:34:59+00:00",
+   "expires": "2026-12-17T08:34:55+00:00",
+   "hazards": [
+    "damaging winds",
+    "heavy rainfall"
+   ],
+   "districts": [
+    "Central Wheat Belt"
+   ],
+   "towns": [
+    "Merredin",
+    "Bruce Rock",
+    "Kellerberrin"
+   ],
+   "townsPlaced": [
+    "Merredin",
+    "Bruce Rock",
+    "Kellerberrin"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding in the warning area over the next several hours. Locations which may be affected include Merredin, Bruce Rock and Kellerberrin.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       117.494,
+       -31.651
+      ],
+      [
+       117.495,
+       -31.599
+      ],
+      [
+       117.543,
+       -31.504
+      ],
+      [
+       117.648,
+       -31.428
+      ],
+      [
+       117.804,
+       -31.374
+      ],
+      [
+       118.122,
+       -31.333
+      ],
+      [
+       118.263,
+       -31.334
+      ],
+      [
+       118.405,
+       -31.387
+      ],
+      [
+       118.476,
+       -31.448
+      ],
+      [
+       118.497,
+       -31.512
+      ],
+      [
+       118.561,
+       -31.594
+      ],
+      [
+       118.56,
+       -31.673
+      ],
+      [
+       118.526,
+       -31.756
+      ],
+      [
+       118.332,
+       -31.923
+      ],
+      [
+       118.202,
+       -31.979
+      ],
+      [
+       118.04,
+       -32.005
+      ],
+      [
+       117.803,
+       -31.991
+      ],
+      [
+       117.661,
+       -31.924
+      ],
+      [
+       117.589,
+       -31.863
+      ],
+      [
+       117.522,
+       -31.777
+      ],
+      [
+       117.494,
+       -31.651
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 5066,
+   "peopleTowns": [
+    "Merredin",
+    "Kellerberrin",
+    "Bruce Rock",
+    "Shackleton",
+    "Nangeenan",
+    "Doodlakine",
+    "Nokaning",
+    "Hines Hill"
+   ],
+   "post": "img/IDW21033-202612170534-post.png",
+   "story": "img/IDW21033-202612170534-story.png"
+  }
+ ],
+ "updated": "2026-12-17T05:36:02+00:00"
 }
