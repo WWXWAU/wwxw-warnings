@@ -1,6 +1,7 @@
 name: Website to Cloudflare Pages
 # Tom (7 Dec 2026): the cPanel host's firewall turns some home internet addresses away (ERR_CONNECTION_REFUSED), so
 # the website moves to Cloudflare Pages. Each run builds the site from:
+#   (18 Dec: the FTP copy fails since 17 Dec; the images the site uses (brand/, icons/, manifest.json) are now in site/, so it no longer depends on it)
 #   1. the files that only live on the cPanel host (images, brand, app pages etc. that were never in site/), copied
 #      down over FTP while the host still exists (scripts, backups, archives and hidden files are left out), then
 #   2. site/ from this repo on top, plus site/_headers,
