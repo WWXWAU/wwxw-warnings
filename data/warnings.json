@@ -3,13 +3,13 @@
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
  "warnings": [
   {
-   "id": "IDW21033",
+   "id": "IDW21033-0",
    "product": "IDW21033",
    "type": "Severe Thunderstorm Warning",
    "status": "current",
-   "headline": "Severe Thunderstorm Warning for Pilbara, Gascoyne, Goldfields, South Interior, Central West, Lower West, South West, South Coastal, Great Southern and Central Wheat Belt forecast districts",
-   "sent": "2026-12-18T08:08:42+00:00",
-   "expires": "2026-12-18T11:08:36+00:00",
+   "headline": "Severe Thunderstorm Warning for Pilbara, Gascoyne, Central West, Lower West, South West, South Coastal, Great Southern and Central Wheat Belt forecast districts",
+   "sent": "2026-12-18T11:03:45+00:00",
+   "expires": "2026-12-18T14:03:29+00:00",
    "hazards": [
     "damaging winds",
     "heavy rainfall"
@@ -27,33 +27,29 @@
     "Central Wheat Belt"
    ],
    "towns": [
-    "Meekatharra",
     "Newman",
     "Nullagine",
-    "Three Rivers",
     "Marble Bar",
     "Jigalong",
-    "Katanning",
     "Manjimup",
-    "Moora",
     "Mount Magnet",
     "Collie",
-    "Dalwallinu"
+    "Cue",
+    "Harvey",
+    "Yalgoo"
    ],
    "townsPlaced": [
-    "Meekatharra",
     "Newman",
     "Nullagine",
-    "Three Rivers",
     "Marble Bar",
-    "Katanning",
     "Manjimup",
-    "Moora",
     "Mount Magnet",
     "Collie",
-    "Dalwallinu"
+    "Cue",
+    "Harvey",
+    "Yalgoo"
    ],
-   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding over the next several hours in parts of the Pilbara, Gascoyne, Goldfields and South Interior districts. Locations which may be affected include Meekatharra, Newman, Nullagine, Three Rivers, Marble Bar and Jigalong.  \n          \n          Severe thunderstorms are likely to produce heavy rainfall that may lead to flash flooding over the next several hours in the Central West and parts of the Gascoyne, Lower West, South West, South Coastal, Great Southern, Central Wheat Belt and Goldfields districts. Locations which may be affected include Katanning, Manjimup, Moora, Mount Magnet, Collie and Dalwallinu.",
+   "description": "Severe thunderstorms are likely to produce damaging winds and heavy rainfall that may lead to flash flooding over the next several hours in parts of the Pilbara and Gascoyne districts. Locations which may be affected include Newman, Nullagine, Marble Bar and Jigalong.  \n          \n          Severe thunderstorms are likely to produce heavy rainfall that may lead to flash flooding over the next several hours in parts of the Gascoyne, Central West, Lower West, South West, South Coastal, Great Southern and Central Wheat Belt districts. Locations which may be affected include Manjimup, Mount Magnet, Collie, Cue, Harvey and Yalgoo.  \n          \n          \n          Severe thunderstorms are no longer occurring in the Goldfields and South Interior districts and the warning for these districts is CANCELLED.\n           \n          \n          A 98 km/h wind gust was recorded at Gudai-Darri Mine at 5:11 pm \n          A 93 km/h wind gust was recorded at Meekatharra Airport at 4:40 pm  \n          29mm was recorded at Bullilup in the 30 minutes to 4:00 pm",
    "areaSource": "image",
    "area": {
     "type": "MultiPolygon",
@@ -1237,9 +1233,97 @@
     "Marble Bar",
     "Boyup Brook"
    ],
-   "post": "img/IDW21033-202612180808-post.png",
-   "story": "img/IDW21033-202612180808-story.png"
+   "post": "img/IDW21033-0-202612181103-post.png",
+   "story": "img/IDW21033-0-202612181103-story.png"
+  },
+  {
+   "id": "IDW21033-1",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "cancelled",
+   "headline": "Cancellation of Severe Thunderstorm Warning for Goldfields and South Interior forecast districts",
+   "sent": "2026-12-18T11:03:45+00:00",
+   "expires": "2026-12-18T14:03:29+00:00",
+   "hazards": [],
+   "districts": [
+    "Goldfields",
+    "South Interior"
+   ],
+   "towns": [],
+   "townsPlaced": [],
+   "description": "",
+   "areaSource": "districts",
+   "area": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        120.773,
+        -32.565
+       ],
+       [
+        120.554,
+        -32.569
+       ],
+       [
+        120.554,
+        -32.765
+       ],
+       [
+        120.01,
+        -32.765
+       ],
+       [
+        120.017,
+        -26.001
+       ],
+       [
+        126.11,
+        -30.151
+       ],
+       [
+        123.267,
+        -32.565
+       ],
+       [
+        120.773,
+        -32.565
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        126.11,
+        -30.151
+       ],
+       [
+        120.016,
+        -26.0
+       ],
+       [
+        121.279,
+        -23.441
+       ],
+       [
+        129.001,
+        -23.432
+       ],
+       [
+        129.001,
+        -30.312
+       ],
+       [
+        126.11,
+        -30.151
+       ]
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml"
   }
  ],
- "updated": "2026-12-18T11:03:58+00:00"
+ "updated": "2026-12-18T11:06:02+00:00"
 }
