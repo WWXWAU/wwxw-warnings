@@ -1,0 +1,18 @@
+name: tmp-host
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://f7e10ffc.westweatherwatchers.pages.dev
+          L="brand/wwxw-icon-64.png brand/wwxw-icon-192.png brand/wwxw-icon-512.png brand/wwxw-logo-banner-dark.png brand/wwxw-logo-banner-light.png brand/wwxw-logo-banner.png brand/wwxw-copyright-white.png brand/wwxw-copyright.png brand/wwxw-share.png brand/wwxw-logo.png brand/wwxw-icon.png icons/wwxw-icon-512.png icons/wwxw-icon-192.png icons/wwxw-icon-64.png manifest.json favicon.ico apple-touch-icon.png"
+          for f in alert-actions alert-rain alerts farm home notice obs plus rainfall ripper rivers storm-place storm-tap storms tc; do L="$L help/img/$f.jpg"; done
+          for f in $L; do
+            code=$(curl -s -o /tmp/x -w "%{http_code} %{content_type}" "$B/$f")
+            if [ ! -e "site/$f" ] && echo "$code" | grep -qE "^200 (image|application/json|application/manifest)"; then mkdir -p "site/$(dirname $f)"; cp /tmp/x "site/$f"; echo "GOT $f $(stat -c%s site/$f) $code"; else echo "NO  $f $code $( [ -e site/$f ] && echo exists)"; fi
+          done
+          # the scripts' share card
+          git add site && git -c user.name=wwxw-bot -c user.email=bot@users.noreply.github.com commit -qm "Site: images that only lived on the old cPanel host, now kept here (FTP copy failing since 17 Dec)" && git push -q || echo nothing
