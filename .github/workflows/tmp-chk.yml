@@ -1,0 +1,7 @@
+name: tmp-chk
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: for f in brand/wwxw-logo-banner-dark.png brand/wwxw-icon-192.png brand/wwxw-copyright-white.png brand/wwxw-share.png manifest.json; do curl -s -o /dev/null -w "CHK $f %{http_code} %{content_type}\n" "https://westweatherwatchers.com/$f?x=$RANDOM"; done
