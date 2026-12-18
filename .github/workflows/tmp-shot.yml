@@ -1,0 +1,22 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > s.js <<'J'
+          const { chromium } = require('playwright');
+          (async()=>{const b=await chromium.launch();
+          for (const pg of ['rainfall','obs']) {
+            const c=await b.newContext({viewport:{width:390,height:780},deviceScaleFactor:2,isMobile:true,hasTouch:true,timezoneId:'Australia/Perth'});
+            const p=await c.newPage();await p.goto('https://westweatherwatchers.com/'+pg+'/',{waitUntil:'load'});await p.waitForTimeout(25000);
+            await p.mouse.click(200,600);await p.waitForTimeout(2500);await p.screenshot({path:'shots/'+pg+'-low.png'});
+            await p.mouse.click(200,705);await p.waitForTimeout(2500);await p.screenshot({path:'shots/'+pg+'-panel.png'});
+            await c.close();}
+          await b.close();})();
+          J
+          mkdir shots && node s.js
+          cd shots && git init -q && git checkout -qb tmp-shots && git add . && git -c user.name=b -c user.email=b@x commit -qm s && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-shots
