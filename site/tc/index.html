@@ -58,7 +58,7 @@
     .chday button small { display: block; font-size: 10px; color: var(--muted); }
     .chday button i { display: block; height: 4px; border-radius: 2px; margin-top: 3px; }
     .chday button.on { border-color: var(--accent, #1A9E9E); background: rgba(26,158,158,.1); }
-    .chday .play { min-width: 34px; font-size: 14px; color: var(--accent, #1A9E9E); }
+    .chday .play { min-width: 34px; font-size: 14px; color: var(--accent, #1A9E9E); position: sticky; left: 0; z-index: 1; background: var(--card, #fff); }
     .chday.on ~ .chkey { bottom: 104px; }
     .chkey { position: absolute; left: 8px; bottom: 46px; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
     .chkey i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(222,244,240), rgb(104,200,196) 22%, rgb(24,124,150) 44%, rgb(88,70,168) 67%, rgb(190,48,128) 89%, rgb(226,56,92)); }   /* the shading's own colours (cyoutlookimg.py STOPS) */
