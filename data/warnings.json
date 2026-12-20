@@ -1,6 +1,290 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-18T18:21:05+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "headline": "Severe Thunderstorm Warning for Central West, South Coastal, South East Coastal, Great Southern and Central Wheat Belt forecast districts",
+   "sent": "2026-12-20T08:18:30+00:00",
+   "expires": "2026-12-20T11:18:24+00:00",
+   "hazards": [
+    "damaging winds"
+   ],
+   "districts": [
+    "Central West",
+    "South Coastal",
+    "South East Coastal",
+    "Great Southern",
+    "Central Wheat Belt"
+   ],
+   "towns": [
+    "Merredin",
+    "Corrigin",
+    "Dalwallinu",
+    "Dowerin",
+    "Hyden",
+    "Lake Grace"
+   ],
+   "townsPlaced": [
+    "Merredin",
+    "Corrigin",
+    "Dalwallinu",
+    "Dowerin",
+    "Hyden",
+    "Lake Grace"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds in the warning area over the next several hours. Locations which may be affected include Merredin, Corrigin, Dalwallinu, Dowerin, Hyden and Lake Grace.  \n          \n          104 km/h wind gust recorded at Meckering North at 4:03 pm.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       116.441,
+       -29.978
+      ],
+      [
+       116.478,
+       -29.862
+      ],
+      [
+       116.533,
+       -29.817
+      ],
+      [
+       116.636,
+       -29.8
+      ],
+      [
+       116.806,
+       -29.829
+      ],
+      [
+       116.872,
+       -29.872
+      ],
+      [
+       116.938,
+       -29.883
+      ],
+      [
+       117.09,
+       -29.949
+      ],
+      [
+       117.248,
+       -30.046
+      ],
+      [
+       117.52,
+       -30.28
+      ],
+      [
+       117.736,
+       -30.494
+      ],
+      [
+       118.142,
+       -30.949
+      ],
+      [
+       118.198,
+       -31.046
+      ],
+      [
+       118.253,
+       -31.087
+      ],
+      [
+       118.498,
+       -31.387
+      ],
+      [
+       118.795,
+       -31.838
+      ],
+      [
+       119.008,
+       -32.214
+      ],
+      [
+       119.185,
+       -32.605
+      ],
+      [
+       119.504,
+       -33.126
+      ],
+      [
+       119.612,
+       -33.348
+      ],
+      [
+       119.644,
+       -33.479
+      ],
+      [
+       119.627,
+       -33.599
+      ],
+      [
+       119.591,
+       -33.649
+      ],
+      [
+       119.503,
+       -33.708
+      ],
+      [
+       119.241,
+       -33.81
+      ],
+      [
+       118.834,
+       -33.875
+      ],
+      [
+       118.52,
+       -33.875
+      ],
+      [
+       118.324,
+       -33.831
+      ],
+      [
+       118.225,
+       -33.75
+      ],
+      [
+       118.004,
+       -33.514
+      ],
+      [
+       117.692,
+       -33.058
+      ],
+      [
+       117.649,
+       -32.952
+      ],
+      [
+       117.584,
+       -32.888
+      ],
+      [
+       117.494,
+       -32.721
+      ],
+      [
+       117.446,
+       -32.471
+      ],
+      [
+       117.568,
+       -32.102
+      ],
+      [
+       117.569,
+       -32.022
+      ],
+      [
+       117.548,
+       -31.961
+      ],
+      [
+       117.489,
+       -31.871
+      ],
+      [
+       117.317,
+       -31.737
+      ],
+      [
+       117.276,
+       -31.668
+      ],
+      [
+       117.193,
+       -31.631
+      ],
+      [
+       117.122,
+       -31.57
+      ],
+      [
+       117.011,
+       -31.421
+      ],
+      [
+       116.875,
+       -31.189
+      ],
+      [
+       116.459,
+       -30.234
+      ],
+      [
+       116.441,
+       -29.978
+      ]
+     ],
+     [
+      [
+       119.51,
+       -33.618
+      ],
+      [
+       119.54,
+       -33.578
+      ],
+      [
+       119.54,
+       -33.577
+      ],
+      [
+       119.51,
+       -33.618
+      ]
+     ],
+     [
+      [
+       119.444,
+       -33.526
+      ],
+      [
+       119.444,
+       -33.526
+      ],
+      [
+       119.443,
+       -33.525
+      ],
+      [
+       119.444,
+       -33.526
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 15186,
+   "peopleTowns": [
+    "Merredin",
+    "Kellerberrin",
+    "Dalwallinu",
+    "Corrigin",
+    "Bruce Rock",
+    "Lake Grace",
+    "Dowerin",
+    "Narembeen"
+   ],
+   "post": "img/IDW21033-202612200818-post.png",
+   "story": "img/IDW21033-202612200818-story.png"
+  }
+ ],
+ "updated": "2026-12-20T08:31:05+00:00"
 }
