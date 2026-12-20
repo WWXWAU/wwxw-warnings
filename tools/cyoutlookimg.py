@@ -284,18 +284,8 @@ def main():
         sfx = '' if key == 'aus' else '-' + key   # the Northern Australia ones keep their first names
         render(G.get('g1'), (1, 7), t0, os.path.join(outd, 'cy-outlook%s-days1-7.png' % sfx), land, states, G.get('s1'), G.get('n'), name)
         render(G.get('g2'), (8, 15), t0, os.path.join(outd, 'cy-outlook%s-days8-15.png' % sfx), land, states, G.get('s2'), G.get('n2'), name)
-    meta = {'made': t0.strftime('%Y-%m-%dT%H:%M'), 'w1': overlay(G.get('g1'), os.path.join(outd, 'cy-chance-days1-7.png')),
-            'w2': overlay(G.get('g2'), os.path.join(outd, 'cy-chance-days8-15.png')), 'models1': models_text(G.get('s1'), G.get('n')) if G.get('s1') else '',
-            'models2': models_text(G.get('s2'), G.get('n2')) if G.get('s2') else '', 'n': G.get('n'), 'n2': G.get('n2')}
-    # 20 Dec (Tom): one overlay per day, with the day's top chance in WA waters (west of the WA/NT border) for its button
-    days = []
-    for i, wn in enumerate(G.get('wins') or []):
-        g = wn.get('grid'); ov = overlay(g, os.path.join(outd, 'cy-chance-d%d.png' % (i + 1))) if g else None
-        day = dt.datetime.utcfromtimestamp(wn['a'] / 1000) + dt.timedelta(hours=8)
-        days.append({'d': i + 1, 'date': day.strftime('%Y-%m-%d'), 'wa': wa_peak(g), 'n': wn.get('n'),
-                     'coords': ov['coords'] if ov else None, 'peak': ov['peak'] if ov else None})
-    meta['days'] = days
-    json.dump(meta, open(os.path.join(outd, 'cy-chance.json'), 'w'))
+    # 20 Dec (Tom): the map's chance shading (weeks and days) is part of WWXW Plus: it comes from the Plus server, not public files
+    # (overlay() and wa_peak() kept for checks)
 
 
 if __name__ == '__main__':
