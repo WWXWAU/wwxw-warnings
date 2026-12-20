@@ -51,6 +51,15 @@
     .chctl span { color: var(--muted); margin-right: 3px; white-space: nowrap; }
     .chctl button { border: 0; background: transparent; color: var(--text); font: 600 11.5px inherit; padding: 4px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .chctl button.on { background: var(--accent, #1A9E9E); color: #fff; }
+    .chday { position: absolute; left: 8px; right: 56px; bottom: 46px; z-index: 3; display: flex; align-items: stretch; gap: 4px; overflow-x: auto; padding: 4px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.12); scrollbar-width: none; }
+    .chday::-webkit-scrollbar { display: none; }
+    .chday button { flex: none; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; padding: 4px 7px 3px; border-radius: 10px; cursor: pointer; text-align: center; line-height: 1.15; min-width: 50px; }
+    .chday button b { display: block; font-size: 11.5px; font-weight: 700; }
+    .chday button small { display: block; font-size: 10px; color: var(--muted); }
+    .chday button i { display: block; height: 4px; border-radius: 2px; margin-top: 3px; }
+    .chday button.on { border-color: var(--accent, #1A9E9E); background: rgba(26,158,158,.1); }
+    .chday .play { min-width: 34px; font-size: 14px; color: var(--accent, #1A9E9E); }
+    .chday.on ~ .chkey { bottom: 104px; }
     .chkey { position: absolute; left: 8px; bottom: 46px; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
     .chkey i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(222,244,240), rgb(104,200,196) 22%, rgb(24,124,150) 44%, rgb(88,70,168) 67%, rgb(190,48,128) 89%, rgb(226,56,92)); }   /* the shading's own colours (cyoutlookimg.py STOPS) */
     .mapwrap { position: relative; height: min(62svh, 640px); min-height: 360px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--water); }
@@ -112,7 +121,8 @@
   </div>
   <div class="wrap">
     <div class="mapwrap"><div id="map"></div>
-      <div class="chctl" id="chctl" hidden><span>Chance of a low</span><button data-w="0">Off</button><button data-w="1">Days 1–7</button><button data-w="2">Days 8–15</button></div>
+      <div class="chctl" id="chctl" hidden><span>Chance of a low</span><button data-w="0">Off</button><button data-w="1">Days 1–7</button><button data-w="2">Days 8–15</button><button data-w="3">By day</button></div>
+      <div class="chday" id="chday" hidden></div>
       <div class="chkey" id="chkey" hidden><span>5%</span><i></i><span>100%</span></div></div>
     <div class="key" id="key">
       <span><b></b>Bureau</span><span><b class="j"></b>JTWC</span><span><u></u>Likely area</span><span><b class="p"></b>Past track</span><span><b class="m"></b>Models (invests)</span>
@@ -463,16 +473,44 @@
     function chanceApply() {   // under the cones and tracks; a theme change rebuilds the map and calls this again
       if (!map || !CH) return;
       try { if (map.getLayer('chance')) map.removeLayer('chance'); if (map.getSource('chance')) map.removeSource('chance'); } catch (e) {}
-      var w = chW === 2 ? CH.w2 : chW === 1 ? CH.w1 : null;
-      $('chkey').hidden = !w;
-      if (!w || !map.getLayer('cone')) return;
-      map.addSource('chance', { type: 'image', url: CHB + 'cy-chance-days' + (chW === 2 ? '8-15' : '1-7') + '.png?t=' + CH.t, coordinates: w.coords });
+      var dy = chW === 3 && CH.days ? CH.days[Math.min(chD, CH.days.length - 1)] : null;
+      var w = chW === 3 ? dy : chW === 2 ? CH.w2 : chW === 1 ? CH.w1 : null;
+      $('chkey').hidden = !chW; chanceDays();
+      if (!w || !w.coords || !map.getLayer('cone')) return;
+      map.addSource('chance', { type: 'image', url: CHB + (chW === 3 ? 'cy-chance-d' + dy.d : 'cy-chance-days' + (chW === 2 ? '8-15' : '1-7')) + '.png?t=' + CH.t, coordinates: w.coords });
       map.addLayer({ id: 'chance', type: 'raster', source: 'chance', paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0 } }, 'cone');
     }
     function chanceCtl() {
       var el = $('chctl'); el.hidden = !CH || (!CH.w1 && !CH.w2);
-      el.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-w') === chW); b.hidden = (+b.getAttribute('data-w') === 2 && !CH.w2); });
+      if (chW === 3 && !(CH.days && CH.days.length)) chW = 1;
+      el.querySelectorAll('button').forEach(function (b) { var v = +b.getAttribute('data-w'); b.classList.toggle('on', v === chW); b.hidden = (v === 2 && !CH.w2) || (v === 3 && !(CH.days && CH.days.length)); });
     }
+    // 20 Dec (Tom): one map per day. Each day's button shows its date and the top chance in WA waters, coloured like the map
+    var chD = 0, chPlay = null, CHS = [[5, [222, 244, 240]], [26, [104, 200, 196]], [47, [24, 124, 150]], [69, [88, 70, 168]], [90, [190, 48, 128]], [100, [226, 56, 92]]];
+    function chCol(p) {
+      if (!p || p < 5) return 'transparent';
+      for (var i = 1; i < CHS.length; i++) if (p <= CHS[i][0]) { var a = CHS[i - 1], b = CHS[i], f = (p - a[0]) / (b[0] - a[0]); return 'rgb(' + a[1].map(function (v, j) { return Math.round(v + f * (b[1][j] - v)); }).join(',') + ')'; }
+      return 'rgb(226,56,92)';
+    }
+    function chanceDays() {
+      var el = $('chday'), on = chW === 3 && CH && CH.days && CH.days.length; el.hidden = !on; el.classList.toggle('on', !!on);
+      if (!on) { if (chPlay) { clearInterval(chPlay); chPlay = null; } return; }
+      var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      el.innerHTML = '<button class="play" title="Play through the days">' + (chPlay ? '\u275a\u275a' : '\u25b6') + '</button>' + CH.days.map(function (d, i) {
+        var t = new Date(d.date + 'T12:00:00Z'), lab = d.date === today ? 'Today' : t.toLocaleDateString('en-AU', { weekday: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCDate();
+        return '<button data-d="' + i + '"' + (i === chD ? ' class="on"' : '') + ' title="' + t.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ': top chance in WA waters ' + (d.wa || 0) + '%"><b>' + lab + '</b><small>WA ' + (d.wa >= 5 ? d.wa + '%' : '<5%') + '</small><i style="background:' + chCol(d.wa) + '"></i></button>';
+      }).join('');
+      var cur = el.querySelector('button.on'); if (cur && cur.scrollIntoView) try { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+    }
+    $('chday').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('play')) {
+        if (chPlay) { clearInterval(chPlay); chPlay = null; chanceDays(); return; }
+        chPlay = setInterval(function () { chD = (chD + 1) % CH.days.length; chanceApply(); }, 1200); chanceDays(); return;
+      }
+      if (chPlay) { clearInterval(chPlay); chPlay = null; }
+      chD = +b.getAttribute('data-d'); chanceApply();
+    });
     $('chctl').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; chW = +b.getAttribute('data-w');
       try { localStorage.setItem('wwxw-tc-chance', chW); } catch (x) {}

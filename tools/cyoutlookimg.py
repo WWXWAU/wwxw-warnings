@@ -261,6 +261,18 @@ def overlay(g, out):
     return {'coords': [[w, n], [e, n], [e, s], [w, s]], 'peak': pk}
 
 
+def wa_peak(g):
+    """The top chance (%) in WA waters and land: west of the WA/NT border (129 E), 8-36 S."""
+    if not g or not g.get('d'):
+        return 0
+    v = decode(g).copy()
+    lons = g['w'] + (np.arange(g['W']) + 0.5) * g['res']
+    lats = np.degrees(2 * np.arctan(np.exp(g['yN'] - (np.arange(g['H']) + 0.5) * g['dy'])) - np.pi / 2)
+    v[:, (lons < 105) | (lons > 129)] = 0
+    v[(lats > -8) | (lats < -36), :] = 0
+    return int(v.max())
+
+
 def main():
     G = json.load(open(sys.argv[1]))
     land = json.load(open(sys.argv[2]))
@@ -275,6 +287,14 @@ def main():
     meta = {'made': t0.strftime('%Y-%m-%dT%H:%M'), 'w1': overlay(G.get('g1'), os.path.join(outd, 'cy-chance-days1-7.png')),
             'w2': overlay(G.get('g2'), os.path.join(outd, 'cy-chance-days8-15.png')), 'models1': models_text(G.get('s1'), G.get('n')) if G.get('s1') else '',
             'models2': models_text(G.get('s2'), G.get('n2')) if G.get('s2') else '', 'n': G.get('n'), 'n2': G.get('n2')}
+    # 20 Dec (Tom): one overlay per day, with the day's top chance in WA waters (west of the WA/NT border) for its button
+    days = []
+    for i, wn in enumerate(G.get('wins') or []):
+        g = wn.get('grid'); ov = overlay(g, os.path.join(outd, 'cy-chance-d%d.png' % (i + 1))) if g else None
+        day = dt.datetime.utcfromtimestamp(wn['a'] / 1000) + dt.timedelta(hours=8)
+        days.append({'d': i + 1, 'date': day.strftime('%Y-%m-%d'), 'wa': wa_peak(g), 'n': wn.get('n'),
+                     'coords': ov['coords'] if ov else None, 'peak': ov['peak'] if ov else None})
+    meta['days'] = days
     json.dump(meta, open(os.path.join(outd, 'cy-chance.json'), 'w'))
 
 
