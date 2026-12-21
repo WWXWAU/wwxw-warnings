@@ -793,8 +793,10 @@ def report_cards(d, reps, x, y, w, th, size=1.0, cols=2, head=None):
         if sub: d.text((tx, cy + bh * 0.72), sub, font=f2, fill=th['muted'], anchor='lm')
     return y + ((n - 1) // cols + 1) * (bh + gap) - gap
 
+STAGE = {'initial': 'INITIAL', 'updated': 'UPDATED', 'cancelled': 'CANCELLED'}
+
 def stamp(item):
-    s = 'Issued ' + when(item.get('sent'))
+    s = (STAGE[item['stage']] + ' · ' if item.get('stage') in STAGE else '') + ('' if item.get('stage') == 'cancelled' else 'Issued ') + when(item.get('sent'))
     if item.get('expires') and item.get('status') == 'current':
         s += ' · until ' + when(item['expires']).split(', ')[-1]
     return s + ' AWST'
@@ -948,6 +950,27 @@ def brand_header(img, d, Wd, h, title, sub, size):
     d.text((Wd - 32 * S, h * 0.80), sub, font=font(400, size * 0.55), fill=(157, 205, 211), anchor='rs')
     d.rectangle([0, h - 6 * S, Wd, h], fill=ACCENT)
 
+def stage_mark(img, box, item, big=False):
+    """21 Dec (Tom): the issue's stage across the map in red: INITIAL / UPDATED faint (20%), CANCELLED big and bolder."""
+    word = STAGE.get(item.get('stage'))
+    if not word: return
+    x0, y0, x1, y1 = [int(v) for v in box]; W, H = x1 - x0, y1 - y0
+    canc = item.get('stage') == 'cancelled'
+    layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    size = int(H * (0.30 if canc else 0.22)); f = font(800, size / S)
+    while d.textlength(word, font=f) > W * 1.05 and size > 20: size = int(size * 0.92); f = font(800, size / S)
+    tw = d.textlength(word, font=f)
+    t = Image.new('RGBA', (int(tw + size), int(size * 1.6)), (0, 0, 0, 0)); td = ImageDraw.Draw(t)
+    td.text((t.width / 2, t.height / 2), word, font=f, fill=(215, 38, 30, int(255 * (0.42 if canc else 0.20))), anchor='mm',
+            stroke_width=int(size * 0.03) if canc else 0, stroke_fill=(255, 255, 255, int(255 * 0.35)) if canc else None)
+    t = t.rotate(18, expand=True, resample=Image.BICUBIC)
+    if t.width > W * 0.94 or t.height > H * 0.94:   # keep the whole word on the map
+        k = min(W * 0.94 / t.width, H * 0.94 / t.height); t = t.resize((int(t.width * k), int(t.height * k)), Image.LANCZOS)
+    layer.alpha_composite(t, (int((W - t.width) / 2), int((H - t.height) / 2)))
+    base = img.crop((x0, y0, x1, y1)).convert('RGBA'); base.alpha_composite(layer)
+    img.paste(base.convert('RGB'), (x0, y0))
+
+
 def render_brand(item, post_path, story_path, style):
     # like the heavy rain alert images: a plain map with rivers and the places around the area named in big writing,
     # under the dark header and panel
@@ -1009,6 +1032,7 @@ def render_brand(item, post_path, story_path, style):
         map_bot = Hd - fh - ph - 20 * S
         img = Image.new('RGB', (Wd, Hd), th['bg']); d = ImageDraw.Draw(img)
         credit = draw_map(img, (0, hh, Wd, map_bot), (dict(item, _big=1.25) if not extra and item.get('_big') else item), col, style, rounded=False, brand=True)
+        stage_mark(img, (0, hh, Wd, map_bot), item)
         brand_header(img, d, Wd, hh, title, stamp(item), tsize)
         if credit:
             d.text((Wd - 16 * S, map_bot - 12 * S), credit, font=font(500, 15 if not extra else 18), fill=(235, 241, 243), anchor='rs',

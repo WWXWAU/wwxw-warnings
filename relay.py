@@ -579,6 +579,7 @@ def main():
             item = {
                 'id': code + (('-' + str(i)) if len(infos) > 1 else ''), 'product': code, 'type': kind,
                 'status': 'cancelled' if w['cancelled'] else ('expired' if ended else 'current'),
+                'stage': 'cancelled' if w['cancelled'] else ('initial' if w.get('msgType') == 'Alert' else 'updated'),   # 21 Dec (Tom): INITIAL / UPDATED / CANCELLED on the images
                 'headline': w['headline'], 'sent': w['sent'], 'expires': w['expires'],
                 'hazards': hazards_in(w['headline'] + ' ' + w['description']),
                 'districts': [n.title() for n in named_districts(w['areas'], w['description'], shapes)],
@@ -586,6 +587,12 @@ def main():
                 'description': w['description'][:3000], 'areaSource': how, 'area': geojson(area),
                 'bomUrl': 'https://www.bom.gov.au/products/' + code + '.shtml',
             }
+            if item['status'] == 'cancelled' and not item.get('area'):
+                old = next((x for x in prev.get('warnings', []) if x.get('id') == item['id'] and x.get('area')), None)
+                if old:
+                    item['area'], item['areaSource'] = old['area'], 'last issue'
+                    for k in ('districts', 'towns', 'people', 'peopleTowns'):
+                        if not item.get(k) and old.get(k): item[k] = old[k]
             if ps and item['status'] == 'current':
                 item['cells'], item['threat'] = geojson(ps.get('cells')), geojson(ps.get('threat'))
                 item['zone'] = geojson(ps.get('zone'))   # the outlined next-hour zone around each storm's path
@@ -605,7 +612,7 @@ def main():
                     item['people'], item['peopleTowns'] = n, [t for t, _ in towns[:8]]
                 except Exception as e:
                     log('  people count failed:', e)
-            if warn_images and wtype is not None and item['status'] == 'current':
+            if warn_images and wtype is not None and (item['status'] == 'current' or (item['status'] == 'cancelled' and item.get('area'))):   # 21 Dec: the cancellation gets a picture too
                 # a square post and a story image, named after this issue of the warning (made once per issue)
                 tag = item['id'] + '-' + re.sub(r'\D', '', item['sent'])[:12]
                 post, story = tag + '-post.png', tag + '-story.png'
