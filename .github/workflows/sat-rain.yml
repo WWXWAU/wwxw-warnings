@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
-      - run: pip install -q numpy netCDF4
+      - run: pip install -q numpy netCDF4 pillow
       - name: Bring in the last run's sums
         run: |
           mkdir -p out
@@ -34,8 +34,11 @@ jobs:
           python sat/imerg.py out
           IMERG_RUN=late python sat/imerg.py out || echo 'Late run failed (Early still published)'
           rm -f ~/.netrc
+      - name: Shadow test map (satellite rain in the gaps, for the morning email only)
+        run: |
+          git fetch -q --depth 1 origin pages && git show origin/pages:rain-live.json > /tmp/rain-live.json && python sat/shadowmap.py out /tmp/rain-live.json || echo 'Shadow map skipped'
       - name: Publish to the sat-data branch
         run: |
-          cd out && git init -q -b sat-data && git add state.npz imerg.json; git add state-late.npz imerg-late.json 2>/dev/null || true
+          cd out && git init -q -b sat-data && git add state.npz imerg.json; git add state-late.npz imerg-late.json 2>/dev/null || true; git add sat-shadow.png sat-shadow.json 2>/dev/null || true
           git -c user.name=wwxw-bot -c user.email=actions@users.noreply.github.com commit -qm "Satellite rain $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sat-data

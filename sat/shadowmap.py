@@ -1,0 +1,147 @@
+"""Satellite rain in the gaps between gauges: a SHADOW TEST map for the morning email only (Tom, 22 Dec 2026).
+
+For the newest complete 9am-to-9am day of NASA IMERG Late (imerg-late.json), every 0.1 degree square of WA that has
+no rain gauge within GAP_KM is given the satellite total corrected by the gauges around it, the same way as the
+'L-adj' test that scored best (satellite x what the gauges 25-200 km away measured / what the satellite showed at
+them, clamped 0-4; dry all round = no rain). Squares near a gauge are left blank: the gauges speak there.
+Gauge totals come from the public rain map data (rain-live.json: 'daily', 'd2'... are totals back to 9am N days ago).
+
+Usage: python3 sat/shadowmap.py OUT_DIR rain-live.json   (OUT_DIR holds imerg-late.json; writes sat-shadow.png/.json)
+"""
+import base64, datetime as dt, gzip, json, math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+GAP_KM, NEAR_KM, FAR_KM = 25, 25, 200
+BANDS = [1, 2, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200]
+COLS = ["#a9c9f2", "#6ea6ea", "#3a78d0", "#159a95", "#33bd62", "#9fdc4f", "#f3df3f", "#f6a524", "#e5502a", "#b51c2e", "#7a1f70", "#4a0f45"]
+AWST = dt.timezone(dt.timedelta(hours=8))
+
+
+def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def col(v):
+    c = None
+    for b, h in zip(BANDS, COLS):
+        if v >= b: c = h
+    return c
+
+
+def main(out, live_path):
+    S = json.load(open(os.path.join(out, 'imerg-late.json')))
+    g = S['grid']; nlat, nlon, d = g['nlat'], g['nlon'], g['d']
+    done = sorted(p for p, D in S['days'].items() if D['n'] >= 46)
+    if not done: print('No complete Late day yet'); return
+    L = json.load(open(live_path)); t = dt.datetime.fromtimestamp(L['t'] / 1000, AWST)
+    d0 = (t if t.hour >= 9 else t - dt.timedelta(days=1)).date()   # date of the latest 9am
+    key = lambda k: 'daily' if k == 1 else ('weekly' if k == 7 else 'd%d' % k)
+    period = None
+    for p in reversed(done):
+        k = (d0 - dt.date.fromisoformat(p)).days
+        if 1 <= k <= 6: period = p; break
+    if not period: print('Newest complete satellite day is too old for the gauge data'); return
+    k = (d0 - dt.date.fromisoformat(period)).days
+    gauges = []
+    for x in L['points']:
+        a, b = x.get(key(k + 1)), x.get(key(k))
+        if a is None or b is None or x.get('lat') is None: continue
+        gauges.append((x['lat'], x['lng'], max(0.0, round(a - b, 1)), x.get('name', '')))
+    if len(gauges) < 100: print('Too few gauges:', len(gauges)); return
+    raw = gzip.decompress(base64.b64decode(S['days'][period]['v']))
+    sat = np.frombuffer(raw, dtype='<u2').astype(np.float32).reshape(nlat, nlon) / 10   # rows south to north
+    glat = g['lat0'] + d * np.arange(nlat); glon = g['lon0'] + d * np.arange(nlon)
+    G = np.array([[a, b, v] for a, b, v, _ in gauges], dtype=np.float64)
+    gi = np.clip(np.round((G[:, 0] - g['lat0']) / d).astype(int), 0, nlat - 1); gj = np.clip(np.round((G[:, 1] - g['lon0']) / d).astype(int), 0, nlon - 1)
+    gs = sat[gi, gj].astype(np.float64)                                            # the satellite at each gauge
+
+    # WA land mask from the district outlines
+    D = json.load(open(os.path.join(ROOT, 'data', 'districts.json')))
+    m = Image.new('L', (nlon, nlat), 0); md = ImageDraw.Draw(m)
+    for dist in D['districts']:
+        for ring in dist['rings']:
+            md.polygon([((lo - g['lon0']) / d, (la - g['lat0']) / d) for lo, la in ring], fill=1)
+    land = np.array(m, dtype=bool)
+
+    est = np.full((nlat, nlon), np.nan, dtype=np.float32)
+    coslat = np.cos(np.radians(G[:, 0]))
+    for i in range(nlat):
+        row = land[i]
+        if not row.any(): continue
+        js = np.nonzero(row)[0]
+        dy = (glat[i] - G[:, 0])[None, :] * 111.0
+        dx = (glon[js][:, None] - G[None, :, 1]) * 111.0 * coslat[None, :]
+        km = np.sqrt(dx * dx + dy * dy)                                             # squares x gauges
+        gap = km.min(axis=1) > GAP_KM
+        near = (km >= NEAR_KM) & (km <= FAR_KM)
+        sg = (near * G[None, :, 2]).sum(axis=1); ss = (near * gs[None, :]).sum(axis=1); nn = near.sum(axis=1)
+        s = sat[i, js].astype(np.float64)
+        f = np.where(ss >= 0.5, np.clip(sg / np.maximum(ss, 1e-6), 0, 4), np.where(sg < 0.5, 0.0, 1.0))
+        e = np.where(nn == 0, s, s * f)
+        est[i, js[gap]] = e[gap]
+
+    # ---- picture
+    W = 900; lon0, lon1, lat1, lat0 = 112.6, 129.4, -13.4, -35.4
+    def merc(la): return math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
+    kx = W / (lon1 - lon0); y0 = merc(lat1); ky = kx * 180 / math.pi
+    top = 92; H = int((y0 - merc(lat0)) * ky) + top + 120
+    P = lambda lo, la: ((lo - lon0) * kx, top + (y0 - merc(la)) * ky)
+    img = Image.new('RGB', (W, H), (234, 242, 246)); dr = ImageDraw.Draw(img, 'RGBA')
+    st = json.load(open(os.path.join(ROOT, 'wxvideo', 'aus_states.json')))
+    for nm, geom in st.items():
+        polys = geom['coordinates'] if geom['type'] == 'MultiPolygon' else [geom['coordinates']]
+        for poly in polys:
+            dr.polygon([P(lo, la) for lo, la in poly[0]], fill=(250, 250, 247) if nm == 'Western Australia' else (238, 238, 234))
+    for i in range(nlat):
+        for j in range(nlon):
+            v = est[i, j]
+            if not (v >= 1): continue
+            x0, y1 = P(glon[j] - d / 2, glat[i] - d / 2); x1, y2 = P(glon[j] + d / 2, glat[i] + d / 2)
+            dr.rectangle([x0, y2, x1, y1], fill=rgb(col(float(v))) + (215,))
+    for dist in D['districts']:
+        for ring in dist['rings']:
+            dr.line([P(lo, la) for lo, la in ring] + [P(*ring[0])], fill=(150, 166, 174, 255), width=1)
+    wa = st['Western Australia']; wpolys = wa['coordinates'] if wa['type'] == 'MultiPolygon' else [wa['coordinates']]
+    for poly in wpolys:
+        if len(poly[0]) > 40: dr.line([P(lo, la) for lo, la in poly[0]], fill=(110, 128, 136, 255), width=2)
+    for a, b, v, _ in gauges:   # gauges: small dots, coloured by their own total (white = under 1 mm)
+        x, y = P(b, a); c = col(v); dr.ellipse([x - 2.6, y - 2.6, x + 2.6, y + 2.6], fill=rgb(c) if c else (255, 255, 255), outline=(60, 70, 76))
+    fp = os.path.join(ROOT, 'wxvideo', 'Lexend.ttf')
+    F = lambda s: ImageFont.truetype(fp, s) if os.path.exists(fp) else ImageFont.load_default()
+    p0 = dt.date.fromisoformat(period); p1 = p0 + dt.timedelta(days=1)
+    dr.text((18, 14), 'Satellite rain in the gaps (shadow test)', font=F(26), fill=(20, 40, 48))
+    dr.text((18, 50), '9am %s to 9am %s · NASA IMERG Late, corrected by nearby gauges · only where no gauge within %d km' % (p0.strftime('%a %-d %b'), p1.strftime('%a %-d %b'), GAP_KM), font=F(14), fill=(80, 96, 104))
+    # top gap estimates with the nearest town
+    towns = json.load(open(os.path.join(ROOT, 'wxvideo', 'towns.json')))   # the 100 main towns
+    T = [(x['lat'], x['lng'], x['n']) for x in towns]
+    tops, used = [], []
+    order = np.argsort(np.nan_to_num(est, nan=-1).ravel())[::-1]
+    for idx in order[:4000]:
+        i, j = divmod(int(idx), nlon); v = float(est[i, j])
+        if not (v >= 5) or any(abs(glat[i] - a) < 1 and abs(glon[j] - b) < 1 for a, b in used): continue
+        used.append((glat[i], glon[j]))
+        nearest = min(T, key=lambda t: (t[0] - glat[i]) ** 2 + ((t[1] - glon[j]) * math.cos(math.radians(glat[i]))) ** 2) if T else None
+        where = ''
+        if nearest:
+            kmn = 111 * math.hypot(nearest[0] - glat[i], (nearest[1] - glon[j]) * math.cos(math.radians(glat[i])))
+            brg = math.degrees(math.atan2((glon[j] - nearest[1]) * math.cos(math.radians(glat[i])), glat[i] - nearest[0])) % 360
+            where = '%d km %s of %s' % (round(kmn / 5) * 5, ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][int((brg + 22.5) // 45) % 8], nearest[2])
+        tops.append({'mm': round(v), 'lat': round(float(glat[i]), 2), 'lng': round(float(glon[j]), 2), 'where': where})
+        if len(tops) == 5: break
+    # legend
+    ly = H - 104; x = 18
+    dr.text((x, ly), 'mm', font=F(13), fill=(80, 96, 104)); x += 34
+    for b, h in zip(BANDS, COLS):
+        dr.rectangle([x, ly + 2, x + 40, ly + 16], fill=rgb(h)); dr.text((x + 2, ly + 19), str(b), font=F(12), fill=(80, 96, 104)); x += 42
+    dr.text((18, ly + 44), 'Dots = gauges (their own total). Shading = satellite estimate, shown only away from gauges. Not on the website.', font=F(13), fill=(80, 96, 104))
+    wet = int(np.nansum(est >= 1)); gapn = int(np.sum(~np.isnan(est)))
+    dr.text((18, ly + 66), '%d gauges · %d of %d gap squares (about 10 km) at 1 mm+' % (len(gauges), wet, gapn), font=F(13), fill=(80, 96, 104))
+    img.save(os.path.join(out, 'sat-shadow.png'))
+    json.dump({'period': period, 'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'gauges': len(gauges), 'gap': gapn, 'wet': wet, 'top': tops},
+              open(os.path.join(out, 'sat-shadow.json'), 'w'), separators=(',', ':'))
+    print('Shadow map', period, len(gauges), 'gauges,', wet, '/', gapn, 'gap squares wet; top', tops[:3])
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])
