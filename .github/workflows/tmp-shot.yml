@@ -1,0 +1,35 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > s.js <<'J'
+          const { chromium } = require('playwright'); const fs=require('fs');
+          const STW = JSON.parse(fs.readFileSync('tools/tmp/stw.json','utf8'));
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          (async()=>{const b=await chromium.launch();
+            const c=await b.newContext({viewport:{width:560,height:900},deviceScaleFactor:2.5,timezoneId:'Australia/Perth'});
+            await c.addInitScript(()=>{ let real; Object.defineProperty(window,'maplibregl',{configurable:true,get(){return real;},set(v){ real=v; const M=v.Map; v.Map=function(o){ const m=new M(o); window.__MAPS=(window.__MAPS||[]).concat([m]); return m; }; v.Map.prototype=M.prototype; }}); });
+            const p=await c.newPage();await p.goto('https://westweatherwatchers.com/rainfall/?x='+Date.now(),{waitUntil:'load'});
+            let f=null; for(let i=0;i<60&&!f;i++){for(const x of p.frames()){try{if(await x.evaluate(()=>!!document.getElementById('perSel'))){f=x;break;}}catch(e){}} if(!f) await sleep(500);}
+            await sleep(6000);
+            console.log('INFO maps', await f.evaluate(()=> (window.__MAPS||[]).length));
+            await f.evaluate(()=>{ const s=document.getElementById('perSel'); s.value='weekly'; perPick('weekly'); });
+            await sleep(4000);
+            await f.evaluate((g)=>{ const m=window.__MAPS[0]; m.addSource('stw',{type:'geojson',data:g});
+              m.addLayer({id:'stw-f',type:'fill',source:'stw',paint:{'fill-color':'#E8553A','fill-opacity':0.06}});
+              m.addLayer({id:'stw-h',type:'line',source:'stw',paint:{'line-color':'#ffffff','line-width':5,'line-opacity':0.85}});
+              m.addLayer({id:'stw-l',type:'line',source:'stw',paint:{'line-color':'#D7261E','line-width':2.6,'line-dasharray':[3,1.5]}}); }, STW);
+            await f.addStyleTag({content:'.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-top-left,.mstamp,#vtog,.wban,#rpBar,.sidebar{display:none!important}'});
+            await f.evaluate(()=>{ document.querySelectorAll('button').forEach(bt=>{ if(bt.closest('#map')) bt.style.display='none'; }); });
+            await sleep(3000);
+            const m = await f.$('#map'); await m.screenshot({path:'shots/map-stw.png'});
+          await b.close();})();
+          J
+          mkdir shots && node s.js
+          cd shots && git init -q && git checkout -qb tmp-shots && git add . && git -c user.name=b -c user.email=b@x commit -qm s && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-shots
