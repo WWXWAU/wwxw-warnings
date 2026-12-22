@@ -562,18 +562,24 @@
       chD = +b.getAttribute('data-d'); chanceApply();
     });
     function chLocked(msg, link) { CH = null; $('chlock').hidden = false; $('chlock').innerHTML = '<p>' + msg + '</p>' + (link ? '<a href="/plus/">' + link + '</a>' : ''); chanceApply(); }
+    // 23 Dec (Tom: "takes a while to load in app"): the last chances kept on this device and shown at once; the server
+    // is asked straight away when there's a sign-in (it checks membership itself), no separate status call first.
+    var CHK = 'wwxw-tc-chdata';
+    function chShow(r) { $('chlock').hidden = true; if (!CH || CH.made !== r.made) chImg = {}; CH = r; if (map && map.loaded()) chanceApply(); else if (map) map.once('load', function () { setTimeout(chanceApply, 0); }); }
+    function chForget() { try { localStorage.removeItem(CHK); } catch (e) {} }
     function loadChance(force) {
       if (!window.WWXWPlus) { chLocked('See where tropical lows and cyclones could form, week by week and day by day, with <b>WWXW Plus</b>.', 'Join or sign in'); return; }
       if (!force && CH && Date.now() - chAsked < 30 * 60000) return;
-      WWXWPlus.status(function (s) {
-        if (!s || !s.signedIn) { chLocked('See where tropical lows and cyclones could form, week by week and day by day, with <b>WWXW Plus</b>.', 'Join or sign in'); return; }
-        chAsked = Date.now();
-        WWXWPlus.call({ plus: 'cychance' }, function (r) {
-          if (r && r.ok) { $('chlock').hidden = true; if (!CH || CH.made !== r.made) chImg = {}; CH = r; if (map && map.loaded()) chanceApply(); else if (map) map.once('load', function () { setTimeout(chanceApply, 0); }); return; }
-          if (r && r.signedOut) chLocked('Please sign in again to see cyclone chances.', 'Sign in');
-          else if (r && r.plus === false) chLocked('Cyclone chances are part of <b>WWXW Plus</b>. You\'re signed in as ' + esc(s.email || '') + ', which isn\'t a member yet.', 'Join WWXW Plus');
-          else { chAsked = 0; if (!CH) chLocked(esc((r && r.msg) || 'Cyclone chances couldn\'t be loaded. Try again shortly.')); }
-        });
+      var tok = WWXWPlus.token && WWXWPlus.token();
+      if (!tok) { chForget(); chLocked('See where tropical lows and cyclones could form, week by week and day by day, with <b>WWXW Plus</b>.', 'Join or sign in'); return; }
+      if (!CH) { try { var kept = JSON.parse(localStorage.getItem(CHK) || 'null'); if (kept && kept.ok && kept.days) chShow(kept); } catch (e) {} }
+      chAsked = Date.now();
+      WWXWPlus.call({ plus: 'cychance' }, function (r) {
+        if (r && r.ok) { try { localStorage.setItem(CHK, JSON.stringify(r)); } catch (e) {} chShow(r); return; }
+        if (r && (r.signedOut || r.plus === false)) { chForget(); CH = null; chImg = {}; if (map && map.loaded()) chanceApply(); }
+        if (r && r.signedOut) chLocked('Please sign in again to see cyclone chances.', 'Sign in');
+        else if (r && r.plus === false) WWXWPlus.status(function (s) { chLocked('Cyclone chances are part of <b>WWXW Plus</b>. You\'re signed in as ' + esc((s && s.email) || '') + ', which isn\'t a member yet.', 'Join WWXW Plus'); });
+        else { chAsked = 0; if (!CH) chLocked(esc((r && r.msg) || 'Cyclone chances couldn\'t be loaded. Try again shortly.')); }
       });
     }
     if (window.WWXWPlus) WWXWPlus.onChange(function (s) { if (s && s.signedIn && !CH) loadChance(true); });
