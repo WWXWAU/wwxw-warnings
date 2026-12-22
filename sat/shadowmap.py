@@ -16,7 +16,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 GAP_KM, NEAR_KM, FAR_KM = 25, 25, 200
-BLEND_KM = (8, 40)   # all gauge within 8 km, all satellite beyond 40 km
+BLEND_KM = (8, 40)
+# How much the raw NASA Late satellite over-reads, by region, measured against real gauges (rainfall SatRain.gs tests,
+# 25 days to 21 Dec, 'L-raw' amount ratio: satellite total / gauge total). Used where few or no gauges are near.
+RAW_BIAS = {'North': 1.13, 'Interior': 1.53, 'South-west': 1.79, 'South coast': 1.98}
+REGIONS = {'North': ['Kimberley', 'Pilbara', 'North Interior'], 'Interior': ['Gascoyne', 'South Interior', 'Goldfields', 'Central West', 'Eucla'],
+           'South-west': ['Lower West', 'South West', 'Central Wheat Belt', 'Great Southern'], 'South coast': ['South Coastal', 'South East Coastal']}
+FULL_LOCAL = 5   # gauges 25-200 km away needed for the local correction alone; fewer = part regional   # all gauge within 8 km, all satellite beyond 40 km
 BANDS = [1, 2, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200]
 COLS = ["#a9c9f2", "#6ea6ea", "#3a78d0", "#159a95", "#33bd62", "#9fdc4f", "#f3df3f", "#f6a524", "#e5502a", "#b51c2e", "#7a1f70", "#4a0f45"]
 AWST = dt.timezone(dt.timedelta(hours=8))
@@ -32,7 +38,7 @@ def col(v):
     return c
 
 
-def main(out, live_path, want=None):
+def main(out, live_path, want=None, daily_path=None):
     S = json.load(open(os.path.join(out, 'imerg-late.json')))
     g = S['grid']; nlat, nlon, d = g['nlat'], g['nlon'], g['d']
     done = sorted(p for p, D in S['days'].items() if D['n'] >= 46)
@@ -45,21 +51,29 @@ def main(out, live_path, want=None):
         a0, a1 = want.split('..'); days = [p for p in done if a0 <= p <= a1]
         if not days: print('No complete days in', want); return
         k, k2 = (d0 - dt.date.fromisoformat(days[0])).days, (d0 - dt.date.fromisoformat(days[-1])).days
-        if k > 6 or k2 < 1: print('Too far back for the gauge data'); return
+        if not daily_path and (k > 6 or k2 < 1): print('Too far back for the gauge data'); return
         period = days[0]
     else:
         period = None
         for p in reversed(done):
             if want and p != want: continue
             k = (d0 - dt.date.fromisoformat(p)).days
-            if 1 <= k <= 6: period = p; break
+            if 1 <= k <= 6 or (daily_path and want): period = p; break
         if not period: print('Newest complete satellite day is too old for the gauge data'); return
         k = k2 = (d0 - dt.date.fromisoformat(period)).days; days = [period]
     gauges = []
-    for x in L['points']:
-        a, b = x.get(key(k + 1)), x.get(key(k2))
-        if a is None or b is None or x.get('lat') is None: continue
-        gauges.append((x['lat'], x['lng'], max(0.0, round(a - b, 1)), x.get('name', '')))
+    if daily_path:   # the rainfall project's daily record ({end-day date: {gauge key: mm}}), positions from rain-live.json
+        DR = json.load(open(daily_path)); pos = {x['k']: x for x in L['points'] if x.get('k') and x.get('lat') is not None}
+        rows = [DR.get((dt.date.fromisoformat(p) + dt.timedelta(days=1)).isoformat()) for p in days]
+        if any(r is None for r in rows): print('Gauge record missing for', days); return
+        for kk in rows[0]:
+            if kk not in pos or any(r.get(kk) is None for r in rows): continue
+            gauges.append((pos[kk]['lat'], pos[kk]['lng'], round(sum(r[kk] for r in rows), 1), pos[kk].get('name', '')))
+    else:
+        for x in L['points']:
+            a, b = x.get(key(k + 1)), x.get(key(k2))
+            if a is None or b is None or x.get('lat') is None: continue
+            gauges.append((x['lat'], x['lng'], max(0.0, round(a - b, 1)), x.get('name', '')))
     if len(gauges) < 100: print('Too few gauges:', len(gauges)); return
     sat = sum(np.frombuffer(gzip.decompress(base64.b64decode(S['days'][p]['v'])), dtype='<u2').astype(np.float32).reshape(nlat, nlon) / 10 for p in days)   # rows south to north
     glat = g['lat0'] + d * np.arange(nlat); glon = g['lon0'] + d * np.arange(nlon)
@@ -70,10 +84,13 @@ def main(out, live_path, want=None):
     # WA land mask from the district outlines
     D = json.load(open(os.path.join(ROOT, 'data', 'districts.json')))
     m = Image.new('L', (nlon, nlat), 0); md = ImageDraw.Draw(m)
+    rnames = list(RAW_BIAS)
     for dist in D['districts']:
+        rg = next((r for r in REGIONS if dist['name'] in REGIONS[r]), 'Interior')
         for ring in dist['rings']:
-            md.polygon([((lo - g['lon0']) / d, (la - g['lat0']) / d) for lo, la in ring], fill=1)
-    land = np.array(m, dtype=bool)
+            md.polygon([((lo - g['lon0']) / d, (la - g['lat0']) / d) for lo, la in ring], fill=1 + rnames.index(rg))
+    reg = np.array(m); land = reg > 0
+    bias = np.array([1.0] + [RAW_BIAS[r] for r in rnames])[reg]   # per square
 
     est = np.full((nlat, nlon), np.nan, dtype=np.float32)     # satellite only, gaps only (for the numbers)
     full = np.full((nlat, nlon), np.nan, dtype=np.float32)    # gauges near gauges, satellite in the gaps, blended
@@ -90,7 +107,9 @@ def main(out, live_path, want=None):
         sg = (near * G[None, :, 2]).sum(axis=1); ss = (near * gs[None, :]).sum(axis=1); nn = near.sum(axis=1)
         s = sat[i, js].astype(np.float64)
         f = np.where(ss >= 0.5, np.clip(sg / np.maximum(ss, 1e-6), 0, 4), np.where(sg < 0.5, 0.0, 1.0))
-        e = np.where(nn == 0, s, s * f)
+        prior = s / bias[i, js]                                                        # regional correction (tested)
+        wl = np.minimum(nn / FULL_LOCAL, 1.0)                                           # trust in the local correction
+        e = wl * (s * f) + (1 - wl) * prior
         est[i, js[gap]] = e[gap]
         wk = np.where(km <= BLEND_KM[1] * 1.5, 1.0 / (km * km + 25.0), 0.0)          # gauges: inverse distance
         sw = wk.sum(axis=1); idw = np.where(sw > 0, (wk * G[None, :, 2]).sum(axis=1) / np.maximum(sw, 1e-12), 0.0)
@@ -165,7 +184,7 @@ def main(out, live_path, want=None):
     dr.text((x, ly), 'mm', font=F(13), fill=(80, 96, 104)); x += 34
     for b, h in zip(BANDS, COLS):
         dr.rectangle([x, ly + 2, x + 40, ly + 16], fill=rgb(h)); dr.text((x + 2, ly + 19), str(b), font=F(12), fill=(80, 96, 104)); x += 42
-    dr.text((18, ly + 44), 'Dots = gauges. Near a gauge the shading is the gauges; away from them, the corrected satellite. Not on the website.', font=F(13), fill=(80, 96, 104))
+    dr.text((18, ly + 44), 'Dots = gauges. Near gauges: the gauges. Away: satellite corrected by nearby gauges, or by its tested regional bias. Not on the website.', font=F(13), fill=(80, 96, 104))
     wet = int(np.nansum(est >= 1)); gapn = int(np.sum(~np.isnan(est)))
     dr.text((18, ly + 66), '%d gauges · %d of %d gap squares (about 10 km) at 1 mm+' % (len(gauges), wet, gapn), font=F(13), fill=(80, 96, 104))
     img.save(os.path.join(out, 'sat-shadow.png' if not want else 'sat-shadow-%s.png' % (period if len(days) == 1 else period + '-%dd' % len(days))))
@@ -175,4 +194,4 @@ def main(out, live_path, want=None):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)   # optional period (yyyy-mm-dd), for looking back
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, sys.argv[4] if len(sys.argv) > 4 else None)   # optional period (yyyy-mm-dd), for looking back
