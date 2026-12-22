@@ -40,21 +40,28 @@ def main(out, live_path, want=None):
     L = json.load(open(live_path)); t = dt.datetime.fromtimestamp(L['t'] / 1000, AWST)
     d0 = (t if t.hour >= 9 else t - dt.timedelta(days=1)).date()   # date of the latest 9am
     key = lambda k: 'daily' if k == 1 else ('weekly' if k == 7 else 'd%d' % k)
-    period = None
-    for p in reversed(done):
-        if want and p != want: continue
-        k = (d0 - dt.date.fromisoformat(p)).days
-        if 1 <= k <= 6: period = p; break
-    if not period: print('Newest complete satellite day is too old for the gauge data'); return
-    k = (d0 - dt.date.fromisoformat(period)).days
+    days = None
+    if want and '..' in want:   # a run of days, e.g. 2026-12-16..2026-12-20: totals over all of them
+        a0, a1 = want.split('..'); days = [p for p in done if a0 <= p <= a1]
+        if not days: print('No complete days in', want); return
+        k, k2 = (d0 - dt.date.fromisoformat(days[0])).days, (d0 - dt.date.fromisoformat(days[-1])).days
+        if k > 6 or k2 < 1: print('Too far back for the gauge data'); return
+        period = days[0]
+    else:
+        period = None
+        for p in reversed(done):
+            if want and p != want: continue
+            k = (d0 - dt.date.fromisoformat(p)).days
+            if 1 <= k <= 6: period = p; break
+        if not period: print('Newest complete satellite day is too old for the gauge data'); return
+        k = k2 = (d0 - dt.date.fromisoformat(period)).days; days = [period]
     gauges = []
     for x in L['points']:
-        a, b = x.get(key(k + 1)), x.get(key(k))
+        a, b = x.get(key(k + 1)), x.get(key(k2))
         if a is None or b is None or x.get('lat') is None: continue
         gauges.append((x['lat'], x['lng'], max(0.0, round(a - b, 1)), x.get('name', '')))
     if len(gauges) < 100: print('Too few gauges:', len(gauges)); return
-    raw = gzip.decompress(base64.b64decode(S['days'][period]['v']))
-    sat = np.frombuffer(raw, dtype='<u2').astype(np.float32).reshape(nlat, nlon) / 10   # rows south to north
+    sat = sum(np.frombuffer(gzip.decompress(base64.b64decode(S['days'][p]['v'])), dtype='<u2').astype(np.float32).reshape(nlat, nlon) / 10 for p in days)   # rows south to north
     glat = g['lat0'] + d * np.arange(nlat); glon = g['lon0'] + d * np.arange(nlon)
     G = np.array([[a, b, v] for a, b, v, _ in gauges], dtype=np.float64)
     gi = np.clip(np.round((G[:, 0] - g['lat0']) / d).astype(int), 0, nlat - 1); gj = np.clip(np.round((G[:, 1] - g['lon0']) / d).astype(int), 0, nlon - 1)
@@ -133,8 +140,8 @@ def main(out, live_path, want=None):
         x, y = P(b, a); c = col(v); dr.ellipse([x - 2.6, y - 2.6, x + 2.6, y + 2.6], fill=rgb(c) if c else (255, 255, 255), outline=(60, 70, 76))
     fp = os.path.join(ROOT, 'wxvideo', 'Lexend.ttf')
     F = lambda s: ImageFont.truetype(fp, s) if os.path.exists(fp) else ImageFont.load_default()
-    p0 = dt.date.fromisoformat(period); p1 = p0 + dt.timedelta(days=1)
-    dr.text((18, 14), 'Rain: gauges + satellite in the gaps (shadow test)', font=F(26), fill=(20, 40, 48))
+    p0 = dt.date.fromisoformat(period); p1 = dt.date.fromisoformat(days[-1]) + dt.timedelta(days=1)
+    dr.text((18, 14), ('Rain: gauges + satellite in the gaps (shadow test)' if len(days) == 1 else '%d-day rain: gauges + satellite in the gaps (shadow test)' % len(days)), font=F(26), fill=(20, 40, 48))
     dr.text((18, 50), '9am %s to 9am %s · gauges, plus NASA satellite (corrected) where there are none' % (p0.strftime('%a %-d %b'), p1.strftime('%a %-d %b')), font=F(14), fill=(80, 96, 104))
     # top gap estimates with the nearest town
     towns = json.load(open(os.path.join(ROOT, 'wxvideo', 'towns.json')))   # the 100 main towns
@@ -143,7 +150,7 @@ def main(out, live_path, want=None):
     order = np.argsort(np.nan_to_num(est, nan=-1).ravel())[::-1]
     for idx in order[:4000]:
         i, j = divmod(int(idx), nlon); v = float(est[i, j])
-        if not (v >= 5) or any(abs(glat[i] - a) < 1 and abs(glon[j] - b) < 1 for a, b in used): continue
+        if not (v >= 5 * len(days)) or any(abs(glat[i] - a) < 1 and abs(glon[j] - b) < 1 for a, b in used): continue
         used.append((glat[i], glon[j]))
         nearest = min(T, key=lambda t: (t[0] - glat[i]) ** 2 + ((t[1] - glon[j]) * math.cos(math.radians(glat[i]))) ** 2) if T else None
         where = ''
@@ -161,9 +168,9 @@ def main(out, live_path, want=None):
     dr.text((18, ly + 44), 'Dots = gauges. Near a gauge the shading is the gauges; away from them, the corrected satellite. Not on the website.', font=F(13), fill=(80, 96, 104))
     wet = int(np.nansum(est >= 1)); gapn = int(np.sum(~np.isnan(est)))
     dr.text((18, ly + 66), '%d gauges · %d of %d gap squares (about 10 km) at 1 mm+' % (len(gauges), wet, gapn), font=F(13), fill=(80, 96, 104))
-    img.save(os.path.join(out, 'sat-shadow.png' if not want else 'sat-shadow-%s.png' % period))
+    img.save(os.path.join(out, 'sat-shadow.png' if not want else 'sat-shadow-%s.png' % (period if len(days) == 1 else period + '-%dd' % len(days))))
     json.dump({'period': period, 'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'gauges': len(gauges), 'gap': gapn, 'wet': wet, 'top': tops},
-              open(os.path.join(out, 'sat-shadow.json' if not want else 'sat-shadow-%s.json' % period), 'w'), separators=(',', ':'))
+              open(os.path.join(out, 'sat-shadow.json' if not want else 'sat-shadow-%s.json' % (period if len(days) == 1 else period + '-%dd' % len(days))), 'w'), separators=(',', ':'))
     print('Shadow map', period, len(gauges), 'gauges,', wet, '/', gapn, 'gap squares wet; top', tops[:3])
 
 
