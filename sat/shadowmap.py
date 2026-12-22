@@ -1,4 +1,6 @@
-"""Satellite rain in the gaps between gauges: a SHADOW TEST map for the morning email only (Tom, 22 Dec 2026).
+"""Rain map from gauges plus satellite rain in the gaps (smooth, blended 8-40 km from the nearest gauge; 22 Dec)
+
+Satellite rain in the gaps between gauges: a SHADOW TEST map for the morning email only (Tom, 22 Dec 2026).
 
 For the newest complete 9am-to-9am day of NASA IMERG Late (imerg-late.json), every 0.1 degree square of WA that has
 no rain gauge within GAP_KM is given the satellite total corrected by the gauges around it, the same way as the
@@ -14,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 GAP_KM, NEAR_KM, FAR_KM = 25, 25, 200
+BLEND_KM = (8, 40)   # all gauge within 8 km, all satellite beyond 40 km
 BANDS = [1, 2, 5, 10, 15, 25, 35, 50, 75, 100, 150, 200]
 COLS = ["#a9c9f2", "#6ea6ea", "#3a78d0", "#159a95", "#33bd62", "#9fdc4f", "#f3df3f", "#f6a524", "#e5502a", "#b51c2e", "#7a1f70", "#4a0f45"]
 AWST = dt.timezone(dt.timedelta(hours=8))
@@ -64,7 +67,8 @@ def main(out, live_path):
             md.polygon([((lo - g['lon0']) / d, (la - g['lat0']) / d) for lo, la in ring], fill=1)
     land = np.array(m, dtype=bool)
 
-    est = np.full((nlat, nlon), np.nan, dtype=np.float32)
+    est = np.full((nlat, nlon), np.nan, dtype=np.float32)     # satellite only, gaps only (for the numbers)
+    full = np.full((nlat, nlon), np.nan, dtype=np.float32)    # gauges near gauges, satellite in the gaps, blended
     coslat = np.cos(np.radians(G[:, 0]))
     for i in range(nlat):
         row = land[i]
@@ -73,13 +77,17 @@ def main(out, live_path):
         dy = (glat[i] - G[:, 0])[None, :] * 111.0
         dx = (glon[js][:, None] - G[None, :, 1]) * 111.0 * coslat[None, :]
         km = np.sqrt(dx * dx + dy * dy)                                             # squares x gauges
-        gap = km.min(axis=1) > GAP_KM
+        dmin = km.min(axis=1); gap = dmin > GAP_KM
         near = (km >= NEAR_KM) & (km <= FAR_KM)
         sg = (near * G[None, :, 2]).sum(axis=1); ss = (near * gs[None, :]).sum(axis=1); nn = near.sum(axis=1)
         s = sat[i, js].astype(np.float64)
         f = np.where(ss >= 0.5, np.clip(sg / np.maximum(ss, 1e-6), 0, 4), np.where(sg < 0.5, 0.0, 1.0))
         e = np.where(nn == 0, s, s * f)
         est[i, js[gap]] = e[gap]
+        wk = np.where(km <= BLEND_KM[1] * 1.5, 1.0 / (km * km + 25.0), 0.0)          # gauges: inverse distance
+        sw = wk.sum(axis=1); idw = np.where(sw > 0, (wk * G[None, :, 2]).sum(axis=1) / np.maximum(sw, 1e-12), 0.0)
+        ws = np.clip((dmin - BLEND_KM[0]) / (BLEND_KM[1] - BLEND_KM[0]), 0, 1)       # 0 at a gauge, 1 well away
+        full[i, js] = (1 - ws) * idw + ws * e
 
     # ---- picture
     W = 900; lon0, lon1, lat1, lat0 = 112.6, 129.4, -13.4, -35.4
@@ -93,12 +101,27 @@ def main(out, live_path):
         polys = geom['coordinates'] if geom['type'] == 'MultiPolygon' else [geom['coordinates']]
         for poly in polys:
             dr.polygon([P(lo, la) for lo, la in poly[0]], fill=(250, 250, 247) if nm == 'Western Australia' else (238, 238, 234))
-    for i in range(nlat):
-        for j in range(nlon):
-            v = est[i, j]
-            if not (v >= 1): continue
-            x0, y1 = P(glon[j] - d / 2, glat[i] - d / 2); x1, y2 = P(glon[j] + d / 2, glat[i] + d / 2)
-            dr.rectangle([x0, y2, x1, y1], fill=rgb(col(float(v))) + (215,))
+    # smooth: soften the 10 km squares (normalised Gaussian, land only), then sample every pixel between squares
+    m = (~np.isnan(full)).astype(np.float64); v = np.nan_to_num(full).astype(np.float64)
+    k1 = np.exp(-0.5 * (np.arange(-3, 4) / 1.1) ** 2); k1 /= k1.sum()
+    def blur(a):
+        a = np.apply_along_axis(lambda r: np.convolve(r, k1, mode='same'), 1, a)
+        return np.apply_along_axis(lambda c: np.convolve(c, k1, mode='same'), 0, a)
+    sm = blur(v * m) / np.maximum(blur(m), 1e-6)
+    xs = np.arange(W) + 0.5; ys = np.arange(top, H - 120) + 0.5
+    lon_px = lon0 + xs / kx; lat_px = np.degrees(2 * np.arctan(np.exp(y0 - (ys - top) / ky)) - math.pi / 2)
+    fi = np.clip((lat_px - g['lat0']) / d, 0, nlat - 1.001); fj = np.clip((lon_px - g['lon0']) / d, 0, nlon - 1.001)
+    i0 = fi.astype(int); j0 = fj.astype(int); ti = (fi - i0)[:, None]; tj = (fj - j0)[None, :]
+    val = (sm[i0][:, j0] * (1 - ti) * (1 - tj) + sm[i0 + 1][:, j0] * ti * (1 - tj) + sm[i0][:, j0 + 1] * (1 - ti) * tj + sm[i0 + 1][:, j0 + 1] * ti * tj)
+    lm = Image.new('L', (W, H), 0); ld = ImageDraw.Draw(lm)
+    for dist in D['districts']:
+        for ring in dist['rings']: ld.polygon([P(lo, la) for lo, la in ring], fill=255)
+    lmask = np.array(lm)[top:H - 120] > 0
+    lay = np.zeros((len(ys), W, 4), np.uint8)
+    for bnd, h in zip(BANDS, COLS):
+        sel = (val >= bnd) & lmask; lay[sel] = rgb(h) + (225,)
+    ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ov.paste(Image.fromarray(lay, 'RGBA'), (0, top))
+    img.paste(ov, (0, 0), ov); dr = ImageDraw.Draw(img, 'RGBA')
     for dist in D['districts']:
         for ring in dist['rings']:
             dr.line([P(lo, la) for lo, la in ring] + [P(*ring[0])], fill=(150, 166, 174, 255), width=1)
@@ -110,8 +133,8 @@ def main(out, live_path):
     fp = os.path.join(ROOT, 'wxvideo', 'Lexend.ttf')
     F = lambda s: ImageFont.truetype(fp, s) if os.path.exists(fp) else ImageFont.load_default()
     p0 = dt.date.fromisoformat(period); p1 = p0 + dt.timedelta(days=1)
-    dr.text((18, 14), 'Satellite rain in the gaps (shadow test)', font=F(26), fill=(20, 40, 48))
-    dr.text((18, 50), '9am %s to 9am %s · NASA IMERG Late, corrected by nearby gauges · only where no gauge within %d km' % (p0.strftime('%a %-d %b'), p1.strftime('%a %-d %b'), GAP_KM), font=F(14), fill=(80, 96, 104))
+    dr.text((18, 14), 'Rain: gauges + satellite in the gaps (shadow test)', font=F(26), fill=(20, 40, 48))
+    dr.text((18, 50), '9am %s to 9am %s · gauges, plus NASA satellite (corrected) where there are none' % (p0.strftime('%a %-d %b'), p1.strftime('%a %-d %b')), font=F(14), fill=(80, 96, 104))
     # top gap estimates with the nearest town
     towns = json.load(open(os.path.join(ROOT, 'wxvideo', 'towns.json')))   # the 100 main towns
     T = [(x['lat'], x['lng'], x['n']) for x in towns]
@@ -134,7 +157,7 @@ def main(out, live_path):
     dr.text((x, ly), 'mm', font=F(13), fill=(80, 96, 104)); x += 34
     for b, h in zip(BANDS, COLS):
         dr.rectangle([x, ly + 2, x + 40, ly + 16], fill=rgb(h)); dr.text((x + 2, ly + 19), str(b), font=F(12), fill=(80, 96, 104)); x += 42
-    dr.text((18, ly + 44), 'Dots = gauges (their own total). Shading = satellite estimate, shown only away from gauges. Not on the website.', font=F(13), fill=(80, 96, 104))
+    dr.text((18, ly + 44), 'Dots = gauges. Near a gauge the shading is the gauges; away from them, the corrected satellite. Not on the website.', font=F(13), fill=(80, 96, 104))
     wet = int(np.nansum(est >= 1)); gapn = int(np.sum(~np.isnan(est)))
     dr.text((18, ly + 66), '%d gauges · %d of %d gap squares (about 10 km) at 1 mm+' % (len(gauges), wet, gapn), font=F(13), fill=(80, 96, 104))
     img.save(os.path.join(out, 'sat-shadow.png'))
