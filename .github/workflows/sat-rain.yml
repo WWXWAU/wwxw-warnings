@@ -40,6 +40,6 @@ jobs:
           python sat/livegrid.py out /tmp/rain-live.json || echo 'Website satellite grids skipped'
       - name: Publish to the sat-data branch
         run: |
-          cd out && git init -q -b sat-data && git add state.npz imerg.json; git add state-late.npz imerg-late.json 2>/dev/null || true; git add sat-shadow.png sat-shadow.json sat-live-*.json 2>/dev/null || true
+          cd out && git init -q -b sat-data && git add state.npz imerg.json; git add state-late.npz imerg-late.json 2>/dev/null || true; git add sat-shadow.png sat-shadow.json sat-live-*.json sat-days.json 2>/dev/null || true
           git -c user.name=wwxw-bot -c user.email=actions@users.noreply.github.com commit -qm "Satellite rain $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sat-data

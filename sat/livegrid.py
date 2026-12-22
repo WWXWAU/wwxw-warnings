@@ -8,6 +8,9 @@ The browser blends it in: gauges within 8 km, satellite beyond 40 km of the near
 
 Writes OUT/sat-live-<period>.json: {key, made, start, days:[[date, 'L'|'E', half-hours]], grid, v}
   v = base64 of little-endian uint16 tenths of a mm, rows south to north; 65535 = not WA (ocean, other states).
+Also OUT/sat-days.json for the map playback: each 9am day's raw satellite (Late if whole, else Early) at 0.2 degrees,
+  {grid, days:[[date, src, half-hours]], v:[base64 uint16 tenths per day]}: the playback grows the corrected period total
+  by each square's share of the raw satellite so far.
 Usage: python3 sat/livegrid.py OUT rain-live.json   (OUT holds imerg.json and imerg-late.json)
 """
 import base64, datetime as dt, gzip, json, os, sys
@@ -84,6 +87,19 @@ def main(out, live_path):
                    'grid': {k: g[k] for k in ('lat0', 'lon0', 'd', 'nlat', 'nlon')}, 'v': base64.b64encode(q.tobytes()).decode()},
                   open(os.path.join(out, 'sat-live-%s.json' % key), 'w'), separators=(',', ':'))
         print(key, start, ''.join(x[1] for x in days), 'max %.0f mm' % sm[land].max())
+
+    # playback: daily raw satellite at 0.2 degrees, last 35 days
+    nl2, nn2 = nlat // 2, nlon // 2; dd, vv = [], []
+    for ps in sorted(set(E['days']) | set(Lt['days'])):
+        if ps in Lt['days'] and Lt['days'][ps]['n'] >= 46: src, S = 'L', Lt
+        elif ps in E['days']: src, S = 'E', E
+        else: continue
+        a = grid_of(S, ps)[:nl2 * 2, :nn2 * 2].reshape(nl2, 2, nn2, 2).mean(axis=(1, 3))
+        dd.append([ps, src, S['days'][ps]['n']]); vv.append(base64.b64encode(np.clip(np.round(a * 10), 0, 65000).astype('<u2').tobytes()).decode())
+    dd, vv = dd[-35:], vv[-35:]
+    json.dump({'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'grid': {'lat0': g['lat0'] + d / 2, 'lon0': g['lon0'] + d / 2, 'd': d * 2, 'nlat': nl2, 'nlon': nn2},
+               'days': dd, 'v': vv}, open(os.path.join(out, 'sat-days.json'), 'w'), separators=(',', ':'))
+    print('sat-days', len(dd), dd[0][0] if dd else '', dd[-1][0] if dd else '')
 
 
 if __name__ == '__main__':
