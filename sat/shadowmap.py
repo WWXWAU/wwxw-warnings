@@ -32,7 +32,7 @@ def col(v):
     return c
 
 
-def main(out, live_path):
+def main(out, live_path, want=None):
     S = json.load(open(os.path.join(out, 'imerg-late.json')))
     g = S['grid']; nlat, nlon, d = g['nlat'], g['nlon'], g['d']
     done = sorted(p for p, D in S['days'].items() if D['n'] >= 46)
@@ -42,6 +42,7 @@ def main(out, live_path):
     key = lambda k: 'daily' if k == 1 else ('weekly' if k == 7 else 'd%d' % k)
     period = None
     for p in reversed(done):
+        if want and p != want: continue
         k = (d0 - dt.date.fromisoformat(p)).days
         if 1 <= k <= 6: period = p; break
     if not period: print('Newest complete satellite day is too old for the gauge data'); return
@@ -160,11 +161,11 @@ def main(out, live_path):
     dr.text((18, ly + 44), 'Dots = gauges. Near a gauge the shading is the gauges; away from them, the corrected satellite. Not on the website.', font=F(13), fill=(80, 96, 104))
     wet = int(np.nansum(est >= 1)); gapn = int(np.sum(~np.isnan(est)))
     dr.text((18, ly + 66), '%d gauges · %d of %d gap squares (about 10 km) at 1 mm+' % (len(gauges), wet, gapn), font=F(13), fill=(80, 96, 104))
-    img.save(os.path.join(out, 'sat-shadow.png'))
+    img.save(os.path.join(out, 'sat-shadow.png' if not want else 'sat-shadow-%s.png' % period))
     json.dump({'period': period, 'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'gauges': len(gauges), 'gap': gapn, 'wet': wet, 'top': tops},
-              open(os.path.join(out, 'sat-shadow.json'), 'w'), separators=(',', ':'))
+              open(os.path.join(out, 'sat-shadow.json' if not want else 'sat-shadow-%s.json' % period), 'w'), separators=(',', ':'))
     print('Shadow map', period, len(gauges), 'gauges,', wet, '/', gapn, 'gap squares wet; top', tops[:3])
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)   # optional period (yyyy-mm-dd), for looking back
