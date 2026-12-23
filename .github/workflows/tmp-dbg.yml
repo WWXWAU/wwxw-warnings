@@ -1,0 +1,16 @@
+name: tmp-dbg
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          D=$(date -u -d '-40 min' +%Y/%m/%d); H=$(date -u -d '-40 min' +%H)
+          for p in "AHI-L1b-FLDK/$D/" "AHI-L2-FLDK-Clouds/$D/"; do
+            echo "R == $p"
+            curl -s "https://noaa-himawari9.s3.amazonaws.com/?list-type=2&prefix=$p&delimiter=/&max-keys=400" | grep -o "<Prefix>[^<]*</Prefix>" | tail -3 | sed 's/^/R /'
+          done
+          T=$(curl -s "https://noaa-himawari9.s3.amazonaws.com/?list-type=2&prefix=AHI-L1b-FLDK/$D/&delimiter=/&max-keys=400" | grep -o "<Prefix>[^<]*</Prefix>" | tail -2 | head -1 | sed 's/<[^>]*>//g')
+          echo "R T $T"; curl -s "https://noaa-himawari9.s3.amazonaws.com/?list-type=2&prefix=$T&max-keys=400" | grep -o "<Key>[^<]*B13[^<]*</Key>\|<Size>[0-9]*</Size>" | paste - - | head -12 | sed 's/^/R /'
+          T2=$(curl -s "https://noaa-himawari9.s3.amazonaws.com/?list-type=2&prefix=AHI-L2-FLDK-Clouds/$D/&delimiter=/&max-keys=400" | grep -o "<Prefix>[^<]*</Prefix>" | tail -2 | head -1 | sed 's/<[^>]*>//g')
+          curl -s "https://noaa-himawari9.s3.amazonaws.com/?list-type=2&prefix=$T2&max-keys=50" | grep -o "<Key>[^<]*</Key>\|<Size>[0-9]*</Size>" | paste - - | head -8 | sed 's/^/R /'
