@@ -65,20 +65,8 @@ def load(slot, tmp, area, want_wv=True):
     return [np.asarray(r['B' + b].values, dtype=np.float32) for b in bands]
 
 
-def main(out, slot=None):
-    from pyresample.geometry import AreaDefinition
-    import cv2
-    os.makedirs(out, exist_ok=True); tmp = os.path.join(out, 'hsd'); os.makedirs(tmp, exist_ok=True)
-    nx, ny = int(round((LON1 - LON0) / RES)), int(round((LAT0 - LAT1) / RES))
-    area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (LON0, LAT1, LON1, LAT0))
-    slot = slot or latest_slot()
-    if not slot: print('No Himawari slot found'); return
-    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc)
-    prev = (t - dt.timedelta(minutes=20)).strftime('%Y%m%d_%H%M')
-    b13, b15, b08 = load(slot, tmp, area)
-    p13 = None
-    try: p13, = load(prev, tmp, area, want_wv=False)
-    except Exception as e: print('No earlier slot for motion:', e)
+def compute(b13, b15, b08):
+    """Rain rate (mm/h), storm cores and the B13 field for one slot."""
     import cv2
     f = np.nan_to_num(b13, nan=300).astype(np.float32)
     thick = (b13 - b15) < THIN_BTD
@@ -94,8 +82,26 @@ def main(out, slot=None):
     rate = np.where((f < 250) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
-    rain = rate
     core = (f < CORE_K) & (wvir > -1.0) & thick
+    return rate, core, f
+
+
+def main(out, slot=None):
+    from pyresample.geometry import AreaDefinition
+    import cv2
+    os.makedirs(out, exist_ok=True); tmp = os.path.join(out, 'hsd'); os.makedirs(tmp, exist_ok=True)
+    nx, ny = int(round((LON1 - LON0) / RES)), int(round((LAT0 - LAT1) / RES))
+    area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (LON0, LAT1, LON1, LAT0))
+    slot = slot or latest_slot()
+    if not slot: print('No Himawari slot found'); return
+    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc)
+    prev = (t - dt.timedelta(minutes=20)).strftime('%Y%m%d_%H%M')
+    b13, b15, b08 = load(slot, tmp, area)
+    p13 = None
+    try: p13, = load(prev, tmp, area, want_wv=False)
+    except Exception as e: print('No earlier slot for motion:', e)
+    import cv2
+    rate, core, f = compute(b13, b15, b08); rain = rate
     n, lab, st, cen = cv2.connectedComponentsWithStats(core.astype(np.uint8), 8)
     # motion (pixels per 20 min) from optical flow on the B13 fields
     flow = None
@@ -180,5 +186,55 @@ def render(out, slot, rain, core, cores, nx, ny):
     img.save(os.path.join(out, 'himarad.png'))
 
 
+DBZ_STOPS = [(15, (170, 210, 245)), (20, (110, 170, 240)), (25, (60, 120, 220)), (30, (40, 175, 90)), (35, (30, 140, 50)), (40, (250, 215, 40)),
+             (45, (245, 150, 30)), (50, (225, 50, 40)), (55, (170, 20, 60)), (60, (120, 20, 120))]
+
+
+def overlay(rate, path, W=1100):
+    """See-through radar-style overlay in Web Mercator rows (so it sits right on the web map) over LON0..LON1, LAT1..LAT0."""
+    import cv2
+    from PIL import Image
+    ny, nx = rate.shape
+    def merc(la): return math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
+    H = int(round(W * (merc(LAT0) - merc(LAT1)) / math.radians(LON1 - LON0)))
+    ys = (np.arange(H) + 0.5) / H; lat = np.degrees(2 * np.arctan(np.exp(merc(LAT0) - ys * (merc(LAT0) - merc(LAT1)))) - math.pi / 2)
+    fy = np.clip((LAT0 - lat) / RES - 0.5, 0, ny - 1.001).astype(np.float32); fx = np.clip((np.arange(W) + 0.5) / W * nx - 0.5, 0, nx - 1.001).astype(np.float32)
+    mx, my = np.meshgrid(fx, fy)
+    r = cv2.remap(cv2.GaussianBlur(rate.astype(np.float32), (0, 0), 1.0), mx, my, cv2.INTER_LINEAR)
+    dbz = np.where(r > 0.1, 10 * np.log10(200 * np.power(np.maximum(r, 0.1), 1.6)), -99)
+    lay = np.zeros((H, W, 4), np.uint8)
+    for th, c in DBZ_STOPS: lay[dbz >= th] = c + (225,)
+    Image.fromarray(lay, 'RGBA').save(path)
+
+
+def frames(out, keep_h=6, back=7):
+    """Frames for the /satradar/ page: OUT/frames/<slot>.png for every 10-min slot in the last hour not already there,
+    then OUT/frames.json listing the last keep_h hours (older frames deleted)."""
+    from pyresample.geometry import AreaDefinition
+    fd = os.path.join(out, 'frames'); os.makedirs(fd, exist_ok=True); tmp = os.path.join(out, 'hsd'); os.makedirs(tmp, exist_ok=True)
+    nx, ny = int(round((LON1 - LON0) / RES)), int(round((LAT0 - LAT1) / RES))
+    area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (LON0, LAT1, LON1, LAT0))
+    last = latest_slot()
+    if not last: print('No Himawari slot found'); return
+    t = dt.datetime.strptime(last, '%Y%m%d_%H%M')
+    for k in range(back):
+        sl = (t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M'); pth = os.path.join(fd, sl + '.png')
+        if os.path.exists(pth): continue
+        try:
+            b13, b15, b08 = load(sl, tmp, area); rate, core, f = compute(b13, b15, b08); overlay(rate, pth); print('frame', sl)
+        except Exception as e: print('frame', sl, 'not made:', str(e)[:120])
+        for x in glob.glob(os.path.join(tmp, '*' + sl + '*')): os.remove(x)
+    cut = (t - dt.timedelta(hours=keep_h)).strftime('%Y%m%d_%H%M')
+    have = sorted(os.path.basename(x)[:-4] for x in glob.glob(os.path.join(fd, '*.png')))
+    for sl in have:
+        if sl < cut: os.remove(os.path.join(fd, sl + '.png'))
+    have = [sl for sl in have if sl >= cut]
+    json.dump({'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'bounds': [LON0, LAT1, LON1, LAT0],
+               'frames': [{'s': sl, 't': dt.datetime.strptime(sl, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc).isoformat()} for sl in have]},
+              open(os.path.join(out, 'frames.json'), 'w'), separators=(',', ':'))
+    print('frames kept', len(have))
+
+
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == 'frames': frames(sys.argv[2], back=int(sys.argv[3]) if len(sys.argv) > 3 else 7); sys.exit()
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

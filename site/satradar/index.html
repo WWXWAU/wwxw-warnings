@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="preconnect" href="https://raw.githubusercontent.com">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tiles.openfreemap.org">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="robots" content="noindex">
+  <title>Satellite radar (test) — West WX Watchers</title>
+  <link rel="icon" type="image/png" href="../brand/wwxw-icon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script>
+  (function () { var t = null; try { t = localStorage.getItem('wwxw-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+  </script>
+  <style>
+    :root { --bg: #EEF4F5; --surface: #FFFFFF; --text: #0E2A33; --muted: #4A6470; --line: #C9D8DC; --accent: #0E7C86; --onAccent: #FFFFFF;
+            --land: #F3F6F4; --water: #C9E2EA; --border: #8FA6AD; color-scheme: light; }
+    [data-theme=dark] { --bg: #10232A; --surface: #16303A; --text: #E2EEF0; --muted: #9DB6BD; --line: #28434D; --accent: #3FC1C9; --onAccent: #08181D;
+            --land: #1B323B; --water: #0E2229; --border: #557680; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 "Lexend", "Segoe UI", system-ui, Arial, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100dvh; }
+    a { color: var(--accent); }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tabs { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; margin-right: 6px; }
+    .tabs a:not(.brand) { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; padding: 5px 13px; border-radius: 999px; }
+    .tabs a:not(.brand):hover { color: var(--text); background: var(--bg); }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 8px; flex: none; }
+    h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .themebtn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
+    .themebtn::before { content: '☾'; }
+    [data-theme=dark] .themebtn::before { content: '☀'; }
+    .mapwrap { position: relative; flex: 1; min-height: 260px; margin: 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    #map { position: absolute; inset: 0; }
+    .clock { position: absolute; left: 10px; top: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 11px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+    .clock b { font-size: 17px; font-weight: 600; display: block; line-height: 1.2; }
+    .clock span { font-size: 12px; color: var(--muted); }
+    .bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 4px; }
+    .bar button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 16px; flex: none; }
+    .bar button.play { width: 50px; height: 50px; background: var(--accent); color: var(--onAccent); border: 0; font-size: 19px; }
+    .bar input[type=range] { flex: 1; accent-color: var(--accent); height: 30px; }
+    .bar .spd { width: auto; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .key { flex: none; display: flex; align-items: center; gap: 0; padding: 4px 14px 2px; font-size: 11.5px; color: var(--muted); }
+    .key i { display: block; height: 10px; flex: 1; }
+    .keyl { flex: none; display: flex; justify-content: space-between; padding: 0 14px; font-size: 11.5px; color: var(--muted); }
+    .note { flex: none; padding: 6px 14px 4px; font-size: 12px; color: var(--muted); }
+    .legal { flex: none; padding: 4px 14px 10px; font-size: 11px; color: var(--muted); }
+    .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <nav class="tabs" aria-label="West WX Watchers">
+    <a class="brand" href="/" aria-label="West WX Watchers home"><img src="../brand/wwxw-icon-64.png" alt=""></a>
+    <a href="/">Home</a><a href="/rainfall/">Rainfall</a><a href="/obs/">Live Obs</a><a href="/rivers/">River Levels</a><a href="/ripper/">Ripper Weather</a><a href="/tc/">Cyclones</a>
+    <a href="/help/">Help</a>
+  </nav>
+  <div class="top">
+    <div><h1>Satellite radar <span style="font-size:13px;font-weight:600;color:var(--accent)">TEST</span></h1><div class="sub" id="stamp">Loading the latest frames…</div></div>
+    <button class="themebtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button>
+  </div>
+  <div class="mapwrap"><div id="map"></div>
+    <div class="clock" id="clock" hidden><b id="clockT"></b><span id="clockD"></span></div>
+    <div class="msg" id="msg">Loading…</div>
+  </div>
+  <div class="bar">
+    <button type="button" id="back" aria-label="Back one frame">⏮</button>
+    <button type="button" class="play" id="play" aria-label="Play">▶</button>
+    <button type="button" id="fwd" aria-label="Forward one frame">⏭</button>
+    <input type="range" id="slide" min="0" max="0" value="0" aria-label="Frame">
+    <button type="button" class="spd" id="spd" aria-label="Playback speed">1×</button>
+  </div>
+  <div class="key" id="key" aria-hidden="true"></div>
+  <div class="keyl"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span></div>
+  <div class="note">An estimate of rain from the Himawari-9 satellite's infrared and water vapour images, every 10 minutes for the last 6 hours, shown like a radar. It's not the Bureau's radar: it can miss light or warm-cloud rain and can overdo heavy rain. Frames arrive about 20 to 30 minutes after the satellite scan.</div>
+  <div class="legal">Not for the protection of life or property · © West WX Watchers, no copying or reposting without consent · <a href="/terms/">Terms of use</a></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script>
+  (function () {
+    var BASE = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/radar-frames/';
+    var COLS = ['#aad2f5', '#6eaaf0', '#3c78dc', '#28af5a', '#1e8c32', '#fad728', '#f5961e', '#e13228', '#aa143c', '#781478'];
+    var $ = function (id) { return document.getElementById(id); };
+    var css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
+    $('key').innerHTML = COLS.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
+    var F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false;
+    var fmtT = function (d) { return d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
+    var fmtD = function (d) { return d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short' }) + ' AWST'; };
+    var url = function (f) { return BASE + 'frames/' + f.s + '.png'; };
+    var coords = function () { return [[B[0], B[3]], [B[2], B[3]], [B[2], B[1]], [B[0], B[1]]]; };
+
+    function style() {
+      return { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+        sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+        layers: [
+          { id: 'bg', type: 'background', paint: { 'background-color': css('--land') } },
+          { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': css('--water') } },
+          { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4], paint: { 'line-color': css('--border'), 'line-width': 0.7, 'line-dasharray': [3, 2] } },
+          { id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 6, filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false], paint: { 'line-color': css('--border'), 'line-width': 0.5, 'line-opacity': 0.6 } },
+          { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+            layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-padding': 6 },
+            paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }
+        ] };
+    }
+    function addSat() {
+      if (!F.length || !map) return;
+      if (map.getSource('sat')) { map.getSource('sat').updateImage({ url: url(F[i]), coordinates: coords() }); return; }
+      map.addSource('sat', { type: 'image', url: url(F[i]), coordinates: coords() });
+      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'places');
+    }
+    function show(k) {
+      if (!F.length) return; i = (k + F.length) % F.length; $('slide').value = i;
+      var d = new Date(F[i].t); $('clockT').textContent = fmtT(d); $('clockD').textContent = fmtD(d) + (i === F.length - 1 ? ' · latest' : ''); $('clock').hidden = false;
+      if (ready) addSat();
+    }
+    function preload() { F.forEach(function (f) { if (!imgs[f.s]) { var im = new Image(); im.crossOrigin = 'anonymous'; im.src = url(f); imgs[f.s] = im; } }); }
+    function step() { var last = i === F.length - 1; show(i + 1); timer = setTimeout(step, (last ? 1400 : 450) / speed); }
+    function play(on) { clearTimeout(timer); timer = null; $('play').textContent = on ? '❚❚' : '▶'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) step(); }
+    $('play').onclick = function () { play(!timer); };
+    $('back').onclick = function () { play(false); show(i - 1); };
+    $('fwd').onclick = function () { play(false); show(i + 1); };
+    $('slide').oninput = function () { play(false); show(+this.value); };
+    $('spd').onclick = function () { speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1; this.textContent = (speed === 0.5 ? '½' : speed) + '×'; };
+    document.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); play(!timer); } else if (e.key === 'ArrowLeft') { play(false); show(i - 1); } else if (e.key === 'ArrowRight') { play(false); show(i + 1); } });
+    $('themeBtn').onclick = function () {
+      var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('wwxw-theme', t); } catch (e) {}
+      if (map) { ready = false; map.setStyle(style()); map.once('styledata', function () { ready = true; addSat(); }); }
+    };
+
+    function load(first) {
+      fetch(BASE + 'frames.json?t=' + Math.floor(Date.now() / 60000)).then(function (r) { return r.json(); }).then(function (j) {
+        var atEnd = !F.length || i === F.length - 1;
+        F = j.frames || []; B = j.bounds; preload();
+        $('slide').max = Math.max(F.length - 1, 0);
+        if (!F.length) { $('msg').textContent = 'No frames yet. Check back in a few minutes.'; return; }
+        $('msg').textContent = '';
+        $('stamp').textContent = F.length + ' frames over ' + Math.round((new Date(F[F.length - 1].t) - new Date(F[0].t)) / 3600000 * 10) / 10 + ' hours · latest ' + fmtT(new Date(F[F.length - 1].t));
+        if (first || (atEnd && !timer)) show(F.length - 1);
+      }).catch(function () { $('msg').textContent = 'Couldn\'t load the satellite frames. Try again shortly.'; });
+    }
+    map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: 10 }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.on('load', function () { ready = true; addSat(); });
+    load(true); setInterval(function () { load(false); }, 5 * 60000);
+  })();
+  </script>
+</body>
+</html>
