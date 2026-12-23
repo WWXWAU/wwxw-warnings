@@ -37,9 +37,10 @@
     .top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; flex: none; flex-wrap: wrap; }
     h1 { margin: 0 6px 0 2px; font-size: 17px; font-weight: 700; white-space: nowrap; }
     h1 small { font-size: 11px; font-weight: 600; color: var(--accent); }
-    .pick { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .pick { display: flex; align-items: center; gap: 6px; order: 3; flex: 1 0 100%; min-width: 0; }
+    .top h1 { flex: 1; }
     .pick input, .pick select, .pick button { height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 9px; padding: 0 8px; font: inherit; font-size: 13.5px; }
-    .pick input[type=date] { min-width: 0; flex: 1 1 120px; }
+    .pick input[type=date] { min-width: 128px; flex: 1 1 140px; }
     .pick input[type=time] { width: 92px; }
     .pick button { cursor: pointer; font-weight: 600; }
     .pick button.on { background: var(--accent); color: var(--onAccent); border-color: var(--accent); }
