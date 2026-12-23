@@ -11,8 +11,7 @@ jobs:
       - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask
       - run: |
           mkdir -p shots
-          python sat/himarad.py o1 20261223_1040 && cp o1/himarad.png shots/old640.png
-          python sat/himarad.py o2 && cp o2/himarad.png shots/now.png
+                    python sat/himarad.py o2 && cp o2/himarad.png shots/now.png
           curl -s "https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/pages/rain-live.json" -o rl.json
           python - <<'P'
           import json, numpy as np, cv2
@@ -24,8 +23,10 @@ jobs:
               i = int((-9 - p['lat']) / 0.04); j = int((p['lng'] - 108) / 0.04)
               if not (0 <= i < ny and 0 <= j < nx): continue
               r = p['r60']
-              if r >= 1: wet += 1; hit += Rm[i, j] >= 0.5; pairs.append((r, round(float(R[i, j]), 1), p['name']))
-              else: dry += 1; dryin += R[i, j] >= 2
+              if r >= 1: wet += 1; hit += Rm[i, j] >= 0.5; pairs.append((r, round(float(R[i, j]), 1), p['name'] + ' T%.0f BTD%.1f WV%.1f' % (g['b13'][i, j] - 273.15, g['b13'][i, j] - g['b15'][i, j], g['b08'][i, j] - g['b13'][i, j])))
+              else:
+                  dry += 1; dryin += R[i, j] >= 2
+                  if g['b13'][i, j] < 245: print('R  dry gauge under cold cloud %s T%.0f BTD%.1f' % (p['name'], g['b13'][i, j] - 273.15, g['b13'][i, j] - g['b15'][i, j]))
           print('R wet gauges:', wet, 'caught within 10 km:', hit, '| dry gauges:', dry, 'under 2 mm/h+:', dryin)
           for x in sorted(pairs, reverse=True)[:12]: print('R  gauge %.1f  sat %s  %s' % x)
           P
