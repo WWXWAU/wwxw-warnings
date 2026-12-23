@@ -83,6 +83,7 @@
       <input type="time" id="tim" step="600" aria-label="Time (AWST)">
       <select id="win" aria-label="How many hours to play"><option value="3">3 h</option><option value="6" selected>6 h</option><option value="12">12 h</option><option value="24">24 h</option></select>
       <button type="button" id="now" class="on">Now</button>
+      <button type="button" id="gbtn" class="on" aria-pressed="true" title="Rain gauges: rain since the start of the window">Gauges</button>
     </div>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button>
   </div>
@@ -112,6 +113,57 @@
     var $ = function (id) { return document.getElementById(id); };
     var css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
     $('key').innerHTML = COLS.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
+    // ---- rain gauges, counting up with the frames (24 Dec, Tom). rain-play.json: each gauge's 15-minute since-9am record
+    // for 7 days (minutes after 'base'); rain-live.json: where each gauge is. Turned into a running total so the rain
+    // between any two times is a subtraction.
+    var PAGES = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/pages/', G = [], gOn = true;
+    try { gOn = localStorage.getItem('wwxw-satradar-g') !== '0'; } catch (e) {}
+    var GB = [0.2, 1, 2, 5, 10, 15, 25, 35, 50, 75, 100, 150], GC = ['#cfe3f7', '#a9c9f2', '#6ea6ea', '#3a78d0', '#159a95', '#33bd62', '#9fdc4f', '#f3df3f', '#f6a524', '#e5502a', '#b51c2e', '#7a1f70'];
+    function loadGauges() {
+      Promise.all([fetch(PAGES + 'rain-play.json?t=' + Math.floor(Date.now() / 600000)).then(function (r) { return r.json(); }), fetch(PAGES + 'rain-live.json?t=' + Math.floor(Date.now() / 600000)).then(function (r) { return r.json(); })]).then(function (a) {
+        var P = a[0], pos = {}; (a[1].points || []).forEach(function (x) { if (x.k && x.lat != null) pos[x.k] = x; });
+        var nine = function (ms) { return Math.floor((ms - 3600000) / 86400000); };   // 9am AWST = 01:00 UTC
+        G = [];
+        Object.keys(P.k).forEach(function (k) {
+          var q = pos[k], rec = P.k[k]; if (!q || !rec.length) return;
+          var t = [], m = [], off = 0, prevV = 0, prevD = null;
+          rec.forEach(function (r) { var ms = (P.base + r[0]) * 60000, dd = nine(ms); if (prevD !== null && dd !== prevD) off += prevV; prevD = dd; prevV = r[1]; t.push(ms); m.push(off + r[1]); });
+          G.push({ n: q.name, lng: q.lng, lat: q.lat, t: t, m: m });
+        });
+        drawGauges();
+      }).catch(function () {});
+    }
+    function runAt(g, ms) {   // running total at ms (last record at or before it)
+      var lo = 0, hi = g.t.length - 1; if (hi < 0 || ms < g.t[0]) return null;
+      while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (g.t[mid] <= ms) lo = mid; else hi = mid - 1; }
+      return g.m[lo];
+    }
+    function gaugeData() {
+      var fc = { type: 'FeatureCollection', features: [] }; if (!F.length || !G.length) return fc;
+      var t0 = new Date(F[0].t).getTime() - 600000, t1 = new Date(F[i].t).getTime();
+      G.forEach(function (g) {
+        var a = runAt(g, t0), b = runAt(g, t1); if (b === null) return; if (a === null) a = 0;
+        var v = Math.round((b - a) * 10) / 10; if (!(v >= 0.2)) return;
+        var c = GC[0]; GB.forEach(function (x, j) { if (v >= x) c = GC[j]; });
+        fc.features.push({ type: 'Feature', properties: { v: v, l: v >= 10 ? String(Math.round(v)) : v.toFixed(1), c: c, n: g.n }, geometry: { type: 'Point', coordinates: [g.lng, g.lat] } });
+      });
+      return fc;
+    }
+    function drawGauges() {
+      if (!map || !ready) return;
+      var vis = gOn ? 'visible' : 'none', d = gaugeData();
+      if (map.getSource('gauges')) map.getSource('gauges').setData(d);
+      else {
+        map.addSource('gauges', { type: 'geojson', data: d });
+        map.addLayer({ id: 'gdot', type: 'circle', source: 'gauges', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'v'], 0.2, 2.5, 10, 4.5, 50, 7], 'circle-color': ['get', 'c'], 'circle-stroke-color': css('--text'), 'circle-stroke-width': 0.6 } });
+        map.addLayer({ id: 'glab', type: 'symbol', source: 'gauges', filter: ['>=', ['get', 'v'], 1],
+          layout: { 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-offset': [0, -0.95], 'text-padding': 1, 'symbol-sort-key': ['-', 0, ['get', 'v']] },
+          paint: { 'text-color': css('--text'), 'text-halo-color': css('--surface'), 'text-halo-width': 1.4 } });
+      }
+      ['gdot', 'glab'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis); });
+    }
+    function setG(on) { gOn = on; try { localStorage.setItem('wwxw-satradar-g', on ? '1' : '0'); } catch (e) {} var b = $('gbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawGauges(); }
+
     var ALL = [], F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false, live = true;
     var fmtT = function (d) { return d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
     var fmtD = function (d) { return d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short' }) + ' AWST'; };
@@ -144,7 +196,7 @@
     function show(k) {
       if (!F.length) return; i = (k + F.length) % F.length; $('slide').value = i;
       var d = new Date(F[i].t); $('clockT').textContent = fmtT(d); $('clockD').textContent = fmtD(d) + (live && i === F.length - 1 ? ' · latest' : ''); $('clock').hidden = false;
-      if (ready) addSat();
+      if (ready) { addSat(); drawGauges(); }
     }
     function preload() { F.forEach(function (f) { if (!imgs[f.s]) { var im = new Image(); im.crossOrigin = 'anonymous'; im.src = url(f); imgs[f.s] = im; } }); }
     function step() { var last = i === F.length - 1; show(i + 1); timer = setTimeout(step, (last ? 1400 : 420) / speed); }
@@ -172,11 +224,12 @@
     $('day').onchange = $('tim').onchange = function () { setNow(false); pick(); };
     $('win').onchange = function () { pick(); };
     $('now').onclick = function () { setNow(true); pick(); };
+    $('gbtn').onclick = function () { setG(!gOn); };
     document.addEventListener('keydown', function (e) { if (/INPUT|SELECT/.test((e.target || {}).tagName)) return; if (e.key === ' ') { e.preventDefault(); play(!timer); } else if (e.key === 'ArrowLeft') { play(false); show(i - 1); } else if (e.key === 'ArrowRight') { play(false); show(i + 1); } });
     $('themeBtn').onclick = function () {
       var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('wwxw-theme', t); } catch (e) {}
-      if (map) { ready = false; map.setStyle(style()); map.once('styledata', function () { ready = true; addSat(); }); }
+      if (map) { ready = false; map.setStyle(style()); map.once('styledata', function () { ready = true; addSat(); drawGauges(); }); }
     };
 
     function load(first) {
@@ -192,8 +245,8 @@
     map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: { top: 40, bottom: 70, left: 8, right: 8 } }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    map.on('load', function () { ready = true; addSat(); var at = document.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
-    load(true); setInterval(function () { load(false); }, 5 * 60000);
+    map.on('load', function () { ready = true; addSat(); drawGauges(); var at = document.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
+    setG(gOn); load(true); loadGauges(); setInterval(function () { load(false); }, 5 * 60000); setInterval(loadGauges, 15 * 60000);
   })();
   </script>
 </body>
