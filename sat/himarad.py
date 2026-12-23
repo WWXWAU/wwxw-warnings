@@ -136,10 +136,11 @@ def render(out, slot, rain, core, cores, nx, ny):
         if any((xa - u) ** 2 + (ya - w) ** 2 < 70 ** 2 for u, w in drawn): continue
         drawn.append((xa, ya))
         if True:
-            x0, y0p = P(c['lng'], c['lat']); a = math.radians(c['dir']); L = min(70, c['spd'] * kx / 111.2)
+            x0, y0p = P(c['lng'], c['lat']); a = math.radians(c['dir']); L = 36   # direction (fixed length), speed written on
             x1, y1 = x0 + L * math.sin(a), y0p - L * math.cos(a)
             d.line([(x0, y0p), (x1, y1)], fill=(30, 30, 30, 230), width=3)
             for s in (-0.5, 0.5): d.line([(x1, y1), (x1 - 10 * math.sin(a + s), y1 + 10 * math.cos(a + s))], fill=(30, 30, 30, 230), width=3)
+            d.text((x1 + 4, y1 - 8), '%d km/h' % c['spd'], font=ImageFont.truetype(os.path.join(ROOT, 'wxvideo', 'Lexend.ttf'), 12), fill=(30, 30, 30), stroke_width=2, stroke_fill=(255, 255, 255))
     tw = json.load(open(os.path.join(ROOT, 'wxvideo', 'towns.json')))
     F = lambda s: ImageFont.truetype(os.path.join(ROOT, 'wxvideo', 'Lexend.ttf'), s)
     for t in tw:
@@ -153,7 +154,7 @@ def render(out, slot, rain, core, cores, nx, ny):
     for c in [k[1] for k in stops]: d.rectangle([x, H - 72, x + 44, H - 56], fill=c); x += 46
     d.text((20, H - 50), 'Light', font=F(12), fill=(205, 215, 228)); d.text((20 + 46 * 6 - 64, H - 50), 'Very heavy', font=F(12), fill=(205, 215, 228))
     d.rectangle([310, H - 72, 340, H - 56], outline=(255, 255, 255), width=2); d.text((348, H - 72), 'Storm core (coldest tops)', font=F(12), fill=(205, 215, 228))
-    d.text((W - 300, H - 72), 'Arrows: where cores head in about an hour', font=F(12), fill=(205, 215, 228))
+    d.text((W - 300, H - 72), 'Arrows: which way the big cores are moving', font=F(12), fill=(205, 215, 228))
     img.save(os.path.join(out, 'himarad.png'))
 
 

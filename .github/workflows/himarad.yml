@@ -1,0 +1,23 @@
+name: himarad
+# Pseudo radar from Himawari-9 infrared, SHADOW TEST (23 Dec 2026): sat-data himarad.png / himarad.json, email only.
+on:
+  schedule: [{ cron: '7,27,47 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: himarad, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask
+      - run: python sat/himarad.py out
+      - name: Publish to sat-data
+        run: |
+          git fetch -q --depth 1 origin sat-data && git worktree add -q /tmp/sd origin/sat-data
+          cp out/himarad.png out/himarad.json /tmp/sd/ && cd /tmp/sd && git add himarad.png himarad.json
+          git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "himarad $(date -u +%H%M)" || exit 0
+          for i in 1 2 3; do git push -q origin HEAD:sat-data && break; git pull -q --rebase origin sat-data; done
