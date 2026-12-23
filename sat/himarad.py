@@ -2,8 +2,8 @@
 
 v2 (Tom: "use the enhanced IR and water vapour"): rain RATE per pixel, shown as radar-style reflectivity.
   1. Auto-Estimator (Vicente et al. 1998): R = 1.1183e11 exp(-3.6382e-2 T^1.2) mm/h from the B13 temperature.
-  2. Hydro-Estimator idea: only tops colder than their surroundings (50 km) rain hard; warmer parts of a cloud
-     shield (old anvil) get much less: weight from (local mean - T) / local spread.
+  2. Hydro-Estimator idea: only tops colder than their surroundings (50 km) rain; the rest of a cloud shield
+     (anvil) gets none, apart from light rain close to an active core (24 Dec: anvils were showing as rain).
   3. Water vapour minus IR (B08 6.2 um - B13): near 0 or positive = tops reaching the stratosphere (overshooting),
      the standard deep-convection test: these are the storm cores, and get a boost.
   4. Split window (B13 - B15) drops thin cirrus, as before.
@@ -27,7 +27,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 BUCKET = 'https://noaa-himawari9.s3.amazonaws.com/'
 SEGS = ['0610', '0710', '0810', '0910']          # the strips that cover WA (about 0 to 45 S)
-LON0, LON1, LAT0, LAT1, RES = 108.0, 130.0, -9.0, -37.0, 0.04
+LON0, LON1, LAT0, LAT1, RES = 108.0, 132.0, -9.0, -37.0, 0.04
 RAIN_K, CORE_K, THIN_BTD = 240.0, 215.0, 2.5      # K: rain colder than -33 C, cores colder than -58 C; thin cirrus BTD
 AWST = dt.timezone(dt.timedelta(hours=8))
 
@@ -76,10 +76,20 @@ def compute(b13, b15, b08):
     mean = cv2.blur(f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3)
     sq = cv2.blur(f * f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3); sd = np.sqrt(np.maximum(sq - mean * mean, 0))
     z = (mean - f) / np.maximum(sd, 1.5)
-    w = np.clip(0.35 + 0.45 * z, 0.05, 1.6)                           # colder than around: full rain; warmer: little
-    w = np.where(wvir > -1.0, np.maximum(w, 1.0) * 1.25, w)            # overshooting tops (WV-IR near 0 or +)
-    ae = 1.1183e11 * np.exp(-3.6382e-2 * np.power(np.clip(f, 180, 320), 1.2))   # Auto-Estimator, mm/h
-    rate = np.where((f < 250) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
+    # 24 Dec (Tom: "looking at the anvil too much"): no rain from being cold alone. Rain comes from
+    #  (a) tops colder than their ~50 km surroundings (Hydro-Estimator), nothing where they're not, and
+    #  (b) light rain under thick cloud only close to an active core (within ~40 km, fading), not the whole anvil.
+    w = np.clip(0.6 * z, 0.0, 1.6)
+    core0 = (f < CORE_K) & (wvir > -1.0)
+    if core0.any():
+        dist = cv2.distanceTransform((~core0).astype(np.uint8), cv2.DIST_L2, 5) * RES * 111.0   # km to the nearest core
+        near = 0.35 * np.exp(-dist / 25.0) * ((f < 235) & thick)
+    else:
+        near = np.zeros_like(f)
+    w = np.maximum(w, near)
+    w = np.where(core0, np.maximum(w, 1.0) * 1.25, w)                   # overshooting tops (WV-IR near 0 or +)
+    ae = 0.45 * 1.1183e11 * np.exp(-3.6382e-2 * np.power(np.clip(f, 180, 320), 1.2))   # Auto-Estimator, mm/h (x0.45: it reads high against our gauges)
+    rate = np.where((f < 245) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
     core = (f < CORE_K) & (wvir > -1.0) & thick
