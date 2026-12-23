@@ -29,41 +29,42 @@
     a { color: var(--accent); }
     button { font: inherit; color: inherit; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .tabs { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+    .tabs { display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
     .tabs::-webkit-scrollbar { display: none; }
-    .tabs .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; margin-right: 6px; }
-    .tabs a:not(.brand) { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; padding: 5px 13px; border-radius: 999px; }
+    .tabs .brand img { width: 22px; height: 22px; border-radius: 6px; display: block; margin-right: 6px; }
+    .tabs a:not(.brand) { color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 500; white-space: nowrap; padding: 4px 10px; border-radius: 999px; }
     .tabs a:not(.brand):hover { color: var(--text); background: var(--bg); }
-    .top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; flex: none; flex-wrap: wrap; }
-    h1 { margin: 0 6px 0 2px; font-size: 17px; font-weight: 700; white-space: nowrap; }
-    h1 small { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .top { display: flex; align-items: center; gap: 6px; padding: 4px 8px; flex: none; flex-wrap: wrap; }
+    h1 { margin: 0 4px 0 2px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    h1 small { font-size: 9.5px; font-weight: 600; color: var(--accent); }
     .pick { display: flex; align-items: center; gap: 6px; order: 3; flex: 1 0 100%; min-width: 0; }
     .top h1 { flex: 1; }
-    .pick input, .pick select, .pick button { height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 9px; padding: 0 8px; font: inherit; font-size: 13.5px; }
-    .pick input[type=date] { min-width: 128px; flex: 1 1 140px; }
-    .pick input[type=time] { width: 92px; }
+    .pick input, .pick select, .pick button { height: 28px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 7px; padding: 0 6px; font: inherit; font-size: 12px; }
+    .pick input[type=date] { min-width: 112px; flex: 1 1 120px; }
+    .pick input[type=time] { width: 82px; }
     .pick button { cursor: pointer; font-weight: 600; }
     .pick button.on { background: var(--accent); color: var(--onAccent); border-color: var(--accent); }
-    .themebtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
+    .themebtn { width: 28px; height: 28px; font-size: 13px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
     .themebtn::before { content: '\263E'; }
     [data-theme=dark] .themebtn::before { content: '\2600'; }
     .mapwrap { position: relative; flex: 1; min-height: 300px; }
     #map { position: absolute; inset: 0; }
-    .clock { position: absolute; left: 10px; top: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-    .clock b { font-size: 18px; font-weight: 600; display: block; line-height: 1.2; }
-    .clock span { font-size: 12px; color: var(--muted); }
-    .panel { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 6px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
-    .bar { display: flex; align-items: center; gap: 7px; }
-    .bar button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; flex: none; }
-    .bar button.play { width: 46px; height: 46px; background: var(--accent); color: var(--onAccent); border: 0; font-size: 17px; }
+    .clock { position: absolute; left: 8px; top: 8px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    .clock b { font-size: 14px; font-weight: 600; display: block; line-height: 1.2; }
+    .clock span { font-size: 10.5px; color: var(--muted); }
+    .panel { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); border-radius: 11px; padding: 5px 8px 4px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+    .bar { display: flex; align-items: center; gap: 5px; }
+    .bar button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 11px; flex: none; padding: 0; }
+    .bar button.play { width: 36px; height: 36px; background: var(--accent); color: var(--onAccent); border: 0; font-size: 13px; }
     .bar input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
-    .bar .spd { width: auto; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
-    .key { display: flex; margin-top: 7px; border-radius: 3px; overflow: hidden; }
-    .key i { display: block; height: 7px; flex: 1; }
-    .keyl { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
-    .legal { flex: none; padding: 3px 10px 5px; font-size: 10px; color: var(--muted); text-align: center; }
+    .bar .spd { width: auto; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .key { display: flex; margin-top: 4px; border-radius: 3px; overflow: hidden; }
+    .key i { display: block; height: 5px; flex: 1; }
+    .keyl { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+    .legal { flex: none; padding: 2px 8px 3px; font-size: 9px; color: var(--muted); text-align: center; }
     .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
-    .maplibregl-ctrl-bottom-right { bottom: 92px !important; }
+    .maplibregl-ctrl-bottom-right { bottom: 64px !important; }
+    .maplibregl-ctrl-group button { width: 26px; height: 26px; }
   </style>
 </head>
 <body>
@@ -126,8 +127,8 @@
           { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['match', ['get', 'class'], ['city', 'town', 'village'], true, false],
             layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-padding': 6 },
             paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } },
-          { id: 'towns', type: 'circle', source: 'towns', maxzoom: 7, paint: { 'circle-radius': 2.5, 'circle-color': css('--text') } },
-          { id: 'townl', type: 'symbol', source: 'towns', maxzoom: 7, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0.5, 0], 'text-anchor': 'left', 'text-padding': 4 },
+          { id: 'towns', type: 'circle', source: 'towns', maxzoom: 7, paint: { 'circle-radius': 2, 'circle-color': css('--text') } },
+          { id: 'townl', type: 'symbol', source: 'towns', maxzoom: 7, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-offset': [0.5, 0], 'text-anchor': 'left', 'text-padding': 4 },
             paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }
         ] };
     }
@@ -185,7 +186,7 @@
         else if (live && atEnd && !timer) { setNow(true); pick(); }
       }).catch(function () { $('msg').textContent = 'Couldn\'t load the satellite frames. Try again shortly.'; });
     }
-    map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: { top: 50, bottom: 100, left: 10, right: 10 } }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: { top: 40, bottom: 70, left: 8, right: 8 } }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.on('load', function () { ready = true; addSat(); });
