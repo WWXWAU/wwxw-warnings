@@ -250,5 +250,5 @@ def frames(out, keep_h=6, back=7):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 2 and sys.argv[1] == 'frames': frames(sys.argv[2], back=int(sys.argv[3]) if len(sys.argv) > 3 else 7); sys.exit()
+    if len(sys.argv) > 2 and sys.argv[1] == 'frames': frames(sys.argv[2], keep_h=168, back=int(sys.argv[3]) if len(sys.argv) > 3 else 7); sys.exit()   # 7 days kept for the page's date picker
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

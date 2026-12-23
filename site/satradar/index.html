@@ -34,28 +34,35 @@
     .tabs .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; margin-right: 6px; }
     .tabs a:not(.brand) { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; padding: 5px 13px; border-radius: 999px; }
     .tabs a:not(.brand):hover { color: var(--text); background: var(--bg); }
-    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 8px; flex: none; }
-    h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
-    .sub { color: var(--muted); font-size: 13px; }
-    .themebtn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
-    .themebtn::before { content: '☾'; }
-    [data-theme=dark] .themebtn::before { content: '☀'; }
-    .mapwrap { position: relative; flex: 1; min-height: 260px; margin: 0 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; flex: none; flex-wrap: wrap; }
+    h1 { margin: 0 6px 0 2px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+    h1 small { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .pick { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .pick input, .pick select, .pick button { height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 9px; padding: 0 8px; font: inherit; font-size: 13.5px; }
+    .pick input[type=date] { min-width: 0; flex: 1 1 120px; }
+    .pick input[type=time] { width: 92px; }
+    .pick button { cursor: pointer; font-weight: 600; }
+    .pick button.on { background: var(--accent); color: var(--onAccent); border-color: var(--accent); }
+    .themebtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
+    .themebtn::before { content: '\263E'; }
+    [data-theme=dark] .themebtn::before { content: '\2600'; }
+    .mapwrap { position: relative; flex: 1; min-height: 300px; }
     #map { position: absolute; inset: 0; }
-    .clock { position: absolute; left: 10px; top: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 11px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
-    .clock b { font-size: 17px; font-weight: 600; display: block; line-height: 1.2; }
+    .clock { position: absolute; left: 10px; top: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    .clock b { font-size: 18px; font-weight: 600; display: block; line-height: 1.2; }
     .clock span { font-size: 12px; color: var(--muted); }
-    .bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 4px; }
-    .bar button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 16px; flex: none; }
-    .bar button.play { width: 50px; height: 50px; background: var(--accent); color: var(--onAccent); border: 0; font-size: 19px; }
-    .bar input[type=range] { flex: 1; accent-color: var(--accent); height: 30px; }
-    .bar .spd { width: auto; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-    .key { flex: none; display: flex; align-items: center; gap: 0; padding: 4px 14px 2px; font-size: 11.5px; color: var(--muted); }
-    .key i { display: block; height: 10px; flex: 1; }
-    .keyl { flex: none; display: flex; justify-content: space-between; padding: 0 14px; font-size: 11.5px; color: var(--muted); }
-    .note { flex: none; padding: 6px 14px 4px; font-size: 12px; color: var(--muted); }
-    .legal { flex: none; padding: 4px 14px 10px; font-size: 11px; color: var(--muted); }
-    .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; color: var(--muted); font-size: 14px; }
+    .panel { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 6px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+    .bar { display: flex; align-items: center; gap: 7px; }
+    .bar button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; flex: none; }
+    .bar button.play { width: 46px; height: 46px; background: var(--accent); color: var(--onAccent); border: 0; font-size: 17px; }
+    .bar input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .bar .spd { width: auto; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+    .key { display: flex; margin-top: 7px; border-radius: 3px; overflow: hidden; }
+    .key i { display: block; height: 7px; flex: 1; }
+    .keyl { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .legal { flex: none; padding: 3px 10px 5px; font-size: 10px; color: var(--muted); text-align: center; }
+    .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+    .maplibregl-ctrl-bottom-right { bottom: 92px !important; }
   </style>
 </head>
 <body>
@@ -65,24 +72,31 @@
     <a href="/help/">Help</a>
   </nav>
   <div class="top">
-    <div><h1>Satellite radar <span style="font-size:13px;font-weight:600;color:var(--accent)">TEST</span></h1><div class="sub" id="stamp">Loading the latest frames…</div></div>
+    <h1>Satellite radar <small>TEST</small></h1>
+    <div class="pick">
+      <input type="date" id="day" aria-label="Date">
+      <input type="time" id="tim" step="600" aria-label="Time (AWST)">
+      <select id="win" aria-label="How many hours to play"><option value="3">3 h</option><option value="6" selected>6 h</option><option value="12">12 h</option><option value="24">24 h</option></select>
+      <button type="button" id="now" class="on">Now</button>
+    </div>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button>
   </div>
   <div class="mapwrap"><div id="map"></div>
     <div class="clock" id="clock" hidden><b id="clockT"></b><span id="clockD"></span></div>
     <div class="msg" id="msg">Loading…</div>
+    <div class="panel">
+      <div class="bar">
+        <button type="button" id="back" aria-label="Back one frame">&#x23EE;</button>
+        <button type="button" class="play" id="play" aria-label="Play">&#x25B6;</button>
+        <button type="button" id="fwd" aria-label="Forward one frame">&#x23ED;</button>
+        <input type="range" id="slide" min="0" max="0" value="0" aria-label="Frame">
+        <button type="button" class="spd" id="spd" aria-label="Playback speed">1×</button>
+      </div>
+      <div class="key" id="key" aria-hidden="true"></div>
+      <div class="keyl"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span></div>
+    </div>
   </div>
-  <div class="bar">
-    <button type="button" id="back" aria-label="Back one frame">⏮</button>
-    <button type="button" class="play" id="play" aria-label="Play">▶</button>
-    <button type="button" id="fwd" aria-label="Forward one frame">⏭</button>
-    <input type="range" id="slide" min="0" max="0" value="0" aria-label="Frame">
-    <button type="button" class="spd" id="spd" aria-label="Playback speed">1×</button>
-  </div>
-  <div class="key" id="key" aria-hidden="true"></div>
-  <div class="keyl"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span></div>
-  <div class="note">An estimate of rain from the Himawari-9 satellite's infrared and water vapour images, every 10 minutes for the last 6 hours, shown like a radar. It's not the Bureau's radar: it can miss light or warm-cloud rain and can overdo heavy rain. Frames arrive about 20 to 30 minutes after the satellite scan.</div>
-  <div class="legal">Not for the protection of life or property · © West WX Watchers, no copying or reposting without consent · <a href="/terms/">Terms of use</a></div>
+  <div class="legal">Satellite estimate, not radar · not for the protection of life or property · © West WX Watchers · <a href="/terms/">Terms</a></div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
@@ -93,11 +107,12 @@
     var $ = function (id) { return document.getElementById(id); };
     var css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
     $('key').innerHTML = COLS.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
-    var F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false;
+    var ALL = [], F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false, live = true;
     var fmtT = function (d) { return d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
     var fmtD = function (d) { return d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short' }) + ' AWST'; };
     var url = function (f) { return BASE + 'frames/' + f.s + '.png'; };
     var coords = function () { return [[B[0], B[3]], [B[2], B[3]], [B[2], B[1]], [B[0], B[1]]]; };
+    var awst = function (ms) { return new Date(ms + 8 * 3600000).toISOString(); };   // yyyy-mm-ddThh:mm in Perth time
 
     function style() {
       return { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -105,14 +120,15 @@
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': css('--land') } },
           { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': css('--water') } },
-          { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4], paint: { 'line-color': css('--border'), 'line-width': 0.7, 'line-dasharray': [3, 2] } },
           { id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 6, filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false], paint: { 'line-color': css('--border'), 'line-width': 0.5, 'line-opacity': 0.6 } },
-          { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+          { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4], paint: { 'line-color': css('--border'), 'line-width': 0.8, 'line-dasharray': [3, 2] } },
+          { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['match', ['get', 'class'], ['city', 'town', 'village'], true, false],
             layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-padding': 6 },
+            paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } },
+          { id: 'towns', type: 'circle', source: 'towns', maxzoom: 7, paint: { 'circle-radius': 2.5, 'circle-color': css('--text') } },
+          { id: 'townl', type: 'symbol', source: 'towns', maxzoom: 7, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0.5, 0], 'text-anchor': 'left', 'text-padding': 4 },
             paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }
-        ].concat([{ id: 'towns', type: 'circle', source: 'towns', paint: { 'circle-radius': 2.5, 'circle-color': css('--text') } },
-          { id: 'townl', type: 'symbol', source: 'towns', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0.5, 0], 'text-anchor': 'left', 'text-padding': 4 },
-            paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }]) };
+        ] };
     }
     function addSat() {
       if (!F.length || !map) return;
@@ -122,18 +138,36 @@
     }
     function show(k) {
       if (!F.length) return; i = (k + F.length) % F.length; $('slide').value = i;
-      var d = new Date(F[i].t); $('clockT').textContent = fmtT(d); $('clockD').textContent = fmtD(d) + (i === F.length - 1 ? ' · latest' : ''); $('clock').hidden = false;
+      var d = new Date(F[i].t); $('clockT').textContent = fmtT(d); $('clockD').textContent = fmtD(d) + (live && i === F.length - 1 ? ' · latest' : ''); $('clock').hidden = false;
       if (ready) addSat();
     }
     function preload() { F.forEach(function (f) { if (!imgs[f.s]) { var im = new Image(); im.crossOrigin = 'anonymous'; im.src = url(f); imgs[f.s] = im; } }); }
-    function step() { var last = i === F.length - 1; show(i + 1); timer = setTimeout(step, (last ? 1400 : 450) / speed); }
-    function play(on) { clearTimeout(timer); timer = null; $('play').textContent = on ? '❚❚' : '▶'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) step(); }
+    function step() { var last = i === F.length - 1; show(i + 1); timer = setTimeout(step, (last ? 1400 : 420) / speed); }
+    function play(on) { clearTimeout(timer); timer = null; $('play').innerHTML = on ? '&#x275A;&#x275A;' : '&#x25B6;'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) step(); }
+    // the frames to play: the chosen window (hours) ending at the chosen time, or at the latest frame
+    function pick() {
+      if (!ALL.length) return;
+      var end = live ? new Date(ALL[ALL.length - 1].t).getTime() : new Date($('day').value + 'T' + ($('tim').value || '12:00') + ':00+08:00').getTime();
+      var hrs = +$('win').value, from = end - hrs * 3600000;
+      F = ALL.filter(function (f) { var t = new Date(f.t).getTime(); return t > from && t <= end + 60000; });
+      $('slide').max = Math.max(F.length - 1, 0); play(false); preload();
+      if (!F.length) { $('msg').textContent = 'No satellite frames for that time. We keep the last 7 days.'; $('clock').hidden = true; if (map && map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', 'none'); return; }
+      $('msg').textContent = ''; if (map && map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', 'visible');
+      show(F.length - 1);
+    }
+    function setNow(on) {
+      live = on; $('now').classList.toggle('on', on);
+      if (on && ALL.length) { var a = awst(new Date(ALL[ALL.length - 1].t).getTime()); $('day').value = a.slice(0, 10); $('tim').value = a.slice(11, 16); }
+    }
     $('play').onclick = function () { play(!timer); };
     $('back').onclick = function () { play(false); show(i - 1); };
     $('fwd').onclick = function () { play(false); show(i + 1); };
     $('slide').oninput = function () { play(false); show(+this.value); };
     $('spd').onclick = function () { speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1; this.textContent = (speed === 0.5 ? '½' : speed) + '×'; };
-    document.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); play(!timer); } else if (e.key === 'ArrowLeft') { play(false); show(i - 1); } else if (e.key === 'ArrowRight') { play(false); show(i + 1); } });
+    $('day').onchange = $('tim').onchange = function () { setNow(false); pick(); };
+    $('win').onchange = function () { pick(); };
+    $('now').onclick = function () { setNow(true); pick(); };
+    document.addEventListener('keydown', function (e) { if (/INPUT|SELECT/.test((e.target || {}).tagName)) return; if (e.key === ' ') { e.preventDefault(); play(!timer); } else if (e.key === 'ArrowLeft') { play(false); show(i - 1); } else if (e.key === 'ArrowRight') { play(false); show(i + 1); } });
     $('themeBtn').onclick = function () {
       var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('wwxw-theme', t); } catch (e) {}
@@ -143,15 +177,14 @@
     function load(first) {
       fetch(BASE + 'frames.json?t=' + Math.floor(Date.now() / 60000)).then(function (r) { return r.json(); }).then(function (j) {
         var atEnd = !F.length || i === F.length - 1;
-        F = j.frames || []; B = j.bounds; preload();
-        $('slide').max = Math.max(F.length - 1, 0);
-        if (!F.length) { $('msg').textContent = 'No frames yet. Check back in a few minutes.'; return; }
-        $('msg').textContent = '';
-        $('stamp').textContent = F.length + ' frames over ' + Math.round((new Date(F[F.length - 1].t) - new Date(F[0].t)) / 3600000 * 10) / 10 + ' hours · latest ' + fmtT(new Date(F[F.length - 1].t));
-        if (first || (atEnd && !timer)) show(F.length - 1);
+        ALL = j.frames || []; B = j.bounds;
+        if (!ALL.length) { $('msg').textContent = 'No frames yet. Check back in a few minutes.'; return; }
+        $('day').min = awst(new Date(ALL[0].t).getTime()).slice(0, 10); $('day').max = awst(new Date(ALL[ALL.length - 1].t).getTime()).slice(0, 10);
+        if (first) { setNow(true); pick(); }
+        else if (live && atEnd && !timer) { setNow(true); pick(); }
       }).catch(function () { $('msg').textContent = 'Couldn\'t load the satellite frames. Try again shortly.'; });
     }
-    map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: 10 }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: { top: 50, bottom: 100, left: 10, right: 10 } }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.on('load', function () { ready = true; addSat(); });

@@ -1,18 +1,19 @@
 name: himarad
 # Pseudo radar from Himawari-9 infrared (23 Dec 2026). Every 10 min:
-#  - frames for the /satradar/ page: radar-frames branch (frames/<slot>.png + frames.json, last 6 hours, one commit, force-pushed so it never grows)
+#  - frames for the /satradar/ page: radar-frames branch (frames/<slot>.png + frames.json, last 7 days)
 #  - the morning email's map: sat-data himarad.png / himarad.json
 on:
   schedule: [{ cron: '2,12,22,32,42,52 * * * *' }]
   workflow_dispatch:
     inputs:
       back: { description: 'slots to fill (36 = 6 hours)', default: '7' }
+      fresh: { description: '1 = start the frames again from nothing', default: '0' }
 permissions: { contents: write }
 concurrency: { group: himarad, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,10 +21,17 @@ jobs:
       - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask
       - name: Frames
         run: |
-          mkdir -p rf && (git fetch -q --depth 1 origin radar-frames && git --work-tree=rf checkout FETCH_HEAD -- . ) 2>/dev/null || echo 'first run'
+          # radar-frames: 7 days of frames. Each run adds a commit on top; once a day (first run after 00 UTC) it
+          # starts again from one commit (force-pushed) so the branch's history never builds up.
+          mkdir -p rf
+          if [ "${{ github.event.inputs.fresh }}" != "1" ]; then (git fetch -q --depth 1 origin radar-frames && git --work-tree=rf checkout FETCH_HEAD -- . ) 2>/dev/null || echo 'first run'; fi
           git reset -q
           python sat/himarad.py frames rf "${{ github.event.inputs.back || '7' }}"
-          cd rf && rm -rf hsd && git init -q -b radar-frames && git add frames frames.json && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "frames $(date -u +%H%M)"
+          cd rf && rm -rf hsd && git init -q -b radar-frames
+          today=$(date -u +%Y%m%d); last=$(cat .day 2>/dev/null || echo none)
+          if [ "$today" = "$last" ] && git fetch -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-frames 2>/dev/null; then git reset -q --soft FETCH_HEAD; fi
+          echo "$today" > .day
+          git add -A . && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "frames $(date -u +%m%d-%H%M)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radar-frames
       - name: Email map
         if: ${{ !cancelled() }}
