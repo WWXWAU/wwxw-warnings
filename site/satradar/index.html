@@ -88,6 +88,7 @@
   <script>
   (function () {
     var BASE = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/radar-frames/';
+    var TOWNS = [["Perth",115.86,-31.95],["Bunbury",115.64,-33.33],["Albany",117.88,-34.94],["Esperance",121.89,-33.86],["Kalgoorlie",121.47,-30.75],["Geraldton",114.61,-28.78],["Carnarvon",113.66,-24.88],["Exmouth",114.12,-21.93],["Karratha",116.85,-20.74],["Port Hedland",118.6,-20.31],["Broome",122.24,-17.96],["Derby",123.63,-17.31],["Kununurra",128.74,-15.78],["Newman",119.73,-23.36],["Tom Price",117.79,-22.69],["Meekatharra",118.49,-26.59],["Mount Magnet",117.84,-28.07],["Merredin",118.28,-31.48],["Northam",116.67,-31.65],["Laverton",122.4,-28.63],["Leonora",121.33,-28.88],["Wiluna",120.22,-26.59],["Kalbarri",114.17,-27.71],["Onslow",115.11,-21.64],["Marble Bar",119.74,-21.17],["Fitzroy Crossing",125.57,-18.18],["Halls Creek",127.67,-18.23],["Wyndham",128.12,-15.47],["Kalumburu",126.64,-14.3],["Warburton",126.58,-26.13]];   // main WA towns (the base map only names a few at this zoom)
     var COLS = ['#aad2f5', '#6eaaf0', '#3c78dc', '#28af5a', '#1e8c32', '#fad728', '#f5961e', '#e13228', '#aa143c', '#781478'];
     var $ = function (id) { return document.getElementById(id); };
     var css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
@@ -100,22 +101,24 @@
 
     function style() {
       return { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-        sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+        sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, towns: { type: 'geojson', data: { type: 'FeatureCollection', features: TOWNS.map(function (t) { return { type: 'Feature', properties: { n: t[0] }, geometry: { type: 'Point', coordinates: [t[1], t[2]] } }; }) } } },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': css('--land') } },
           { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': css('--water') } },
           { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4], paint: { 'line-color': css('--border'), 'line-width': 0.7, 'line-dasharray': [3, 2] } },
           { id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 6, filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false], paint: { 'line-color': css('--border'), 'line-width': 0.5, 'line-opacity': 0.6 } },
-          { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+          { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
             layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-padding': 6 },
             paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }
-        ] };
+        ].concat([{ id: 'towns', type: 'circle', source: 'towns', paint: { 'circle-radius': 2.5, 'circle-color': css('--text') } },
+          { id: 'townl', type: 'symbol', source: 'towns', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0.5, 0], 'text-anchor': 'left', 'text-padding': 4 },
+            paint: { 'text-color': css('--text'), 'text-halo-color': css('--land'), 'text-halo-width': 1.4 } }]) };
     }
     function addSat() {
       if (!F.length || !map) return;
       if (map.getSource('sat')) { map.getSource('sat').updateImage({ url: url(F[i]), coordinates: coords() }); return; }
       map.addSource('sat', { type: 'image', url: url(F[i]), coordinates: coords() });
-      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'places');
+      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'roads');
     }
     function show(k) {
       if (!F.length) return; i = (k + F.length) % F.length; $('slide').value = i;
