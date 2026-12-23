@@ -1,0 +1,150 @@
+"""Pseudo radar from the Himawari-9 satellite (Tom, 23 Dec 2026), SHADOW TEST: not on the website or app.
+
+Every slot (10 min) Himawari scans the full disk. From NOAA's free copy (noaa-himawari9 on AWS) we take two
+infrared channels for the strips over WA:
+  B13 (10.4 um) cloud-top temperature: the colder, the taller the cloud. Storm towers reach -40 to -80 C.
+  B15 (12.4 um) used against B13: thin high cloud (cirrus, old anvils) shows a big B13-B15 difference and
+              isn't raining much, so it's left out (the split-window test used in satellite rain estimates).
+"Rain" = thick cloud colder than RAIN_K, scaled by how cold; "cores" = the coldest, bumpiest tops (colder than
+their surroundings), where the heaviest storms usually are. Motion: optical flow between this slot and the one
+20 min earlier (B13), used for a short look-ahead.
+
+Usage: python3 sat/himarad.py OUT_DIR [YYYYMMDD_HHMM]
+Writes OUT/himarad.png (the map), OUT/himarad.json (slot, cores with motion), OUT/himarad-grid.npz (for checking).
+"""
+import bz2, datetime as dt, glob, io, json, math, os, sys, urllib.request
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+BUCKET = 'https://noaa-himawari9.s3.amazonaws.com/'
+SEGS = ['0610', '0710', '0810', '0910']          # the strips that cover WA (about 0 to 45 S)
+LON0, LON1, LAT0, LAT1, RES = 108.0, 130.0, -9.0, -37.0, 0.04
+RAIN_K, CORE_K, THIN_BTD = 240.0, 215.0, 2.5      # K: rain colder than -33 C, cores colder than -58 C; thin cirrus BTD
+AWST = dt.timezone(dt.timedelta(hours=8))
+
+
+def fetch(slot, band, tmp):
+    d, hm = slot.split('_'); out = []
+    for s in SEGS:
+        name = 'HS_H09_%s_%s_B%s_FLDK_R20_S%s.DAT' % (d, hm, band, s)
+        url = '%sAHI-L1b-FLDK/%s/%s/%s/%s/%s.bz2' % (BUCKET, d[:4], d[4:6], d[6:], hm, name)
+        p = os.path.join(tmp, name)
+        if not os.path.exists(p):
+            with urllib.request.urlopen(url, timeout=60) as r: open(p, 'wb').write(bz2.decompress(r.read()))
+        out.append(p)
+    return out
+
+
+def latest_slot():
+    now = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=25)   # NOAA's copy lands about 15-20 min after the scan
+    for k in range(6):
+        t = now - dt.timedelta(minutes=10 * k); t = t.replace(minute=t.minute // 10 * 10, second=0, microsecond=0)
+        slot = t.strftime('%Y%m%d_%H%M')
+        key = 'AHI-L1b-FLDK/%s/%s/%s/HS_H09_%s_B15_FLDK_R20_S0910.DAT.bz2' % (t.strftime('%Y'), t.strftime('%m'), t.strftime('%d') + '/' + t.strftime('%H%M'), slot)
+        try:
+            urllib.request.urlopen(urllib.request.Request(BUCKET + key, method='HEAD'), timeout=20); return slot
+        except Exception: continue
+    return None
+
+
+def load(slot, tmp, area):
+    from satpy import Scene
+    files = fetch(slot, '13', tmp) + fetch(slot, '15', tmp)
+    sc = Scene(reader='ahi_hsd', filenames=files); sc.load(['B13', 'B15'])
+    r = sc.resample(area, resampler='nearest', radius_of_influence=5000)
+    return np.asarray(r['B13'].values, dtype=np.float32), np.asarray(r['B15'].values, dtype=np.float32)
+
+
+def main(out, slot=None):
+    from pyresample.geometry import AreaDefinition
+    import cv2
+    os.makedirs(out, exist_ok=True); tmp = os.path.join(out, 'hsd'); os.makedirs(tmp, exist_ok=True)
+    nx, ny = int(round((LON1 - LON0) / RES)), int(round((LAT0 - LAT1) / RES))
+    area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (LON0, LAT1, LON1, LAT0))
+    slot = slot or latest_slot()
+    if not slot: print('No Himawari slot found'); return
+    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc)
+    prev = (t - dt.timedelta(minutes=20)).strftime('%Y%m%d_%H%M')
+    b13, b15 = load(slot, tmp, area)
+    p13 = None
+    try: p13, _ = load(prev, tmp, area)
+    except Exception as e: print('No earlier slot for motion:', e)
+    btd = b13 - b15
+    thick = btd < THIN_BTD
+    rain = np.clip((RAIN_K - b13) / (RAIN_K - 200.0), 0, 1) * thick                # 0..1, 1 = -73 C tops
+    rain[np.isnan(b13)] = 0
+    # cores: very cold and colder than the ring around them (bumpy, overshooting tops)
+    f = np.nan_to_num(b13, nan=300).astype(np.float32)
+    ring = cv2.blur(f, (9, 9))
+    core = (f < CORE_K) & (f < ring - 2.0) & thick
+    n, lab, st, cen = cv2.connectedComponentsWithStats(core.astype(np.uint8), 8)
+    # motion (pixels per 20 min) from optical flow on the B13 fields
+    flow = None
+    if p13 is not None:
+        a = np.clip((300 - np.nan_to_num(p13, nan=300)) * 3, 0, 255).astype(np.uint8)
+        b = np.clip((300 - f) * 3, 0, 255).astype(np.uint8)
+        flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, 25, 5, 7, 1.5, 0)
+    cores = []
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < 3: continue
+        cx, cy = cen[i]; lo = LON0 + (cx + 0.5) * RES; la = LAT0 - (cy + 0.5) * RES
+        m = lab == i; tmin = float(f[m].min())
+        c = {'lat': round(la, 2), 'lng': round(lo, 2), 'px': int(st[i, cv2.CC_STAT_AREA]), 'tmin': round(tmin - 273.15, 1)}
+        if flow is not None:
+            u, v = float(np.median(flow[..., 0][m])), float(np.median(flow[..., 1][m]))   # px per 20 min
+            ekm = u * RES * 111.2 * math.cos(math.radians(la)) * 3; nkm = -v * RES * 111.2 * 3   # km/h
+            c['spd'] = round(math.hypot(ekm, nkm)); c['dir'] = round((math.degrees(math.atan2(ekm, nkm)) + 360) % 360)
+        cores.append(c)
+    np.savez_compressed(os.path.join(out, 'himarad-grid.npz'), b13=b13, b15=b15, rain=rain.astype(np.float32))
+    render(out, slot, rain, core, cores, nx, ny)
+    json.dump({'slot': slot, 'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'cores': cores}, open(os.path.join(out, 'himarad.json'), 'w'), separators=(',', ':'))
+    print('Himawari', slot, 'cores', len(cores), 'rain px', int((rain > 0).sum()))
+
+
+def render(out, slot, rain, core, cores, nx, ny):
+    from PIL import Image, ImageDraw, ImageFont
+    W = 900; kx = W / (LON1 - LON0)
+    def merc(la): return math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
+    ky = kx * 180 / math.pi; y0 = merc(LAT0); top = 90; H = int((y0 - merc(LAT1)) * ky) + top + 90
+    P = lambda lo, la: ((lo - LON0) * kx, top + (y0 - merc(la)) * ky)
+    img = Image.new('RGB', (W, H), (226, 236, 242)); d = ImageDraw.Draw(img, 'RGBA')
+    st = json.load(open(os.path.join(ROOT, 'wxvideo', 'aus_states.json')))
+    for nm, g in st.items():
+        for poly in (g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]):
+            d.polygon([P(*c) for c in poly[0]], fill=(248, 247, 242) if nm == 'Western Australia' else (238, 238, 234))
+    # rain layer, sampled per output pixel (Mercator rows -> lat rows of the grid)
+    ys = np.arange(top, H - 90) + 0.5; lat = np.degrees(2 * np.arctan(np.exp(y0 - (ys - top) / ky)) - math.pi / 2)
+    gi = np.clip(((LAT0 - lat) / RES).astype(int), 0, ny - 1); gj = np.clip(((LON0 + (np.arange(W) + 0.5) / kx - LON0) / RES).astype(int), 0, nx - 1)
+    r = rain[gi][:, gj]; cm = core[gi][:, gj]
+    stops = [(0.02, (120, 200, 120)), (0.2, (40, 160, 70)), (0.4, (250, 220, 40)), (0.6, (245, 140, 30)), (0.8, (220, 40, 40)), (0.95, (160, 30, 120))]
+    lay = np.zeros(r.shape + (4,), np.uint8)
+    for th, c in stops: lay[r >= th] = c + (200,)
+    lay[cm] = (110, 0, 90, 255)
+    ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ov.paste(Image.fromarray(lay, 'RGBA'), (0, top)); img.paste(ov, (0, 0), ov); d = ImageDraw.Draw(img, 'RGBA')
+    D = json.load(open(os.path.join(ROOT, 'data', 'districts.json')))
+    for x in D['districts']:
+        for ring in x['rings']: d.line([P(*c) for c in ring] + [P(*ring[0])], fill=(130, 140, 150, 200), width=1)
+    for c in cores:   # motion arrows on the bigger cores: where it'd be in an hour
+        if c.get('spd') and c['px'] >= 6 and c['spd'] >= 10:
+            x0, y0p = P(c['lng'], c['lat']); a = math.radians(c['dir']); L = min(70, c['spd'] * kx / 111.2)
+            x1, y1 = x0 + L * math.sin(a), y0p - L * math.cos(a)
+            d.line([(x0, y0p), (x1, y1)], fill=(30, 30, 30, 230), width=3)
+            for s in (-0.5, 0.5): d.line([(x1, y1), (x1 - 10 * math.sin(a + s), y1 + 10 * math.cos(a + s))], fill=(30, 30, 30, 230), width=3)
+    tw = json.load(open(os.path.join(ROOT, 'wxvideo', 'towns.json')))
+    F = lambda s: ImageFont.truetype(os.path.join(ROOT, 'wxvideo', 'Lexend.ttf'), s)
+    for t in tw:
+        if t['n'] in ('Perth', 'Geraldton', 'Carnarvon', 'Exmouth', 'Karratha', 'Port Hedland', 'Broome', 'Kununurra', 'Halls Creek', 'Newman', 'Meekatharra', 'Kalgoorlie', 'Esperance', 'Albany', 'Wiluna', 'Fitzroy Crossing', 'Derby', 'Onslow'):
+            x, y = P(t['lng'], t['lat']); d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(40, 50, 60)); d.text((x + 6, y - 9), t['n'], font=F(14), fill=(40, 50, 60), stroke_width=2, stroke_fill=(255, 255, 255))
+    tt = dt.datetime.strptime(slot, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc).astimezone(AWST)
+    d.rectangle([0, 0, W, top], fill=(18, 30, 48)); d.rectangle([0, H - 90, W, H], fill=(18, 30, 48))
+    d.text((20, 16), 'Pseudo radar from satellite (shadow test)', font=F(30), fill='white')
+    d.text((22, 56), 'Himawari-9 infrared · ' + tt.strftime('%a %-d %b %-I:%M %p AWST').replace('AM', 'am').replace('PM', 'pm') + ' · estimate, not radar', font=F(16), fill=(205, 215, 228))
+    x = 20
+    for lbl, c in (('Light', stops[0][1]), ('', stops[1][1]), ('Moderate', stops[2][1]), ('', stops[3][1]), ('Heavy', stops[4][1]), ('Very heavy', stops[5][1]), ('Storm core', (110, 0, 90))):
+        d.rectangle([x, H - 70, x + 40, H - 54], fill=c); d.text((x, H - 48), lbl, font=F(12), fill=(205, 215, 228)); x += 46 if lbl in ('',) else 70
+    d.text((W - 330, H - 70), 'Arrows: where the cores move in about an hour', font=F(12), fill=(205, 215, 228))
+    img.save(os.path.join(out, 'himarad.png'))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

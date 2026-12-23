@@ -1,0 +1,18 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask >/dev/null 2>&1; python -c "import satpy;print('satpy',satpy.__version__)"
+      - run: |
+          mkdir -p shots
+          time python sat/himarad.py o1 20261223_0630 && cp o1/himarad.png shots/pm.png && cp o1/himarad.json shots/pm.json
+          time python sat/himarad.py o2 && cp o2/himarad.png shots/now.png && cp o2/himarad.json shots/now.json
+      - if: always()
+        run: |
+          cd shots && git init -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@x commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-shots
