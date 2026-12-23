@@ -114,18 +114,28 @@ def render(out, slot, rain, core, cores, nx, ny):
             d.polygon([P(*c) for c in poly[0]], fill=(248, 247, 242) if nm == 'Western Australia' else (238, 238, 234))
     # rain layer, sampled per output pixel (Mercator rows -> lat rows of the grid)
     ys = np.arange(top, H - 90) + 0.5; lat = np.degrees(2 * np.arctan(np.exp(y0 - (ys - top) / ky)) - math.pi / 2)
-    gi = np.clip(((LAT0 - lat) / RES).astype(int), 0, ny - 1); gj = np.clip(((LON0 + (np.arange(W) + 0.5) / kx - LON0) / RES).astype(int), 0, nx - 1)
-    r = rain[gi][:, gj]; cm = core[gi][:, gj]
+    import cv2
+    rs = cv2.GaussianBlur(rain.astype(np.float32), (0, 0), 1.2)
+    fy = np.clip((LAT0 - lat) / RES - 0.5, 0, ny - 1.001); fx = np.clip(((np.arange(W) + 0.5) / kx) / RES - 0.5, 0, nx - 1.001)
+    mx, my = np.meshgrid(fx.astype(np.float32), fy.astype(np.float32))
+    r = cv2.remap(rs, mx, my, cv2.INTER_LINEAR)
+    cm = cv2.remap(core.astype(np.uint8) * 255, mx, my, cv2.INTER_NEAREST) > 0
+    edge = cm & ~cv2.erode(cm.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)   # cores drawn as outlines
     stops = [(0.02, (120, 200, 120)), (0.2, (40, 160, 70)), (0.4, (250, 220, 40)), (0.6, (245, 140, 30)), (0.8, (220, 40, 40)), (0.95, (160, 30, 120))]
     lay = np.zeros(r.shape + (4,), np.uint8)
     for th, c in stops: lay[r >= th] = c + (200,)
-    lay[cm] = (110, 0, 90, 255)
+    lay[edge] = (60, 0, 50, 255)
     ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ov.paste(Image.fromarray(lay, 'RGBA'), (0, top)); img.paste(ov, (0, 0), ov); d = ImageDraw.Draw(img, 'RGBA')
     D = json.load(open(os.path.join(ROOT, 'data', 'districts.json')))
     for x in D['districts']:
         for ring in x['rings']: d.line([P(*c) for c in ring] + [P(*ring[0])], fill=(130, 140, 150, 200), width=1)
-    for c in cores:   # motion arrows on the bigger cores: where it'd be in an hour
-        if c.get('spd') and c['px'] >= 6 and c['spd'] >= 10:
+    drawn = []
+    for c in sorted(cores, key=lambda c: -c['px']):   # motion arrows on the bigger cores, spaced out: where it'd be in an hour
+        if not (c.get('spd') and c['px'] >= 30 and c['spd'] >= 10) or len(drawn) >= 14: continue
+        xa, ya = P(c['lng'], c['lat'])
+        if any((xa - u) ** 2 + (ya - w) ** 2 < 70 ** 2 for u, w in drawn): continue
+        drawn.append((xa, ya))
+        if True:
             x0, y0p = P(c['lng'], c['lat']); a = math.radians(c['dir']); L = min(70, c['spd'] * kx / 111.2)
             x1, y1 = x0 + L * math.sin(a), y0p - L * math.cos(a)
             d.line([(x0, y0p), (x1, y1)], fill=(30, 30, 30, 230), width=3)
@@ -140,9 +150,10 @@ def render(out, slot, rain, core, cores, nx, ny):
     d.text((20, 16), 'Pseudo radar from satellite (shadow test)', font=F(30), fill='white')
     d.text((22, 56), 'Himawari-9 infrared · ' + tt.strftime('%a %-d %b %-I:%M %p AWST').replace('AM', 'am').replace('PM', 'pm') + ' · estimate, not radar', font=F(16), fill=(205, 215, 228))
     x = 20
-    for lbl, c in (('Light', stops[0][1]), ('', stops[1][1]), ('Moderate', stops[2][1]), ('', stops[3][1]), ('Heavy', stops[4][1]), ('Very heavy', stops[5][1]), ('Storm core', (110, 0, 90))):
-        d.rectangle([x, H - 70, x + 40, H - 54], fill=c); d.text((x, H - 48), lbl, font=F(12), fill=(205, 215, 228)); x += 46 if lbl in ('',) else 70
-    d.text((W - 330, H - 70), 'Arrows: where the cores move in about an hour', font=F(12), fill=(205, 215, 228))
+    for c in [k[1] for k in stops]: d.rectangle([x, H - 72, x + 44, H - 56], fill=c); x += 46
+    d.text((20, H - 50), 'Light', font=F(12), fill=(205, 215, 228)); d.text((20 + 46 * 6 - 64, H - 50), 'Very heavy', font=F(12), fill=(205, 215, 228))
+    d.rectangle([310, H - 72, 340, H - 56], outline=(255, 255, 255), width=2); d.text((348, H - 72), 'Storm core (coldest tops)', font=F(12), fill=(205, 215, 228))
+    d.text((W - 300, H - 72), 'Arrows: where cores head in about an hour', font=F(12), fill=(205, 215, 228))
     img.save(os.path.join(out, 'himarad.png'))
 
 
