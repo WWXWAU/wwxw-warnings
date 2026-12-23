@@ -1,5 +1,14 @@
 """Pseudo radar from the Himawari-9 satellite (Tom, 23 Dec 2026), SHADOW TEST: not on the website or app.
 
+v2 (Tom: "use the enhanced IR and water vapour"): rain RATE per pixel, shown as radar-style reflectivity.
+  1. Auto-Estimator (Vicente et al. 1998): R = 1.1183e11 exp(-3.6382e-2 T^1.2) mm/h from the B13 temperature.
+  2. Hydro-Estimator idea: only tops colder than their surroundings (50 km) rain hard; warmer parts of a cloud
+     shield (old anvil) get much less: weight from (local mean - T) / local spread.
+  3. Water vapour minus IR (B08 6.2 um - B13): near 0 or positive = tops reaching the stratosphere (overshooting),
+     the standard deep-convection test: these are the storm cores, and get a boost.
+  4. Split window (B13 - B15) drops thin cirrus, as before.
+  dBZ = 10 log10(200 R^1.6) (Marshall-Palmer), coloured like a radar.
+
 Every slot (10 min) Himawari scans the full disk. From NOAA's free copy (noaa-himawari9 on AWS) we take two
 infrared channels for the strips over WA:
   B13 (10.4 um) cloud-top temperature: the colder, the taller the cloud. Storm towers reach -40 to -80 C.
@@ -47,12 +56,13 @@ def latest_slot():
     return None
 
 
-def load(slot, tmp, area):
+def load(slot, tmp, area, want_wv=True):
     from satpy import Scene
-    files = fetch(slot, '13', tmp) + fetch(slot, '15', tmp)
-    sc = Scene(reader='ahi_hsd', filenames=files); sc.load(['B13', 'B15'])
+    bands = ('13', '15', '08') if want_wv else ('13',)
+    files = [f for b in bands for f in fetch(slot, b, tmp)]
+    sc = Scene(reader='ahi_hsd', filenames=files); sc.load(['B' + b for b in bands])
     r = sc.resample(area, resampler='nearest', radius_of_influence=5000)
-    return np.asarray(r['B13'].values, dtype=np.float32), np.asarray(r['B15'].values, dtype=np.float32)
+    return [np.asarray(r['B' + b].values, dtype=np.float32) for b in bands]
 
 
 def main(out, slot=None):
@@ -65,18 +75,27 @@ def main(out, slot=None):
     if not slot: print('No Himawari slot found'); return
     t = dt.datetime.strptime(slot, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc)
     prev = (t - dt.timedelta(minutes=20)).strftime('%Y%m%d_%H%M')
-    b13, b15 = load(slot, tmp, area)
+    b13, b15, b08 = load(slot, tmp, area)
     p13 = None
-    try: p13, _ = load(prev, tmp, area)
+    try: p13, = load(prev, tmp, area, want_wv=False)
     except Exception as e: print('No earlier slot for motion:', e)
-    btd = b13 - b15
-    thick = btd < THIN_BTD
-    rain = np.clip((RAIN_K - b13) / (RAIN_K - 200.0), 0, 1) * thick                # 0..1, 1 = -73 C tops
-    rain[np.isnan(b13)] = 0
-    # cores: very cold and colder than the ring around them (bumpy, overshooting tops)
+    import cv2
     f = np.nan_to_num(b13, nan=300).astype(np.float32)
-    ring = cv2.blur(f, (9, 9))
-    core = (f < CORE_K) & (f < ring - 2.0) & thick
+    thick = (b13 - b15) < THIN_BTD
+    wvir = np.nan_to_num(b08 - b13, nan=-30)
+    # Hydro-Estimator: compare each pixel with its surroundings (~50 km box), clouds only
+    cl = (f < 253).astype(np.float32); k = (25, 25)
+    mean = cv2.blur(f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3)
+    sq = cv2.blur(f * f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3); sd = np.sqrt(np.maximum(sq - mean * mean, 0))
+    z = (mean - f) / np.maximum(sd, 1.5)
+    w = np.clip(0.35 + 0.45 * z, 0.05, 1.6)                           # colder than around: full rain; warmer: little
+    w = np.where(wvir > -1.0, np.maximum(w, 1.0) * 1.25, w)            # overshooting tops (WV-IR near 0 or +)
+    ae = 1.1183e11 * np.exp(-3.6382e-2 * np.power(np.clip(f, 180, 320), 1.2))   # Auto-Estimator, mm/h
+    rate = np.where((f < 250) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
+    rate = np.minimum(rate, 150.0)
+    rate[np.isnan(b13)] = 0
+    rain = rate
+    core = (f < CORE_K) & (wvir > -1.0) & thick
     n, lab, st, cen = cv2.connectedComponentsWithStats(core.astype(np.uint8), 8)
     # motion (pixels per 20 min) from optical flow on the B13 fields
     flow = None
@@ -95,10 +114,10 @@ def main(out, slot=None):
             ekm = u * RES * 111.2 * math.cos(math.radians(la)) * 3; nkm = -v * RES * 111.2 * 3   # km/h
             c['spd'] = round(math.hypot(ekm, nkm)); c['dir'] = round((math.degrees(math.atan2(ekm, nkm)) + 360) % 360)
         cores.append(c)
-    np.savez_compressed(os.path.join(out, 'himarad-grid.npz'), b13=b13, b15=b15, rain=rain.astype(np.float32))
+    np.savez_compressed(os.path.join(out, 'himarad-grid.npz'), b13=b13, b15=b15, b08=b08, rate=rate)
     render(out, slot, rain, core, cores, nx, ny)
     json.dump({'slot': slot, 'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'cores': cores}, open(os.path.join(out, 'himarad.json'), 'w'), separators=(',', ':'))
-    print('Himawari', slot, 'cores', len(cores), 'rain px', int((rain > 0).sum()))
+    print('Himawari', slot, 'cores', len(cores), 'rain px', int((rain > 0.1).sum()), 'max mm/h %.0f' % float(rain.max()))
 
 
 def render(out, slot, rain, core, cores, nx, ny):
@@ -115,15 +134,17 @@ def render(out, slot, rain, core, cores, nx, ny):
     # rain layer, sampled per output pixel (Mercator rows -> lat rows of the grid)
     ys = np.arange(top, H - 90) + 0.5; lat = np.degrees(2 * np.arctan(np.exp(y0 - (ys - top) / ky)) - math.pi / 2)
     import cv2
-    rs = cv2.GaussianBlur(rain.astype(np.float32), (0, 0), 1.2)
+    rs = cv2.GaussianBlur(rain.astype(np.float32), (0, 0), 1.0)
     fy = np.clip((LAT0 - lat) / RES - 0.5, 0, ny - 1.001); fx = np.clip(((np.arange(W) + 0.5) / kx) / RES - 0.5, 0, nx - 1.001)
     mx, my = np.meshgrid(fx.astype(np.float32), fy.astype(np.float32))
     r = cv2.remap(rs, mx, my, cv2.INTER_LINEAR)
     cm = cv2.remap(core.astype(np.uint8) * 255, mx, my, cv2.INTER_NEAREST) > 0
     edge = cm & ~cv2.erode(cm.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)   # cores drawn as outlines
-    stops = [(0.02, (120, 200, 120)), (0.2, (40, 160, 70)), (0.4, (250, 220, 40)), (0.6, (245, 140, 30)), (0.8, (220, 40, 40)), (0.95, (160, 30, 120))]
+    dbz = np.where(r > 0.1, 10 * np.log10(200 * np.power(np.maximum(r, 0.1), 1.6)), -99)
+    stops = [(15, (170, 210, 245)), (20, (110, 170, 240)), (25, (60, 120, 220)), (30, (40, 175, 90)), (35, (30, 140, 50)), (40, (250, 215, 40)),
+             (45, (245, 150, 30)), (50, (225, 50, 40)), (55, (170, 20, 60)), (60, (120, 20, 120))]
     lay = np.zeros(r.shape + (4,), np.uint8)
-    for th, c in stops: lay[r >= th] = c + (200,)
+    for th, c in stops: lay[dbz >= th] = c + (215,)
     lay[edge] = (60, 0, 50, 255)
     ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ov.paste(Image.fromarray(lay, 'RGBA'), (0, top)); img.paste(ov, (0, 0), ov); d = ImageDraw.Draw(img, 'RGBA')
     D = json.load(open(os.path.join(ROOT, 'data', 'districts.json')))
@@ -151,9 +172,10 @@ def render(out, slot, rain, core, cores, nx, ny):
     d.text((20, 16), 'Pseudo radar from satellite (shadow test)', font=F(30), fill='white')
     d.text((22, 56), 'Himawari-9 infrared · ' + tt.strftime('%a %-d %b %-I:%M %p AWST').replace('AM', 'am').replace('PM', 'pm') + ' · estimate, not radar', font=F(16), fill=(205, 215, 228))
     x = 20
-    for c in [k[1] for k in stops]: d.rectangle([x, H - 72, x + 44, H - 56], fill=c); x += 46
-    d.text((20, H - 50), 'Light', font=F(12), fill=(205, 215, 228)); d.text((20 + 46 * 6 - 64, H - 50), 'Very heavy', font=F(12), fill=(205, 215, 228))
-    d.rectangle([310, H - 72, 340, H - 56], outline=(255, 255, 255), width=2); d.text((348, H - 72), 'Storm core (coldest tops)', font=F(12), fill=(205, 215, 228))
+    for th, c in stops: d.rectangle([x, H - 72, x + 30, H - 56], fill=c); x += 31
+    for lbl, i in (('Light', 0), ('Moderate', 4), ('Heavy', 7), ('Extreme', 9)): d.text((20 + 31 * i, H - 50), lbl, font=F(12), fill=(205, 215, 228))
+    d.text((20, H - 30), 'Radar-style scale (dBZ 15 to 60+), estimated from the satellite', font=F(11), fill=(160, 172, 188))
+    d.rectangle([350, H - 72, 380, H - 56], outline=(255, 255, 255), width=2); d.text((388, H - 72), 'Overshooting tops (storm cores)', font=F(12), fill=(205, 215, 228))
     d.text((W - 300, H - 72), 'Arrows: which way the big cores are moving', font=F(12), fill=(205, 215, 228))
     img.save(os.path.join(out, 'himarad.png'))
 

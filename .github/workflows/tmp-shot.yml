@@ -1,0 +1,34 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask
+      - run: |
+          mkdir -p shots
+          python sat/himarad.py o2 && cp o2/himarad.png shots/now.png
+          curl -s "https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/pages/rain-live.json" -o rl.json
+          python - <<'P'
+          import json, numpy as np
+          g = np.load('o2/himarad-grid.npz'); R = g['rate']; ny, nx = R.shape
+          L = json.load(open('rl.json'))
+          import cv2; Rm = cv2.dilate(R, np.ones((5, 5), np.uint8))   # within ~10 km
+          wet = hit = dryin = dry = 0; pairs = []
+          for p in L['points']:
+              if p.get('r60') is None or p.get('lat') is None or p['lat'] > -9 or p['lat'] < -37: continue
+              i = int((-9 - p['lat']) / 0.04); j = int((p['lng'] - 108) / 0.04)
+              if not (0 <= i < ny and 0 <= j < nx): continue
+              s = float(Rm[i, j]); r = p['r60']
+              if r >= 1: wet += 1; hit += s >= 0.5; pairs.append((r, round(s, 1), p['name']))
+              else: dry += 1; dryin += float(R[i, j]) >= 2
+          print('R wet gauges (1 mm+ last hour):', wet, 'satellite rain within 10 km:', hit)
+          print('R dry gauges:', dry, 'under satellite 2 mm/h+:', dryin)
+          for x in sorted(pairs, reverse=True)[:15]: print('R  gauge %.1f mm/h  sat %s mm/h  %s' % x)
+          P
+      - if: always()
+        run: cd shots && git init -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@x commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-shots
