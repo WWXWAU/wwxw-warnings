@@ -90,6 +90,10 @@ def compute(b13, b15, b08):
     w = np.where(core0, np.maximum(w, 1.0) * 1.25, w)                   # overshooting tops (WV-IR near 0 or +)
     ae = 0.45 * 1.1183e11 * np.exp(-3.6382e-2 * np.power(np.clip(f, 180, 320), 1.2))   # Auto-Estimator, mm/h (x0.45: it reads high against our gauges)
     rate = np.where((f < 245) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
+    # light, steady rain from the thick part of an old storm's cloud (24 Dec: gauges under decaying storms got 1-5 mm):
+    # light only (blues), never heavy colours, and only where it's thick and very cold
+    strat = np.where(((b13 - b15) < 1.0) & (f < 232), 0.6 + 1.4 * np.clip((232 - f) / 20, 0, 1), 0.0)
+    rate = np.maximum(rate, strat.astype(np.float32))
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
     core = (f < CORE_K) & (wvir > -1.0) & thick
