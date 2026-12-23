@@ -92,7 +92,7 @@ def compute(b13, b15, b08):
     rate = np.where((f < 245) & (thick | (wvir > -3)), ae * w, 0.0).astype(np.float32)
     # light, steady rain from the thick part of an old storm's cloud (24 Dec: gauges under decaying storms got 1-5 mm):
     # light only (blues), never heavy colours, and only where it's thick and very cold
-    strat = np.where(((b13 - b15) < 1.0) & (f < 232), 0.6 + 1.4 * np.clip((232 - f) / 20, 0, 1), 0.0)
+    strat = np.where(((b13 - b15) < 2.7) & (f < 233), 0.6 + 1.4 * np.clip((233 - f) / 20, 0, 1), 0.0)   # tuned 24 Dec on Kimberley gauges: wet ones sat under tops -40 C and colder, BTD under 2.7
     rate = np.maximum(rate, strat.astype(np.float32))
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
