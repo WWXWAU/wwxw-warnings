@@ -223,10 +223,13 @@
       var m = /(Very Low|Low|Moderate|High)\s*\((\d+)%\)\s*chance of developing into a tropical cyclone\s*([^.]*)/i.exec(s.discussion || '');
       return m ? cap(m[1].toLowerCase()) + ' (' + m[2] + '%) chance of becoming a tropical cyclone ' + m[3].trim() : (s.chance != null ? s.chance + '% chance of becoming a tropical cyclone' : '');
     }
+    function titleCase(x) { return String(x).trim().toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
     function invTxt(v) {
       var t = v.text || '', bits = [];
-      var near = /APPROXIMATELY (\d+) NM ([A-Z-]+) OF ([A-Z][A-Z .]+?)\./.exec(t);
-      if (near) bits.push('About ' + Math.round(+near[1] * 1.852 / 10) * 10 + ' km ' + near[2].toLowerCase() + ' of ' + near[3].toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }) + '.');
+      // 23 Dec: "193 NM WEST OF WEIPA, AUSTRALIA." has a comma, which used to stop this matching (shear then showed as 'Where')
+      var near = /APPROXIMATELY (\d+) NM ([A-Z-]+) OF ([A-Z][A-Z .'-]*?)(?:,[A-Z .]+)?\./.exec(t);
+      bits.where = near ? 'About ' + Math.round(+near[1] * 1.852 / 10) * 10 + ' km ' + near[2].toLowerCase() + ' of ' + titleCase(near[3]) + '.' : null;
+      bits.place = near ? near[3].trim() : null;
       var shear = /(LOW|MODERATE|HIGH|STRONG)(?: TO (?:MODERATE|HIGH|STRONG))? (?:\(?\d+[- TO]*\d* ?(?:KTS?|KNOTS)\)?\s*)?VERTICAL WIND SHEAR|VERTICAL WIND SHEAR \(VWS\) OF \((\d+) TO (\d+) KNOTS\)/.exec(t);
       if (shear) bits.push('Wind shear: ' + (shear[1] ? shear[1].toLowerCase() : shear[2] + '–' + shear[3] + ' knots') + '.');
       var sst = /SEA SURFACE TEMPERATURES \(SSTS\) OF \(?(\d+) TO (\d+) ?C/.exec(t) || /\((\d+)-(\d+)C\)/.exec(t);
@@ -240,7 +243,8 @@
     }
     function card(o) {
       var c = 'var(--' + CATS[o.cat] + ')', h = '<div class="card' + (sel === o.key ? ' sel' : '') + '" id="card-' + o.key + '" style="--c:' + c + '">';
-      h += '<h2 data-k="' + o.key + '">' + esc(o.name) + ' <small>' + esc(o.ids.join(' · ') + (o.alias ? ' · JTWC: ' + o.alias : '')) + '</small></h2>';
+      var idt = o.ids.filter(function (x) { return String(o.name).indexOf(x) < 0; }).join(' · ') + (o.alias && String(o.name).indexOf(o.alias) < 0 ? ' · JTWC: ' + o.alias : '');   // 23 Dec: no 'Invest 95P 95P'
+      h += '<h2 data-k="' + o.key + '">' + esc(o.name) + (idt.replace(/^ · /, '') ? ' <small>' + esc(idt.replace(/^ · /, '')) + '</small>' : '') + '</h2>';
       var pills = [];
       pills.push('<span class="pill" style="--pc:' + c + ';color:' + (o.cat >= 1 && o.cat <= 3 ? '#222' : '#fff') + '">' + (o.bom || o.jtwc ? CATN[o.cat] : 'Disturbance') + '</span>');
       if (o.bom && chanceTxt(o.bom)) { var ch = chanceTxt(o.bom); pills.push('<span class="pill" style="--pc:' + (/^high/i.test(ch) ? '#E53935' : /^moderate/i.test(ch) ? '#FB8C00' : '#607D8B') + '">' + esc(ch) + '</span>'); }
@@ -269,7 +273,7 @@
         if (!o.bom && o.ex) h += '<p class="lead">The Bureau has stopped tracking ' + esc(o.ex.cyclone || o.ex.name) + ' (its last forecast track map was ' + esc(when(o.ex.last, true)) + '). JTWC is still watching it' + (v.chance ? ': ' + v.chance + ' chance of a significant tropical cyclone within 24 hours.' : '.') + '</p>';
         else if (!o.bom) h += '<p class="lead">An area JTWC is watching for development' + (v.chance ? ' (' + v.chance + ' chance of a significant tropical cyclone within 24 hours)' : '') + '.</p>';
         if (v.kt) dl.push([o.bom ? 'JTWC' : 'Winds', (o.bom ? 'Estimates about ' : 'About ') + Math.round(v.kt[0] * KMH / 5) * 5 + '–' + Math.round(v.kt[1] * KMH / 5) * 5 + ' km/h' + (v.hpa ? ', ' + v.hpa + ' hPa' : '')]);
-        if (!o.bom) invTxt(v).slice(0, 1).forEach(function (x) { dl.push(['Where', x]); });
+        if (!o.bom) { var iw = invTxt(v).where; if (iw) dl.push(['Where', iw.replace(/\.$/, '') + (v.lat != null ? ' (' + posTxt(v) + ')' : '')]); else if (v.lat != null) dl.push(['Where', cap(whereTxt(v)) + ' (' + posTxt(v) + ')']); }
         var ms = (v.models || []).filter(function (p) { return p.h > 0; });
         if (!o.jtwc && !o.bom && ms.length) { var e = ms[ms.length - 1], dkm = Math.round(km(v, e) / 50) * 50;
           var brg = Math.atan2((lng(e.lng) - lng(v.lng)) * Math.cos(v.lat * Math.PI / 180), e.lat - v.lat) * 180 / Math.PI;
@@ -295,8 +299,9 @@
           + (o.jtwc ? '<td>' + (j ? '<i style="--c:var(--' + CATS[c] + ')"></i>' + '<b style="font-weight:600;white-space:nowrap">' + (c ? 'Cat ' + c : 'Low') + '</b> <span style="white-space:nowrap">' + Math.round(j.kt * KMH / 5) * 5 + ' km/h</span>' + (j.gust ? '<small>gusts ' + Math.round(j.gust * KMH / 5) * 5 + ' km/h</small>' : '') : '–') + '</td>'
             + '<td>' + (nw ? rkm(nw.d) + ' km ' + ABR(nw.b) + ' of ' + esc(nw.n.replace(/^the Cocos Islands$/, 'Cocos').replace(/^Christmas Island$/, 'Christmas Is')) : '–') + (r.mv ? '<small>moving ' + esc(r.mv) + '</small>' : r.pos ? '<small>' + posTxt(r.pos) + '</small>' : '') + '</td>' : '') + '</tr>'; }).join('') + '</table>'
         + (o.jtwc ? '<p style="font-size:12px;color:var(--muted);margin-top:4px">Category on the Australian scale (from JTWC\'s 1-minute winds). Distances are from the nearest WA town or island to the centre.</p>' : '');
-      if (o.inv) { var bits = invTxt(o.inv).slice(1); if (bits.length) more += '<p><b>JTWC\'s reasoning:</b> ' + esc(bits.join(' ')) + '</p>';
-        more += '<p style="font-size:12.5px;color:var(--muted)">' + esc(sentenceCase(o.inv.text).substring(0, 1400)) + '</p>'; }
+      if (o.inv) { var bits = invTxt(o.inv); if (bits.length) more += '<p><b>JTWC\'s reasoning:</b> ' + esc(bits.join(' ')) + '</p>';
+        var raw = sentenceCase(o.inv.text).substring(0, 1400); if (bits.place) raw = raw.split(bits.place.toLowerCase()).join(titleCase(bits.place));
+        more += '<p style="font-size:12.5px;color:var(--muted)">' + esc(raw) + '</p>'; }
       if (more) h += '<details' + (sel === o.key ? ' open' : '') + '><summary>Outlook and forecast</summary>' + more + '</details>';
       var src = [];
       if (o.bom) src.push('Bureau ' + esc(when(o.bom.issued, true)) + (o.bom.next ? ' · ' + esc(short(o.bom.next).replace(/^The next Forecast Track Map will be issued by /, 'next by ')) : ''));
