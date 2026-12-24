@@ -77,6 +77,7 @@ def main(state_p, out_p):
                     f(max(his)) if len(temps) >= 12 or len(his) > len(temps) else None, f(min(los)) if len(temps) >= 12 or len(los) > len(temps) else None,
                     round(g[0] * 1.852) if g[0] else None, g[1], rain])
         if cc and cc not in cont: cont[cc] = cf(cc)
+    print('odd temperatures blanked:', neighbours_ok(out, 3, 4, (5, 7, 8)))
     cont['AQ'] = 'AN'
     mdays(S, now, os.path.dirname(out_p) or '.')
     json.dump(S, gzip.open(state_p, 'wt'), separators=(',', ':'))
@@ -108,6 +109,7 @@ def mdays(S, now, d):
             name, cc, stt = S['meta'].get(sid, [sid, '', ''])
             rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, round(la, 2), round(lo, 2),
                          round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None])
+        neighbours_ok(rows, 3, 4, (5, 6))
         if len(rows) > 200:
             json.dump({'d': key, 'st': rows}, open(os.path.join(d, 'mdays', key + '.json'), 'w'), separators=(',', ':'))
     cut = (today - dt.timedelta(days=60)).strftime('%Y%m%d')
@@ -116,6 +118,29 @@ def mdays(S, now, d):
         if f[:8] < cut: os.remove(os.path.join(d, 'mdays', f)); continue
         have.append([f[:8], len(json.load(open(os.path.join(d, 'mdays', f)))['st'])])
     json.dump({'made': now, 'days': have}, open(os.path.join(d, 'mdays.json'), 'w'), separators=(',', ':'))
+
+
+def neighbours_ok(rows, ila, ilo, cols, lim=15.0):
+    """Blank a temperature that's more than `lim` C away from the middle of the stations within ~300 km (3+ of them):
+    a broken sensor (24 Dec: an airport in Virginia at -37 C) can't top the list. Mountains rarely differ that much."""
+    import math, statistics
+    grid = {}
+    for r in rows:
+        if r[ila] is None or r[ilo] is None: continue
+        grid.setdefault((int(r[ila] // 3), int(r[ilo] // 3)), []).append(r)
+    bad = 0
+    for c in cols:
+        for r in rows:
+            v = r[c]
+            if v is None or r[ila] is None or r[ilo] is None: continue
+            gy, gx = int(r[ila] // 3), int(r[ilo] // 3); near = []
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    for q in grid.get((gy + dy, gx + dx), []):
+                        if q is r or q[c] is None: continue
+                        if 111 * math.hypot(q[ila] - r[ila], (q[ilo] - r[ilo]) * math.cos(math.radians(r[ila]))) < 300: near.append(q[c])
+            if len(near) >= 3 and abs(v - statistics.median(near)) > lim: r[c] = None; bad += 1
+    return bad
 
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
