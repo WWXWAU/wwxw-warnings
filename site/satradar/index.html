@@ -84,6 +84,7 @@
       <select id="win" aria-label="How many hours to play"><option value="3">3 h</option><option value="6" selected>6 h</option><option value="12">12 h</option><option value="24">24 h</option></select>
       <button type="button" id="now" class="on">Now</button>
       <button type="button" id="gbtn" class="on" aria-pressed="true" title="Rain gauges: rain since the start of the window">Gauges</button>
+      <button type="button" id="lbtn" class="on" aria-pressed="true" title="Lightning around each frame (reference)">&#x26A1;</button>
     </div>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button>
   </div>
@@ -104,6 +105,18 @@
   </div>
   <div class="legal">Satellite estimate, not radar · not for the protection of life or property · © West WX Watchers · <a href="/terms/">Terms</a></div>
 
+  <!-- PIN (24 Dec, Tom: page behind a PIN, Weatherzone lightning for reference). Same PIN and 6-month pass as the
+       outlook and cyclones pages (PinGate.gs in the outlook project). Lightning tiles load in the viewer's browser only. -->
+  <div id="wwxwPin" style="position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:var(--bg);">
+    <form id="wwxwPinForm" style="background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:24px 22px;width:300px;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,0.2);text-align:center;">
+      <div style="font-weight:700;font-size:17px;margin-bottom:4px;">West WX Watchers</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Enter your PIN to open the satellite radar</div>
+      <input id="wwxwPinIn" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required style="width:100%;box-sizing:border-box;font-size:22px;letter-spacing:6px;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);">
+      <button type="submit" style="margin-top:12px;width:100%;padding:10px;border:0;border-radius:999px;background:var(--accent);color:var(--onAccent);font-weight:600;font-size:14px;cursor:pointer;">Open</button>
+      <div id="wwxwPinMsg" style="min-height:18px;margin-top:10px;font-size:12.5px;color:#C62828;"></div>
+      <div style="font-size:11px;color:var(--muted);">You'll stay signed in on this device for 6 months.</div>
+    </form>
+  </div>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
   (function () {
@@ -164,6 +177,47 @@
     }
     function setG(on) { gOn = on; try { localStorage.setItem('wwxw-satradar-g', on ? '1' : '0'); } catch (e) {} var b = $('gbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawGauges(); }
 
+    // ---- Weatherzone lightning (reference only, PIN page): their public 5-minute intensity tiles, loaded by this browser,
+    // as the PIN-locked outlook page does. Zoom 4, 2x2 tiles over WA. Each tile is greyscale on its own scale: its most
+    // common level is "no lightning". For each frame: strikes from 10 min before to 5 min after the scan, newest on top.
+    var WZB = 'https://gs.weatherzone.com.au/cog-server/api/lightning-intensity/wztln-300s/tile/web-mercator-256/4/', lOn = true, WZ = {};
+    try { lOn = localStorage.getItem('wwxw-satradar-l') !== '0'; } catch (e) {}
+    var WZC = (function () { var y = function (t) { var n = Math.PI - 2 * Math.PI * t / 16; return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); }; return [[90, 0], [135, 0], [135, y(10)], [90, y(10)]]; })();
+    function wzImg(u) { return new Promise(function (res) { var im = new Image(), t = setTimeout(function () { im.src = ''; res(null); }, 15000); im.crossOrigin = 'anonymous'; im.onload = function () { clearTimeout(t); res(im); }; im.onerror = function () { clearTimeout(t); res(null); }; im.src = u; }); }
+    function wzFrame(ms) {   // one 5-minute frame -> 512x512 mask (1 = lightning), cached
+      var ts = new Date(ms).toISOString().slice(0, 19) + 'Z';
+      if (WZ[ts]) return WZ[ts];
+      WZ[ts] = Promise.all([[12, 8], [13, 8], [12, 9], [13, 9]].map(function (q) { return wzImg(WZB + q[1] + '/' + q[0] + '/raster/png?timestamp=' + ts); })).then(function (P) {
+        var m = new Uint8Array(512 * 512), cv = document.createElement('canvas'); cv.width = cv.height = 256; var tx = cv.getContext('2d', { willReadFrequently: true }), any = false;
+        P.forEach(function (img, k) {
+          if (!img) return; any = true; tx.clearRect(0, 0, 256, 256); tx.drawImage(img, 0, 0);
+          var d = tx.getImageData(0, 0, 256, 256).data, hist = new Uint32Array(256), i; for (i = 0; i < 65536; i++) if (d[i * 4 + 3]) hist[d[i * 4]]++;
+          var bg = 0; for (i = 1; i < 256; i++) if (hist[i] > hist[bg]) bg = i; var th = bg + Math.max(3, Math.round((255 - bg) * 0.04));
+          var ox = (k % 2) * 256, oy = Math.floor(k / 2) * 256;
+          for (i = 0; i < 65536; i++) if (d[i * 4 + 3] && d[i * 4] > th) m[(oy + (i >> 8)) * 512 + ox + (i & 255)] = 1;
+        });
+        return any ? m : null;
+      });
+      return WZ[ts];
+    }
+    var wzCv = document.createElement('canvas'); wzCv.width = wzCv.height = 512; var wzN = 0;
+    function drawLightning() {
+      if (!map || !ready || !F.length) return;
+      if (!lOn) { if (map.getLayer('wz')) map.setLayoutProperty('wz', 'visibility', 'none'); return; }
+      var t = Math.floor(new Date(F[i].t).getTime() / 300000) * 300000, ts = [t - 600000, t - 300000, t, t + 300000], my = ++wzN;
+      Promise.all(ts.map(wzFrame)).then(function (M) {
+        if (my !== wzN) return;   // a newer frame was asked for
+        var cx = wzCv.getContext('2d'), im = cx.createImageData(512, 512), d = im.data, cols = [[230, 60, 40], [250, 200, 30], [255, 255, 255], [255, 255, 255]];
+        M.forEach(function (m, a) { if (!m) return; var c = cols[a]; for (var p = 0; p < m.length; p++) if (m[p]) { var j = p * 4; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255; } });
+        cx.putImageData(im, 0, 0);
+        var url = wzCv.toDataURL();
+        if (map.getSource('wz')) map.getSource('wz').updateImage({ url: url, coordinates: WZC });
+        else { map.addSource('wz', { type: 'image', url: url, coordinates: WZC }); map.addLayer({ id: 'wz', type: 'raster', source: 'wz', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } }, map.getLayer('gdot') ? 'gdot' : undefined); }
+        map.setLayoutProperty('wz', 'visibility', 'visible');
+      });
+    }
+    function setL(on) { lOn = on; try { localStorage.setItem('wwxw-satradar-l', on ? '1' : '0'); } catch (e) {} var b = $('lbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawLightning(); }
+
     var ALL = [], F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false, live = true;
     var fmtT = function (d) { return d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
     var fmtD = function (d) { return d.toLocaleDateString('en-AU', { timeZone: 'Australia/Perth', weekday: 'short', day: 'numeric', month: 'short' }) + ' AWST'; };
@@ -196,7 +250,7 @@
     function show(k) {
       if (!F.length) return; i = (k + F.length) % F.length; $('slide').value = i;
       var d = new Date(F[i].t); $('clockT').textContent = fmtT(d); $('clockD').textContent = fmtD(d) + (live && i === F.length - 1 ? ' · latest' : ''); $('clock').hidden = false;
-      if (ready) { addSat(); drawGauges(); }
+      if (ready) { addSat(); drawGauges(); drawLightning(); }
     }
     function preload() { F.forEach(function (f) { if (!imgs[f.s]) { var im = new Image(); im.crossOrigin = 'anonymous'; im.src = url(f); imgs[f.s] = im; } }); }
     function step() { var last = i === F.length - 1; show(i + 1); timer = setTimeout(step, (last ? 1400 : 420) / speed); }
@@ -225,11 +279,12 @@
     $('win').onchange = function () { pick(); };
     $('now').onclick = function () { setNow(true); pick(); };
     $('gbtn').onclick = function () { setG(!gOn); };
+    $('lbtn').onclick = function () { setL(!lOn); };
     document.addEventListener('keydown', function (e) { if (/INPUT|SELECT/.test((e.target || {}).tagName)) return; if (e.key === ' ') { e.preventDefault(); play(!timer); } else if (e.key === 'ArrowLeft') { play(false); show(i - 1); } else if (e.key === 'ArrowRight') { play(false); show(i + 1); } });
     $('themeBtn').onclick = function () {
       var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('wwxw-theme', t); } catch (e) {}
-      if (map) { ready = false; map.setStyle(style()); map.once('styledata', function () { ready = true; addSat(); drawGauges(); }); }
+      if (map) { ready = false; map.setStyle(style()); map.once('styledata', function () { ready = true; addSat(); drawGauges(); drawLightning(); }); }
     };
 
     function load(first) {
@@ -245,8 +300,28 @@
     map = new maplibregl.Map({ container: 'map', style: style(), bounds: [[112.5, -35.5], [129.5, -13.5]], fitBoundsOptions: { padding: { top: 40, bottom: 70, left: 8, right: 8 } }, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    map.on('load', function () { ready = true; addSat(); drawGauges(); var at = document.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
-    setG(gOn); load(true); loadGauges(); setInterval(function () { load(false); }, 5 * 60000); setInterval(loadGauges, 15 * 60000);
+    map.on('load', function () { ready = true; addSat(); drawGauges(); drawLightning(); var at = document.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
+    var started = false;
+    function start() {
+      if (started) return; started = true;
+      setG(gOn); setL(lOn); load(true); loadGauges(); setInterval(function () { load(false); }, 5 * 60000); setInterval(loadGauges, 15 * 60000);
+    }
+    // PIN: same pass as the outlook and cyclones pages
+    var EXEC = 'https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec', PK = 'wwxw-pass';
+    var pget = function () { try { return localStorage.getItem(PK); } catch (e) { return null; } }, pput = function (v) { try { v ? localStorage.setItem(PK, v) : localStorage.removeItem(PK); } catch (e) {} };
+    var ask = function () { $('wwxwPin').style.display = 'flex'; setTimeout(function () { $('wwxwPinIn').focus(); }, 50); };
+    $('wwxwPinForm').addEventListener('submit', function (ev) {
+      ev.preventDefault(); $('wwxwPinMsg').textContent = 'Checking…';
+      fetch(EXEC + '?page=pin&pin=' + encodeURIComponent($('wwxwPinIn').value)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) { $('wwxwPinMsg').textContent = d.msg || 'That PIN isn’t right.'; $('wwxwPinIn').select(); return; }
+        pput(d.pass); $('wwxwPin').style.display = 'none'; $('wwxwPinMsg').textContent = ''; start();
+      }).catch(function () { $('wwxwPinMsg').textContent = 'Couldn’t check the PIN. Please try again.'; });
+    });
+    (function () {
+      var ps = pget(); if (!ps) return ask();
+      start();   // a saved pass opens straight away; it's checked in the background and the PIN asked for if it's been cancelled
+      fetch(EXEC + '?page=snapkey&pass=' + encodeURIComponent(ps)).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok && d.locked) { pput(null); ask(); } }).catch(function () {});
+    })();
   })();
   </script>
 </body>
