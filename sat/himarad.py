@@ -231,8 +231,11 @@ def frames(out, keep_h=6, back=7):
     last = latest_slot()
     if not last: print('No Himawari slot found'); return
     t = dt.datetime.strptime(last, '%Y%m%d_%H%M')
-    for k in range(back):
-        sl = (t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M'); pth = os.path.join(fd, sl + '.png')
+    # the newest slots first, then any gap in the last 24 hours (24 Dec: a 12-2 am gap), up to 12 of those a run
+    want = [(t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back)]
+    gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not os.path.exists(os.path.join(fd, x + '.png'))]
+    for sl in want + gaps[:12]:
+        pth = os.path.join(fd, sl + '.png')
         if os.path.exists(pth): continue
         try:
             b13, b15, b08 = load(sl, tmp, area); rate, core, f = compute(b13, b15, b08); overlay(rate, pth); print('frame', sl)
