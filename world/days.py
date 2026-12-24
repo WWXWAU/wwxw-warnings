@@ -1,7 +1,7 @@
 """World rankings, daily part: NOAA GHCN-Daily (free, public domain; tens of thousands of stations worldwide, a few
 days behind). Reads the year file from NOAA's AWS copy only when it has changed (Last-Modified kept in DIR/ghcn.txt),
 keeps the last 45 days as DIR/days/YYYYMMDD.json:
-  {d, st:[[id, name, cc, lat, lon, tmax, tmin, rain, snow_depth_cm]]}   (rain-only stations with 0 mm left out)
+  {d, st:[[id, name, cc, lat, lon, tmax, tmin, rain, snow_depth_cm, null]]}   (rain-only stations with 0 mm left out)
 and DIR/days.json {made, days:[[YYYYMMDD, stations]], cont:{cc:continent}}.
 usage: days.py DIR [force]"""
 import gzip, io, json, os, subprocess, sys, time, urllib.request
@@ -73,7 +73,7 @@ def main(d, force=False):
         for sid, v in S.items():
             if sid not in st: continue
             if v[0] is None and v[1] is None and not (v[2] or v[3]): continue
-            rows.append([sid] + st[sid] + v)
+            rows.append([sid] + st[sid] + v + [None])   # last: gust (airport days only)
         json.dump({'d': day, 'st': rows}, open(os.path.join(d, 'days', day + '.json'), 'w'), separators=(',', ':'))
         idx.append([day, len(rows)])
     for f in os.listdir(os.path.join(d, 'days')):

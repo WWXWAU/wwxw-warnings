@@ -40,7 +40,7 @@ def main(state_p, out_p):
         sid = r[pos['station_id']]
         try: t = int(dt.datetime.strptime(r[pos['observation_time']][:16], '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc).timestamp() // 60)
         except Exception: continue
-        if t > now + 30 or t < now - 26 * 60: continue
+        if t > now + 30 or t < now - 50 * 60: continue
         la, lo = g('latitude'), g('longitude')
         rec = [t, g('temp_c'), g('wind_gust_kt'), g('maxT_c'), g('minT_c'), g('maxT24hr_c'), g('minT24hr_c'), g('pcp6hr_in'), g('pcp24hr_in'), g('wind_speed_kt')]
         a = S['obs'].setdefault(sid, {'ll': [la, lo], 'r': []})
@@ -48,7 +48,7 @@ def main(state_p, out_p):
         if not any(x[0] == t for x in a['r']): a['r'].append(rec)
     out = []; cont = {}; cf = conts()
     for sid, a in list(S['obs'].items()):
-        a['r'] = sorted([x for x in a['r'] if x[0] >= now - 26 * 60], key=lambda x: x[0])
+        a['r'] = sorted([x for x in a['r'] if x[0] >= now - 50 * 60], key=lambda x: x[0])   # 50 h: enough for a full local day anywhere
         if not a['r']: del S['obs'][sid]; continue
         r24 = [x for x in a['r'] if x[0] >= now - 24 * 60]
         if not r24: continue
@@ -73,8 +73,44 @@ def main(state_p, out_p):
                     round(g[0] * 1.852) if g[0] else None, g[1], rain])
         if cc and cc not in cont: cont[cc] = cf(cc)
     cont['AQ'] = 'AN'
+    mdays(S, now, os.path.dirname(out_p) or '.')
     json.dump(S, gzip.open(state_p, 'wt'), separators=(',', ':'))
     json.dump({'made': now, 'cont': cont, 'st': out}, open(out_p, 'w'), separators=(',', ':'))
     print('live: %d stations' % len(out))
+
+def mdays(S, now, d):
+    """Daily highs, lows and top gusts from the airport reports, for each station's own local day (offset from its
+    longitude), once that day is over: d/mdays/YYYYMMDD.json {d, st:[[id, name, cc, lat, lon, hi, lo, rain, snow, gust]]}.
+    A day needs 16+ temperatures from before 6 am to after 6 pm local. Kept 60 days; days.json lists them."""
+    os.makedirs(os.path.join(d, 'mdays'), exist_ok=True)
+    today = dt.datetime.utcfromtimestamp(now * 60).date()
+    for back in (2, 1):
+        day = today - dt.timedelta(days=back); key = day.strftime('%Y%m%d')
+        d0 = int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp() // 60)
+        rows = []
+        for sid, a in S['obs'].items():
+            la, lo = a['ll']
+            if lo is None: continue
+            off = int(round(lo / 15.0)) * 60; s0 = d0 - off; s1 = s0 + 1440   # local midnight to midnight, in UTC minutes
+            if s1 > now - 20: continue
+            r = [x for x in a['r'] if s0 <= x[0] < s1]
+            tt = [x for x in r if x[1] is not None and -90 < x[1] < 60]
+            if len(tt) < 16 or tt[0][0] > s0 + 360 or tt[-1][0] < s0 + 1080: continue
+            his = [x[1] for x in tt] + [x[3] for x in r if x[3] is not None and -90 < x[3] < 60]
+            los = [x[1] for x in tt] + [x[4] for x in r if x[4] is not None and -90 < x[4] < 60]
+            gs = [x[2] for x in r if x[2] is not None and 0 < x[2] < 160]
+            p6 = [x[7] for x in r if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0]
+            name, cc, stt = S['meta'].get(sid, [sid, '', ''])
+            rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, round(la, 2), round(lo, 2),
+                         round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None])
+        if len(rows) > 200:
+            json.dump({'d': key, 'st': rows}, open(os.path.join(d, 'mdays', key + '.json'), 'w'), separators=(',', ':'))
+    cut = (today - dt.timedelta(days=60)).strftime('%Y%m%d')
+    have = []
+    for f in sorted(os.listdir(os.path.join(d, 'mdays'))):
+        if f[:8] < cut: os.remove(os.path.join(d, 'mdays', f)); continue
+        have.append([f[:8], len(json.load(open(os.path.join(d, 'mdays', f)))['st'])])
+    json.dump({'made': now, 'days': have}, open(os.path.join(d, 'mdays.json'), 'w'), separators=(',', ':'))
+
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
