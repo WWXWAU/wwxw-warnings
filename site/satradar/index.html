@@ -63,6 +63,8 @@
     .key { display: flex; margin-top: 4px; border-radius: 3px; overflow: hidden; }
     .key i { display: block; height: 4px; flex: 1; }
     .keyl { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 1px; }
+    .ltkey { font-size: 9.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; }
+    .ltkey i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 2px 0 5px; border: 1px solid rgba(0,0,0,.35); vertical-align: -1px; }
     .legal { flex: none; padding: 2px 8px 3px; font-size: 9px; color: var(--muted); text-align: center; }
     .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
     .maplibregl-ctrl-bottom-right { bottom: 50px !important; }
@@ -101,6 +103,7 @@
       </div>
       <div class="key" id="key" aria-hidden="true"></div>
       <div class="keyl"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span></div>
+      <div class="ltkey" id="ltkey" hidden>&#x26A1; <i style="background:#fff"></i>&lt;10 min <i style="background:#ffc828"></i>10–30 <i style="background:#e63c28"></i>30–60 <i style="background:#8e4fc9"></i>earlier · © Weatherzone</div>
     </div>
   </div>
   <div class="legal">Satellite estimate, not radar · not for the protection of life or property · © West WX Watchers · <a href="/terms/">Terms</a></div>
@@ -200,23 +203,42 @@
       });
       return WZ[ts];
     }
-    var wzCv = document.createElement('canvas'); wzCv.width = wzCv.height = 512; var wzN = 0;
+    // Drawn like the outlook's lightning (24 Dec, Tom: "same legend as the outlook"): dots, the hour before the frame
+    // white < 10 min, yellow 10-30, red 30-60; purple = earlier in the window being played. Frames fill in as they load.
+    var WZM = {}, wzN = 0, wzQ = 0;
+    function wzTs(ms) { return new Date(ms).toISOString().slice(0, 19) + 'Z'; }
+    function wzGet(ms) { var ts = wzTs(ms); if (!(ts in WZM)) { WZM[ts] = undefined; wzFrame(ms).then(function (m) { WZM[ts] = m || null; }); } return WZM[ts]; }
+    function wzPreload() {   // every 5-minute frame in the window, a few at a time, then redraw
+      if (!F.length || !lOn) return; var my = ++wzQ, a = Math.floor(new Date(F[0].t).getTime() / 300000) * 300000 - 3600000, b = Math.floor(new Date(F[F.length - 1].t).getTime() / 300000) * 300000, list = [];
+      for (var t = a; t <= b; t += 300000) if (!(wzTs(t) in WZM)) list.push(t);
+      var go = function () { if (my !== wzQ || !list.length) { drawLightning(); return; } var batch = list.splice(0, 6); Promise.all(batch.map(function (t) { wzGet(t); return wzFrame(t); })).then(function () { if (list.length % 24 === 0) drawLightning(); go(); }); };
+      go();
+    }
+    function wzLL(p) { var x = p % 512, y = Math.floor(p / 512), n = Math.PI - 2 * Math.PI * (8 + (y + 0.5) / 256) / 16; return [Math.round((90 + (x + 0.5) / 512 * 45) * 1e3) / 1e3, Math.round(180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))) * 1e3) / 1e3]; }
     function drawLightning() {
       if (!map || !ready || !F.length) return;
-      if (!lOn) { if (map.getLayer('wz')) map.setLayoutProperty('wz', 'visibility', 'none'); return; }
-      var t = Math.floor(new Date(F[i].t).getTime() / 300000) * 300000, ts = [t - 600000, t - 300000, t, t + 300000], my = ++wzN;
-      Promise.all(ts.map(wzFrame)).then(function (M) {
-        if (my !== wzN) return;   // a newer frame was asked for
-        var cx = wzCv.getContext('2d'), im = cx.createImageData(512, 512), d = im.data, cols = [[230, 60, 40], [250, 200, 30], [255, 255, 255], [255, 255, 255]];
-        M.forEach(function (m, a) { if (!m) return; var c = cols[a]; for (var p = 0; p < m.length; p++) if (m[p]) { var j = p * 4; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255; } });
-        cx.putImageData(im, 0, 0);
-        var url = wzCv.toDataURL();
-        if (map.getSource('wz')) map.getSource('wz').updateImage({ url: url, coordinates: WZC });
-        else { map.addSource('wz', { type: 'image', url: url, coordinates: WZC }); map.addLayer({ id: 'wz', type: 'raster', source: 'wz', paint: { 'raster-opacity': 0.99, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, map.getLayer('gdot') ? 'gdot' : undefined); /* 0.99, not 1: at 1 the see-through parts drew black */ }
-        map.setLayoutProperty('wz', 'visibility', 'visible');
+      if (!lOn) { ['wzold', 'wzlt'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); }); $('ltkey').hidden = true; return; }
+      $('ltkey').hidden = false;
+      var T = Math.floor(new Date(F[i].t).getTime() / 300000) * 300000, ws = Math.floor(new Date(F[0].t).getTime() / 300000) * 300000 - 3600000, my = ++wzN;
+      var hour = []; for (var k = 0; k < 12; k++) hour.push(wzFrame(T - k * 300000));
+      Promise.all(hour).then(function (M) {
+        if (my !== wzN) return;
+        var cls = {}, fc = { type: 'FeatureCollection', features: [] }, old = { type: 'FeatureCollection', features: [] };
+        M.forEach(function (m, k) { if (!m) return; var a = k < 2 ? 0 : k < 6 ? 1 : 2; for (var p = 0; p < m.length; p++) if (m[p] && !(p in cls)) cls[p] = a; });
+        Object.keys(cls).forEach(function (p) { fc.features.push({ type: 'Feature', properties: { a: cls[p] }, geometry: { type: 'Point', coordinates: wzLL(+p) } }); });
+        var seen = {}; for (var t = ws; t < T - 11 * 300000; t += 300000) { var m = WZM[wzTs(t)]; if (!m) continue; for (var p = 0; p < m.length; p++) if (m[p] && !(p in cls) && !seen[p]) { seen[p] = 1; old.features.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: wzLL(p) } }); } }
+        var r = ['interpolate', ['linear'], ['zoom'], 4, 2, 7, 4, 10, 6];
+        if (map.getSource('wzold')) { map.getSource('wzold').setData(old); map.getSource('wzlt').setData(fc); }
+        else {
+          var before = map.getLayer('gdot') ? 'gdot' : undefined;
+          map.addSource('wzold', { type: 'geojson', data: old }); map.addSource('wzlt', { type: 'geojson', data: fc });
+          map.addLayer({ id: 'wzold', type: 'circle', source: 'wzold', paint: { 'circle-color': '#8e4fc9', 'circle-opacity': 0.6, 'circle-radius': r, 'circle-stroke-width': 0 } }, before);
+          map.addLayer({ id: 'wzlt', type: 'circle', source: 'wzlt', paint: { 'circle-color': ['match', ['get', 'a'], 0, '#ffffff', 1, '#ffc828', '#e63c28'], 'circle-opacity': 0.95, 'circle-radius': r, 'circle-stroke-color': 'rgba(0,0,0,0.45)', 'circle-stroke-width': 0.5 } }, before);
+        }
+        ['wzold', 'wzlt'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', 'visible'); });
       });
     }
-    function setL(on) { lOn = on; try { localStorage.setItem('wwxw-satradar-l', on ? '1' : '0'); } catch (e) {} var b = $('lbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawLightning(); }
+    function setL(on) { lOn = on; try { localStorage.setItem('wwxw-satradar-l', on ? '1' : '0'); } catch (e) {} var b = $('lbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawLightning(); if (on) wzPreload(); }
 
     var ALL = [], F = [], B = null, i = 0, timer = null, speed = 1, imgs = {}, map = null, ready = false, live = true;
     var fmtT = function (d) { return d.toLocaleTimeString('en-AU', { timeZone: 'Australia/Perth', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
@@ -264,7 +286,7 @@
       $('slide').max = Math.max(F.length - 1, 0); play(false); preload();
       if (!F.length) { $('msg').textContent = 'No satellite frames for that time. We keep the last 7 days.'; $('clock').hidden = true; if (map && map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', 'none'); return; }
       $('msg').textContent = ''; if (map && map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', 'visible');
-      show(F.length - 1);
+      show(F.length - 1); wzPreload();
     }
     function setNow(on) {
       live = on; $('now').classList.toggle('on', on);
