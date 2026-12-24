@@ -4,20 +4,20 @@ jobs:
   a:
     runs-on: ubuntu-latest
     steps:
-      - run: pip install -q eccodes cfgrib xarray numpy
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask eccodes cfgrib
       - run: |
           python - <<'P'
-          import urllib.request, datetime as dt, xarray as xr, numpy as np
-          now = dt.datetime.utcnow() - dt.timedelta(hours=5)
-          cyc = now.replace(hour=now.hour // 6 * 6); fh = int((dt.datetime.utcnow() - cyc).total_seconds() // 3600)
-          d, h = cyc.strftime('%Y%m%d'), cyc.strftime('%H')
-          u = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%%2Fgfs.%s%%2F%s%%2Fatmos&file=gfs.t%sz.pgrb2.0p25.f%03d'
-               '&var_UGRD=on&var_VGRD=on&lev_850_mb=on&lev_700_mb=on&lev_500_mb=on&lev_300_mb=on&lev_200_mb=on&subregion=&toplat=-9&leftlon=108&rightlon=132&bottomlat=-37') % (d, h, h, fh)
-          open('g.grb', 'wb').write(urllib.request.urlopen(u, timeout=60).read())
-          ds = xr.open_dataset('g.grb', engine='cfgrib', backend_kwargs={'filter_by_keys': {'typeOfLevel': 'isobaricInhPa'}})
-          print('R', d, h, fh)
-          for la, lo, nm in ((-16.5, 124.8, 'N of Derby'), (-17.1, 125.2, 'E of Derby'), (-18.4, 125.9, 'Fitzroy south')):
-              for p in (850, 700, 500, 300, 200):
-                  uu = float(ds.u.sel(isobaricInhPa=p, latitude=la, longitude=lo, method='nearest')); vv = float(ds.v.sel(isobaricInhPa=p, latitude=la, longitude=lo, method='nearest'))
-                  print('R', nm, p, 'toward %d deg %d km/h' % ((np.degrees(np.arctan2(uu, vv)) + 360) % 360, np.hypot(uu, vv) * 3.6))
+          import sys, os, json; sys.path.insert(0, 'sat'); import himarad as H
+          from pyresample.geometry import AreaDefinition
+          nx, ny = int(round((H.LON1 - H.LON0) / H.RES)), int(round((H.LAT0 - H.LAT1) / H.RES))
+          area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (H.LON0, H.LAT1, H.LON1, H.LAT0))
+          os.makedirs('o/hsd', exist_ok=True)
+          sl = '20261224_0710'
+          b13, b15, b08 = H.load(sl, 'o/hsd', area); rate, core, f = H.compute(b13, b15, b08)
+          H.cells(sl, f, b13, b15, rate, 'o/hsd', area, 'o/c.json'); j = json.load(open('o/c.json'))
+          for c in sorted(j['cells'], key=lambda c: -c[5])[:12]: print('R cell %.2f %.2f  %d km/h toward %d deg  %d km2' % (c[0], c[1], c[2], c[3], c[5]))
+          print('R v', j['v'], 'cells', len(j['cells']), 'grow', len(j['grow']))
           P

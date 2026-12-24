@@ -222,6 +222,32 @@ def overlay(rate, path, W=2200):
     Image.fromarray(lay, 'RGBA').save(path)
 
 
+_GFS = {}
+def steer(slot, tmp):
+    """GFS 0.25 deg steering wind for the slot's time (mean of 850/700/500 hPa, NOAA NOMADS, free): fn(lat, lng) ->
+    (km/h east, km/h north), or None if it can't be had."""
+    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M')
+    newest = dt.datetime.utcnow() - dt.timedelta(hours=4, minutes=40)   # a GFS run is on NOMADS about 4.5 h after its time
+    c = min(t, newest); cyc = c.replace(hour=c.hour // 6 * 6, minute=0); fh = int(round((t - cyc).total_seconds() / 3600))
+    key = (cyc, fh)
+    if key not in _GFS:
+        _GFS[key] = None
+        try:
+            import xarray as xr
+            d, h = cyc.strftime('%Y%m%d'), cyc.strftime('%H')
+            u = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%%2Fgfs.%s%%2F%s%%2Fatmos&file=gfs.t%sz.pgrb2.0p25.f%03d'
+                 '&var_UGRD=on&var_VGRD=on&lev_850_mb=on&lev_700_mb=on&lev_500_mb=on&subregion=&toplat=%d&leftlon=%d&rightlon=%d&bottomlat=%d') % (d, h, h, fh, int(LAT0) + 1, int(LON0) - 1, int(LON1) + 1, int(LAT1) - 1)
+            pth = os.path.join(tmp, 'gfs_%s%s_%03d.grb' % (d, h, fh))
+            open(pth, 'wb').write(urllib.request.urlopen(u, timeout=60).read())
+            ds = xr.open_dataset(pth, engine='cfgrib', backend_kwargs={'filter_by_keys': {'typeOfLevel': 'isobaricInhPa'}, 'indexpath': ''})
+            uu, vv = ds.u.mean('isobaricInhPa').load(), ds.v.mean('isobaricInhPa').load()
+            _GFS[key] = (uu, vv); print('steering wind: GFS %s %sz +%dh' % (d, h, fh))
+        except Exception as e: print('no GFS steering wind:', str(e)[:120])
+    if not _GFS[key]: return None
+    uu, vv = _GFS[key]
+    return lambda la, lo: (float(uu.sel(latitude=la, longitude=lo, method='nearest')) * 3.6, float(vv.sel(latitude=la, longitude=lo, method='nearest')) * 3.6)
+
+
 def cells(slot, f, b13, b15, rate, tmp, area, path):
     """Storm cells and growing storms for one frame (24 Dec, Tom: "show storm movement" + growing-storm test).
     Against the frame 10 minutes earlier: optical flow gives each rain cell's movement; the earlier frame moved along
@@ -235,23 +261,20 @@ def cells(slot, f, b13, b15, rate, tmp, area, path):
     g = np.nan_to_num(p13, nan=300).astype(np.float32)
     a = np.clip((300 - g) * 3, 0, 255).astype(np.uint8); b = np.clip((300 - f) * 3, 0, 255).astype(np.uint8)
     flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, int(15 * SC), 5, 7, 1.5, 0)   # cloud tops, pixels per 10 min (for the cooling)
-    # 24 Dec (Tom: arrows opposite to the radar): cloud tops are mostly anvil, blown east by the upper westerlies, while the
-    # rain moves with the lower steering winds and new cells. So cells move by the flow of the RAIN fields, not the tops.
-    rp, _, _ = compute(p13, p15, p08)
-    ra = np.clip(np.log1p(cv2.GaussianBlur(rp, (0, 0), 1.5)) * 50, 0, 255).astype(np.uint8)
-    rb = np.clip(np.log1p(cv2.GaussianBlur(rate, (0, 0), 1.5)) * 50, 0, 255).astype(np.uint8)
-    rflow = cv2.calcOpticalFlowFarneback(ra, rb, None, 0.5, 4, int(21 * SC), 5, 7, 1.5, 0)
+    # 24 Dec (Tom: arrows opposite to the radar): the tops are mostly anvil, blown east by the 200-300 hPa winds, while
+    # the storms on radar went west with the 850-500 hPa winds. So cells move with the GFS steering wind (mean of
+    # 850/700/500 hPa). No GFS = no arrows (better none than wrong).
+    st_uv = steer(slot, tmp)
     ny, nx = f.shape; X, Y = np.meshgrid(np.arange(nx, dtype=np.float32), np.arange(ny, dtype=np.float32))
     adv = cv2.remap(g, X - flow[..., 0], Y - flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     dT = cv2.GaussianBlur(f - adv, (0, 0), 1.0)
     px_km = RES * 111.2
-    out = {'v': 3, 'cells': [], 'grow': []}   # v2: stricter growing-storm rule; v3: cells move with the rain, not the cloud tops
+    out = {'v': 4, 'cells': [], 'grow': []}   # v2: stricter growing-storm rule; v4: cells move with the GFS steering wind
     n, lab, st, cen = cv2.connectedComponentsWithStats((cv2.GaussianBlur(rate, (0, 0), 1.0) >= 5).astype(np.uint8), 8)
     for i in range(1, n):
         if st[i, cv2.CC_STAT_AREA] < 25 * SC * SC: continue
         m = lab == i; cx, cy = cen[i]; la = LAT0 - (cy + 0.5) * RES; lo = LON0 + (cx + 0.5) * RES
-        u, v = float(np.median(rflow[..., 0][m])), float(np.median(rflow[..., 1][m]))
-        e = u * px_km * math.cos(math.radians(la)) * 6; nn = -v * px_km * 6
+        e, nn = st_uv(la, lo) if st_uv else (0.0, 0.0)   # km/h east, north
         out['cells'].append([round(la, 3), round(lo, 3), round(math.hypot(e, nn)), round((math.degrees(math.atan2(e, nn)) + 360) % 360), round(float(rate[m].max()), 1), round(st[i, cv2.CC_STAT_AREA] * px_km * px_km * math.cos(math.radians(la)))])
     # 24 Dec: stricter after the first look (82 rings, too busy): 10 K+ in 10 min, ~25 km2+, rings within 30 km merged
     grow = (dT <= -10) & (f < 263) & (f > 213) & ((b13 - b15) < 4)
@@ -281,7 +304,7 @@ def frames(out, keep_h=6, back=7):
     def jv(x):
         try: return json.load(open(os.path.join(fd, x + '.json'))).get('v', 1)
         except Exception: return 0
-    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (jv(x) >= 3 or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
+    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (jv(x) >= 4 or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
     gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not done(x)]   # missing frames, or (last 6 h) frames without movement yet
     for sl in want + gaps[:12]:
         pth = os.path.join(fd, sl + '.png')

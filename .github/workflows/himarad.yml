@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11', cache: pip }
-      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask eccodes cfgrib
       - name: Frames
         run: |
           # radar-frames: 7 days of frames. Each run adds a commit on top; once a day (first run after 00 UTC) it
