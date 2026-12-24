@@ -65,7 +65,7 @@ def main(state_p, out_p):
             if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0: p6[x[0] // 60] = x[7]
         rain = round(max(p24) * 25.4, 1) if p24 else (round(sum(p6.values()) * 25.4, 1) if len(p6) >= 3 else None)
         # a station needs a few reports to count (a single odd one can't top the list)
-        if len(temps) < 3: continue
+        if not temps: continue
         f = lambda v: None if v is None else round(v, 1)
         out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
                     f(last[-1][1]) if last else None, last[-1][0] if last else None,
