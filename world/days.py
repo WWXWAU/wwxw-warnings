@@ -5,6 +5,8 @@ keeps the last 45 days as DIR/days/YYYYMMDD.json:
 and DIR/days.json {made, days:[[YYYYMMDD, stations]], cont:{cc:continent}}.
 usage: days.py DIR [force]"""
 import gzip, io, json, os, subprocess, sys, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import places as PL
 import datetime as dt
 
 B = 'https://noaa-ghcn-pds.s3.amazonaws.com/'
@@ -46,6 +48,7 @@ def main(d, force=False):
     cut = (dt.datetime.utcnow() - dt.timedelta(days=KEEP)).strftime('%Y%m%d')
     names = {l[:2]: l[3:].strip() for l in get(B + 'ghcnd-countries.txt').decode('latin-1').splitlines() if len(l) > 3}
     iso = iso_of(names)
+    PL.load(os.path.join(d, 'places.json.gz'))
     st = {}
     for l in get(B + 'ghcnd-stations.txt').decode('latin-1').splitlines():
         if len(l) < 71: continue
@@ -73,7 +76,7 @@ def main(d, force=False):
         for sid, v in S.items():
             if sid not in st: continue
             if v[0] is None and v[1] is None and not (v[2] or v[3]): continue
-            rows.append([sid] + st[sid] + v + [None])   # last: gust (airport days only)
+            rows.append([sid] + st[sid] + v + [None, PL.where(st[sid][2], st[sid][3])])   # gust (airport days only), nearest town
         json.dump({'d': day, 'st': rows}, open(os.path.join(d, 'days', day + '.json'), 'w'), separators=(',', ':'))
         idx.append([day, len(rows)])
     for f in os.listdir(os.path.join(d, 'days')):

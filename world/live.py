@@ -1,10 +1,12 @@
 """World rankings, live part (24 Dec, Tom: "make a page like ogimet's ranking ... worldwide").
 Every airport weather report (METAR) in the world from aviationweather.gov's cache (free, US government, public
 domain), collected every half hour. Keeps 26 h of reports per station in STATE (gzipped json) and writes OUT:
-  {made, cont:{cc:continent}, st:[[id, name, cc, lat, lon, tNow, tAt(min), hi24, lo24, gust24(km/h), gustAt(min), rain24(mm)|null]]}
+  {made, cont:{cc:continent}, st:[[id, name, cc, lat, lon, tNow, tAt(min), hi24, lo24, gust24(km/h), gustAt(min), rain24(mm)|null, where]]}   where = nearest town (places.py)
 Times are minutes since 1970. hi/lo use the reports' temperatures (6+ reports needed).
 usage: live.py STATE OUT"""
 import csv, gzip, io, json, os, sys, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import places as PL
 import datetime as dt
 
 UA = {'User-Agent': 'westweatherwatchers.com world rankings'}
@@ -26,6 +28,8 @@ def conts():
 
 def main(state_p, out_p):
     now = int(time.time() // 60)
+    try: PL.load(os.path.join(os.path.dirname(out_p) or '.', 'places.json.gz'))
+    except Exception as e: print('no towns list:', str(e)[:100])
     try: S = json.load(gzip.open(state_p, 'rt'))
     except Exception: S = {'obs': {}, 'meta': {}, 'meta_at': 0}
     if now - S.get('meta_at', 0) > 24 * 60 or not S['meta']:
@@ -74,7 +78,7 @@ def main(state_p, out_p):
         out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
                     f(last[-1][1]) if last else None, last[-1][0] if last else None,
                     f(max(his)) if len(temps) >= 6 else None, f(min(los)) if len(temps) >= 6 else None,
-                    round(g[0] * 1.852) if g[0] else None, g[1], rain])
+                    round(g[0] * 1.852) if g[0] else None, g[1], rain, PL.where(a['ll'][0], a['ll'][1])])
         if cc and cc not in cont: cont[cc] = cf(cc)
     print('odd temperatures blanked:', neighbours_ok(out, 3, 4, (5, 7, 8)))
     cont['AQ'] = 'AN'
@@ -106,7 +110,7 @@ def mdays(S, now, d):
             p6 = [x[7] for x in r if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0]
             name, cc, stt = S['meta'].get(sid, [sid, '', '']); name = ' '.join(str(name).split())
             rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, round(la, 2), round(lo, 2),
-                         round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None])
+                         round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None, PL.where(la, lo)])
         neighbours_ok(rows, 3, 4, (5, 6))
         if len(rows) > 200:
             json.dump({'d': key, 'st': rows}, open(os.path.join(d, 'mdays', key + '.json'), 'w'), separators=(',', ':'))

@@ -219,9 +219,9 @@
 
     // ---- data
     function liveRows() {
-      return LIVE.st.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], tn: s[5], ta: s[6], hi: s[7], lo: s[8], g: s[9], ga: s[10], r: s[11] }; });
+      return LIVE.st.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], tn: s[5], ta: s[6], hi: s[7], lo: s[8], g: s[9], ga: s[10], r: s[11], pl: s[12] || '' }; });
     }
-    function toRows(list, src) { return list.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], s: s[8], g: s[9], src: src }; }); }
+    function toRows(list, src) { return list.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], s: s[8], g: s[9], pl: s[10] || '', src: src }; }); }
     // a past day: our airport days, plus NOAA's stations that aren't the same place as an airport (within ~3 km)
     function dayRows(d, done) {
       if (DAYCACHE[d]) return done(DAYCACHE[d]);
@@ -289,7 +289,7 @@
         if (k === 'r' || k === 's' || k === 'g') { if (v <= 0) return false; }
         if (S.reg && CONT[r.cc] !== S.reg) return false;
         if (S.cc && r.cc !== S.cc) return false;
-        if (S.q && (r.nm + ' ' + r.id + ' ' + cName(r.cc)).toLowerCase().indexOf(S.q) < 0) return false;
+        if (S.q && (r.nm + ' ' + r.id + ' ' + (r.pl || '') + ' ' + cName(r.cc)).toLowerCase().indexOf(S.q) < 0) return false;
         return true;
       });
       list.sort(function (a, b) { return e.desc ? b[k] - a[k] : a[k] - b[k]; });
@@ -301,7 +301,7 @@
         lead.querySelector('.flag').textContent = flag(top.cc);
         lead.querySelector('.what').textContent = (w === 'day' ? e.head.day + ' ' + fmtDay(S.day, true) : e.head[w]) + where.replace(' on Earth', w === 'day' ? '' : ' on Earth');
         lead.querySelector('.val').innerHTML = fmt(top[k], e.u) + '<small>' + e.u + '</small>';
-        lead.querySelector('.where').innerHTML = esc(top.nm) + ' <span>' + esc(cName(top.cc)) + '</span>';
+        lead.querySelector('.where').innerHTML = esc(top.nm) + ' <span>' + esc(placeTxt(top)) + '</span>';
       } else { lead.className = 'lead empty'; lead.querySelector('.flag').textContent = ''; lead.querySelector('.what').textContent = 'Nothing to show for this choice.'; lead.querySelector('.val').textContent = ''; lead.querySelector('.where').textContent = ''; }
 
       var n = Math.min(S.n, list.length), vals = list.slice(0, n).map(function (r) { return r[k]; });
@@ -311,10 +311,9 @@
       $('list').innerHTML = n ? list.slice(0, n).map(function (r, i) {
         var pct = e.u === '°C' ? 12 + 88 * (r[k] - lo) / span : 100 * r[k] / (e.desc ? hi : 1);
         if (!e.desc) pct = 12 + 88 * (lo - r[k]) / (lo - hi || 1);
-        var sub = esc(cName(r.cc));
+        var sub = esc(placeTxt(r));
         if (w === 'now' && r.ta) sub += ' · ' + ago(r.ta);
         if (w === '24h' && k === 'g' && r.ga) sub += ' · ' + perth(r.ga);
-        if (w === 'day' && r.src === 'g') sub += ' · NOAA climate station';
         return '<li data-i="' + i + '"><div class="bar" style="width:' + Math.max(4, Math.min(100, pct)).toFixed(1) + '%"></div><span class="rk">' + (i + 1) + '</span><span class="fl">' + flag(r.cc) + '</span>'
           + '<span class="nm"><b>' + esc(r.nm) + '</b><span>' + sub + '</span></span><span class="v"><i style="--c:' + colour(S.el, r[k]) + '"></i>' + fmt(r[k], e.u) + '<small>' + e.u + '</small></span></li>';
       }).join('') : '<li class="empty-list" style="display:block;cursor:default">No stations with this reading here. Try the whole world, or another day.</li>';
@@ -327,6 +326,7 @@
         : count + ' stations, the 24 hours to ' + (LIVE ? perth(LIVE.made) : 'now') + '.';
       drawMap(); refreshShare();
     }
+    function placeTxt(r) { return (r.pl ? r.pl + ' · ' : '') + cName(r.cc); }   // 25 Dec: the nearest town, so tiny stations make sense
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     $('list').addEventListener('click', function (ev) {
       var li = ev.target.closest('li[data-i]'); if (!li) return; var r = ranked[+li.dataset.i]; if (!r || !map) return;
@@ -353,7 +353,7 @@
       var e = elOf(S.el), k = e.f[wkey()];
       if (pop) pop.remove();
       pop = new maplibregl.Popup({ closeButton: false, offset: 10 }).setLngLat([r.lng, r.la])
-        .setHTML('<b>' + (i + 1) + '. ' + esc(r.nm) + '</b><br>' + flag(r.cc) + ' ' + esc(cName(r.cc)) + '<br><b style="font-size:15px">' + fmt(r[k], e.u) + ' ' + e.u + '</b>'
+        .setHTML('<b>' + (i + 1) + '. ' + esc(r.nm) + '</b><br>' + flag(r.cc) + ' ' + esc(placeTxt(r)) + '<br><b style="font-size:15px">' + fmt(r[k], e.u) + ' ' + e.u + '</b>'
           + (r.hi != null && r.lo != null && e.u === '°C' && wkey() !== 'now' ? '<br><span style="color:var(--muted)">High ' + fmt(r.hi, '°C') + ' · low ' + fmt(r.lo, '°C') + '</span>' : '')).addTo(map);
     }
     function drawMap() {
@@ -469,12 +469,12 @@
           x.textAlign = 'left'; var room = vx - vw - (big ? 34 : 24) * sc - nx;
           if (big) {
             x.fillStyle = tx; x.font = '600 ' + fz(23) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid - 12 * sc);
-            x.fillStyle = mu; x.font = '400 ' + fz(17) + ' Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room), nx, mid + 15 * sc);
+            x.fillStyle = mu; x.font = '400 ' + fz(17) + ' Lexend, sans-serif'; x.fillText(fitText(x, placeTxt(r), room), nx, mid + 15 * sc);
           } else if (cols === 2) {
             x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid);
           } else {
             x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; var nm = fitText(x, r.nm, room * 0.7); x.fillText(nm, nx, mid);
-            var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 ' + fz(14) + ' Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room - w1 - 10), nx + w1 + 10, mid);
+            var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 ' + fz(14) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.pl || cName(r.cc), room - w1 - 10), nx + w1 + 10, mid);
           }
         });
         if (cols === 2) { x.fillStyle = ln; x.fillRect(cw - 1, ty, 2, per * rh); }
