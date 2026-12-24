@@ -400,7 +400,9 @@
       return new Promise(function (ok) {
         if (!map || !ready || !map.getLayer('stl')) return ok(null);
         var cam = { center: map.getCenter(), zoom: map.getZoom() }, pts = ranked.slice(0, n);
-        map.setFilter('stl', ['<', ['get', 'i'], n]);
+        var rad = map.getPaintProperty('st', 'circle-radius');
+        map.setFilter('stl', ['<', ['get', 'i'], n]); map.setPaintProperty('st', 'circle-radius', ['case', ['<', ['get', 'i'], n], n > 10 ? 9 : 11, 3]);
+        map.setLayoutProperty('stl', 'text-size', n > 10 ? 9.5 : 11);
         if (pts.length) {
           var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
           map.fitBounds(b, { padding: 50, maxZoom: 6, duration: 0 });
@@ -410,7 +412,7 @@
           if (done) return; done = true;
           var c = document.createElement('canvas'), mc = map.getCanvas(); c.width = mc.width; c.height = mc.height;
           try { c.getContext('2d').drawImage(mc, 0, 0); } catch (e) { c = null; }
-          map.setFilter('stl', ['<', ['get', 'i'], 10]); map.jumpTo(cam); ok(c);
+          map.setFilter('stl', ['<', ['get', 'i'], 10]); map.setPaintProperty('st', 'circle-radius', rad); map.setLayoutProperty('stl', 'text-size', 10); map.jumpTo(cam); ok(c);
         };
         map.once('idle', function () { setTimeout(fin, 150); }); setTimeout(fin, 7000); map.triggerRepaint();
       });
