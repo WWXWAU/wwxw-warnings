@@ -450,8 +450,8 @@
           x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
         }
         var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && SH.n > 10) ? 2 : 1;
-        var per = Math.ceil(SH.n / cols), rh = Math.min(th / Math.max(per, 1), story ? 130 : 100), cw = W / cols;
-        var big = rh >= 58 && cols === 1, pad = 26, sc = Math.max(0.85, Math.min(1.35, rh / (big ? 70 : 38)));
+        var per = Math.ceil(SH.n / cols), rh = story ? th / Math.max(per, 1) : Math.min(th / Math.max(per, 1), 100), cw = W / cols;
+        var big = rh >= 58 && cols === 1, pad = 26, sc = Math.max(0.85, Math.min(story ? 1.9 : 1.35, rh / (big ? 70 : 38)));
         rowsN.forEach(function (r, i) {
           var col = Math.floor(i / per), j = i % per, x0 = col * cw, y = ty + j * rh, mid = y + rh / 2, TW = cw;
           if (j % 2) { x.fillStyle = alt; x.fillRect(x0, y, TW, rh); }
