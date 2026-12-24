@@ -1,0 +1,14 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -x
+          curl -sSL -o m.csv.gz https://aviationweather.gov/data/cache/metars.cache.csv.gz; ls -l m.csv.gz; zcat m.csv.gz | head -8; zcat m.csv.gz | wc -l
+          curl -sSL -o s.json.gz https://aviationweather.gov/data/cache/stations.cache.json.gz; ls -l s.json.gz; zcat s.json.gz | head -c 700; echo
+          curl -sSI https://www.ncei.noaa.gov/data/global-summary-of-the-day/archive/2026.tar.gz | head -12
+          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/ | grep -o 'href="[0-9]*\.csv"' | wc -l
+          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/94610099999.csv | tail -4
+          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/72503014732.csv | tail -2
