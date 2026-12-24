@@ -16,7 +16,12 @@ def num(x):
 def conts():
     try:
         import pycountry_convert as pc
-        return lambda cc: pc.country_alpha2_to_continent_code(cc) if cc else None
+        extra = {'EH': 'AF', 'TL': 'AS', 'PN': 'OC', 'SX': 'NA', 'BQ': 'NA', 'UM': 'OC', 'TF': 'AN', 'AQ': 'AN', 'XK': 'EU', 'VA': 'EU'}
+        def f(cc):
+            if not cc: return None
+            try: return pc.country_alpha2_to_continent_code(cc)
+            except Exception: return extra.get(cc)
+        return f
     except Exception: return lambda cc: None
 
 def main(state_p, out_p):
