@@ -210,9 +210,9 @@
         var cx = wzCv.getContext('2d'), im = cx.createImageData(512, 512), d = im.data, cols = [[230, 60, 40], [250, 200, 30], [255, 255, 255], [255, 255, 255]];
         M.forEach(function (m, a) { if (!m) return; var c = cols[a]; for (var p = 0; p < m.length; p++) if (m[p]) { var j = p * 4; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 255; } });
         cx.putImageData(im, 0, 0);
-        var url = wzCv.toDataURL(); try { var cnt = M.map(function (m) { if (!m) return null; var c = 0; for (var q = 0; q < m.length; q++) c += m[q]; return c; }); window.__wzdbg = { cnt: cnt, len: url.length, head: url.slice(0, 40), px: Array.prototype.slice.call(d, 0, 8) }; } catch (e) {}
+        var url = wzCv.toDataURL();
         if (map.getSource('wz')) map.getSource('wz').updateImage({ url: url, coordinates: WZC });
-        else { map.addSource('wz', { type: 'image', url: url, coordinates: WZC }); map.addLayer({ id: 'wz', type: 'raster', source: 'wz', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } }, map.getLayer('gdot') ? 'gdot' : undefined); }
+        else { map.addSource('wz', { type: 'image', url: url, coordinates: WZC }); map.addLayer({ id: 'wz', type: 'raster', source: 'wz', paint: { 'raster-opacity': 0.99, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, map.getLayer('gdot') ? 'gdot' : undefined);   // 0.99, not 1: at 1 the see-through parts drew black }
         map.setLayoutProperty('wz', 'visibility', 'visible');
       });
     }
