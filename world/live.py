@@ -2,7 +2,7 @@
 Every airport weather report (METAR) in the world from aviationweather.gov's cache (free, US government, public
 domain), collected every half hour. Keeps 26 h of reports per station in STATE (gzipped json) and writes OUT:
   {made, cont:{cc:continent}, st:[[id, name, cc, lat, lon, tNow, tAt(min), hi24, lo24, gust24(km/h), gustAt(min), rain24(mm)|null]]}
-Times are minutes since 1970. hi/lo use the temperatures and any 6 h / 24 h max-min groups in the reports.
+Times are minutes since 1970. hi/lo use the reports' temperatures (6+ reports needed).
 usage: live.py STATE OUT"""
 import csv, gzip, io, json, os, sys, time, urllib.request
 import datetime as dt
@@ -57,10 +57,9 @@ def main(state_p, out_p):
         if not a['r']: del S['obs'][sid]; continue
         r24 = [x for x in a['r'] if x[0] >= now - 24 * 60]
         if not r24: continue
-        name, cc, stt = S['meta'].get(sid, [sid, '', ''])
+        name, cc, stt = S['meta'].get(sid, [sid, '', '']); name = ' '.join(str(name).split())
         temps = [x[1] for x in r24 if x[1] is not None and -90 < x[1] < 60]
-        his = temps + [v for x in r24 for v in (x[3], x[5]) if v is not None and -90 < v < 60]
-        los = temps + [v for x in r24 for v in (x[4], x[6]) if v is not None and -90 < v < 60]
+        his = los = temps   # 24 Dec: the coded 6 h / 24 h max-min groups gave nonsense (-78 C in Nevada), so the reports' own temperatures only
         last = [x for x in r24 if x[1] is not None]
         gs = [(x[2], x[0]) for x in r24 if x[2] is not None and 0 < x[2] < 160]
         g = max(gs) if gs else (None, None)
@@ -74,7 +73,7 @@ def main(state_p, out_p):
         f = lambda v: None if v is None else round(v, 1)
         out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
                     f(last[-1][1]) if last else None, last[-1][0] if last else None,
-                    f(max(his)) if len(temps) >= 12 or len(his) > len(temps) else None, f(min(los)) if len(temps) >= 12 or len(los) > len(temps) else None,
+                    f(max(his)) if len(temps) >= 6 else None, f(min(los)) if len(temps) >= 6 else None,
                     round(g[0] * 1.852) if g[0] else None, g[1], rain])
         if cc and cc not in cont: cont[cc] = cf(cc)
     print('odd temperatures blanked:', neighbours_ok(out, 3, 4, (5, 7, 8)))
@@ -102,11 +101,10 @@ def mdays(S, now, d):
             r = [x for x in a['r'] if s0 <= x[0] < s1]
             tt = [x for x in r if x[1] is not None and -90 < x[1] < 60]
             if len(tt) < 16 or tt[0][0] > s0 + 360 or tt[-1][0] < s0 + 1080: continue
-            his = [x[1] for x in tt] + [x[3] for x in r if x[3] is not None and -90 < x[3] < 60]
-            los = [x[1] for x in tt] + [x[4] for x in r if x[4] is not None and -90 < x[4] < 60]
+            his = los = [x[1] for x in tt]
             gs = [x[2] for x in r if x[2] is not None and 0 < x[2] < 160]
             p6 = [x[7] for x in r if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0]
-            name, cc, stt = S['meta'].get(sid, [sid, '', ''])
+            name, cc, stt = S['meta'].get(sid, [sid, '', '']); name = ' '.join(str(name).split())
             rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, round(la, 2), round(lo, 2),
                          round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None])
         neighbours_ok(rows, 3, 4, (5, 6))
