@@ -75,7 +75,7 @@ def main(state_p, out_p):
         # a station needs a few reports to count (a single odd one can't top the list)
         if not temps: continue
         f = lambda v: None if v is None else round(v, 1)
-        out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
+        out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
                     f(last[-1][1]) if last else None, last[-1][0] if last else None,
                     f(max(his)) if len(temps) >= 6 else None, f(min(los)) if len(temps) >= 6 else None,
                     round(g[0] * 1.852) if g[0] else None, g[1], rain, PL.where(a['ll'][0], a['ll'][1])])
@@ -109,7 +109,7 @@ def mdays(S, now, d):
             gs = [x[2] for x in r if x[2] is not None and 0 < x[2] < 160]
             p6 = [x[7] for x in r if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0]
             name, cc, stt = S['meta'].get(sid, [sid, '', '']); name = ' '.join(str(name).split())
-            rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, round(la, 2), round(lo, 2),
+            rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA') else ''), cc, round(la, 2), round(lo, 2),
                          round(max(his), 1), round(min(los), 1), round(sum(p6) * 25.4, 1) if len(p6) >= 4 else None, None, round(max(gs) * 1.852) if gs else None, PL.where(la, lo)])
         neighbours_ok(rows, 3, 4, (5, 6))
         if len(rows) > 200:
