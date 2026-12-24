@@ -163,7 +163,7 @@
         var a = runAt(g, t0), b = runAt(g, t1); if (b === null) return; if (a === null) a = 0;
         var v = Math.round((b - a) * 10) / 10; if (!(v >= 0.2)) return;
         var c = GC[0]; GB.forEach(function (x, j) { if (v >= x) c = GC[j]; });
-        fc.features.push({ type: 'Feature', properties: { v: v, l: v >= 10 ? String(Math.round(v)) : v.toFixed(1), c: c, n: g.n }, geometry: { type: 'Point', coordinates: [g.lng, g.lat] } });
+        fc.features.push({ type: 'Feature', properties: { v: v, l: (v >= 10 ? String(Math.round(v)) : v.toFixed(1)) + 'mm', c: c, n: g.n }, geometry: { type: 'Point', coordinates: [g.lng, g.lat] } });
       });
       return fc;
     }
@@ -263,14 +263,14 @@
     }
     function setCells(j) {
       arrowImg();
-      var a = { type: 'FeatureCollection', features: (j.cells || []).filter(function (c) { return c[2] >= 5; }).map(function (c) { return { type: 'Feature', properties: { d: c[3], l: c[2] + '', r: c[4] }, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }; }) };
+      var a = { type: 'FeatureCollection', features: (j.cells || []).filter(function (c) { return c[2] >= 5; }).map(function (c) { return { type: 'Feature', properties: { d: c[3], l: c[2] + ' km/h', r: c[4] }, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }; }) };
       var g = { type: 'FeatureCollection', features: (j.grow || []).map(function (c) { return { type: 'Feature', properties: { k: c[2] }, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }; }) };
       if (map.getSource('mvarr')) { map.getSource('mvarr').setData(a); map.getSource('grow').setData(g); return; }
       map.addSource('mvarr', { type: 'geojson', data: a }); map.addSource('grow', { type: 'geojson', data: g });
       map.addLayer({ id: 'grow', type: 'circle', source: 'grow', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 6, 8, 12], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ff7a00', 'circle-stroke-width': 2 } });
       map.addLayer({ id: 'mvarr', type: 'symbol', source: 'mvarr', layout: { 'icon-image': 'wwarr', 'icon-rotate': ['get', 'd'], 'icon-rotation-alignment': 'map', 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 8, 1.3], 'icon-allow-overlap': true,
-        'text-field': ['get', 'l'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-offset': [0, 1.5], 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'r']] },
-        paint: { 'text-color': css('--text'), 'text-halo-color': css('--surface'), 'text-halo-width': 1.4 } });
+        'text-field': ['get', 'l'], 'text-font': ['Noto Sans Regular'], 'text-size': 9.5, 'text-offset': [0, 1.6], 'text-optional': true, 'symbol-sort-key': ['-', 0, ['get', 'r']] },
+        paint: { 'text-color': '#ffffff', 'text-halo-color': '#1b2830', 'text-halo-width': 2.2 } });   /* 24 Dec (Tom: speeds looked like rain totals): white on dark like the arrow, with km/h */
     }
     function setM(on) { mOn = on; try { localStorage.setItem('wwxw-satradar-m', on ? '1' : '0'); } catch (e) {} var b = $('mbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); drawCells(); }
 

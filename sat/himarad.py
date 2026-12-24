@@ -66,7 +66,7 @@ def load(slot, tmp, area, want_wv=True):
     return [np.asarray(r['B' + b].values, dtype=np.float32) for b in bands]
 
 
-def compute(b13, b15, b08):
+def compute(b13, b15, b08, sh=None):
     """Rain rate (mm/h), storm cores and the B13 field for one slot."""
     import cv2
     f = np.nan_to_num(b13, nan=300).astype(np.float32)
@@ -95,6 +95,20 @@ def compute(b13, b15, b08):
     # light only (blues), never heavy colours, and only where it's thick and very cold
     strat = np.where(((b13 - b15) < 2.7) & (f < 233), 0.6 + 1.4 * np.clip((233 - f) / 20, 0, 1), 0.0)   # tuned 24 Dec on Kimberley gauges: wet ones sat under tops -40 C and colder, BTD under 2.7
     rate = np.maximum(rate, strat.astype(np.float32))
+    # 24 Dec (Tom): the anvil blown off downshear reads as rain and makes the storm look like it's moving that way.
+    # Away from the active tops (cores, or tops clearly colder than around them), rain on the downshear side fades
+    # out over ~10-40 km; the core and the upshear side (where new cells grow) are kept.
+    if sh is not None:
+        ex, ey, strength = sh
+        src = core0 | ((z > 1.5) & (f < 230))
+        if src.any():
+            d, lbl = cv2.distanceTransformWithLabels((~src).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            ys, xs = np.nonzero(src); pos = np.zeros((lbl.max() + 1, 2), np.float32); pos[lbl[ys, xs]] = np.stack([xs, ys], 1)
+            ny, nx = f.shape; X, Y = np.meshgrid(np.arange(nx, dtype=np.float32), np.arange(ny, dtype=np.float32))
+            dx, dy = X - pos[lbl, 0], Y - pos[lbl, 1]; dd = np.maximum(np.hypot(dx, dy), 1e-3)
+            cosang = (dx * ex + dy * ey) / dd; km = d * RES * 111.0
+            cut = 0.9 * np.clip(cosang, 0, 1) * np.clip((km - 10) / 30, 0, 1) * strength
+            rate = np.where(src, rate, rate * (1 - cut)).astype(np.float32)
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
     core = (f < CORE_K) & (wvir > -1.0) & thick
@@ -116,7 +130,9 @@ def main(out, slot=None):
     try: p13, = load(prev, tmp, area, want_wv=False)
     except Exception as e: print('No earlier slot for motion:', e)
     import cv2
-    rate, core, f = compute(b13, b15, b08); rain = rate
+    try: sh = shear(slot, tmp, b13.shape)
+    except Exception as e: sh = None; print('no shear:', str(e)[:100])
+    rate, core, f = compute(b13, b15, b08, sh); rain = rate
     n, lab, st, cen = cv2.connectedComponentsWithStats(core.astype(np.uint8), 8)
     # motion (pixels per 20 min) from optical flow on the B13 fields
     flow = None
@@ -223,29 +239,47 @@ def overlay(rate, path, W=2200):
 
 
 _GFS = {}
+def _gkey(slot):
+    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M')
+    newest = dt.datetime.utcnow() - dt.timedelta(hours=4, minutes=40)   # a GFS run is on NOMADS about 4.5 h after its time
+    c = min(t, newest); cyc = c.replace(hour=c.hour // 6 * 6, minute=0); return cyc, int(round((t - cyc).total_seconds() / 3600))
+
+
 def steer(slot, tmp):
     """GFS 0.25 deg steering wind for the slot's time (mean of 850/700/500 hPa, NOAA NOMADS, free): fn(lat, lng) ->
     (km/h east, km/h north), or None if it can't be had."""
-    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M')
-    newest = dt.datetime.utcnow() - dt.timedelta(hours=4, minutes=40)   # a GFS run is on NOMADS about 4.5 h after its time
-    c = min(t, newest); cyc = c.replace(hour=c.hour // 6 * 6, minute=0); fh = int(round((t - cyc).total_seconds() / 3600))
-    key = (cyc, fh)
+    key = _gkey(slot); cyc, fh = key
     if key not in _GFS:
         _GFS[key] = None
         try:
             import xarray as xr
             d, h = cyc.strftime('%Y%m%d'), cyc.strftime('%H')
             u = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%%2Fgfs.%s%%2F%s%%2Fatmos&file=gfs.t%sz.pgrb2.0p25.f%03d'
-                 '&var_UGRD=on&var_VGRD=on&lev_850_mb=on&lev_700_mb=on&lev_500_mb=on&subregion=&toplat=%d&leftlon=%d&rightlon=%d&bottomlat=%d') % (d, h, h, fh, int(LAT0) + 1, int(LON0) - 1, int(LON1) + 1, int(LAT1) - 1)
+                 '&var_UGRD=on&var_VGRD=on&lev_850_mb=on&lev_700_mb=on&lev_500_mb=on&lev_250_mb=on&subregion=&toplat=%d&leftlon=%d&rightlon=%d&bottomlat=%d') % (d, h, h, fh, int(LAT0) + 1, int(LON0) - 1, int(LON1) + 1, int(LAT1) - 1)
             pth = os.path.join(tmp, 'gfs_%s%s_%03d.grb' % (d, h, fh))
             open(pth, 'wb').write(urllib.request.urlopen(u, timeout=60).read())
             ds = xr.open_dataset(pth, engine='cfgrib', backend_kwargs={'filter_by_keys': {'typeOfLevel': 'isobaricInhPa'}, 'indexpath': ''})
-            uu, vv = ds.u.mean('isobaricInhPa').load(), ds.v.mean('isobaricInhPa').load()
-            _GFS[key] = (uu, vv); print('steering wind: GFS %s %sz +%dh' % (d, h, fh))
+            lo3 = ds.isobaricInhPa.isin([850, 700, 500])
+            uu, vv = ds.u.where(lo3, drop=True).mean('isobaricInhPa').load(), ds.v.where(lo3, drop=True).mean('isobaricInhPa').load()
+            hu, hv = ds.u.sel(isobaricInhPa=250).load(), ds.v.sel(isobaricInhPa=250).load()
+            _GFS[key] = (uu, vv, hu, hv); print('steering wind: GFS %s %sz +%dh' % (d, h, fh))
         except Exception as e: print('no GFS steering wind:', str(e)[:120])
     if not _GFS[key]: return None
-    uu, vv = _GFS[key]
+    uu, vv = _GFS[key][:2]
     return lambda la, lo: (float(uu.sel(latitude=la, longitude=lo, method='nearest')) * 3.6, float(vv.sel(latitude=la, longitude=lo, method='nearest')) * 3.6)
+
+
+def shear(slot, tmp, shape):
+    """24 Dec (Tom: the anvil blown off the top by the high-level shear makes storms look like they travel that way):
+    the 250 hPa wind minus the steering wind, on our grid, as (east, south) unit vectors and a 0-1 strength
+    (full at 40 km/h+). None without GFS."""
+    if not steer(slot, tmp): return None
+    uu, vv, hu, hv = _GFS[_gkey(slot)]
+    ny, nx = shape
+    lats = LAT0 - (np.arange(ny) + 0.5) * RES; lons = LON0 + (np.arange(nx) + 0.5) * RES
+    su = (hu - uu).interp(latitude=lats, longitude=lons).values * 3.6; sv = (hv - vv).interp(latitude=lats, longitude=lons).values * 3.6
+    su = np.nan_to_num(su); sv = np.nan_to_num(sv); mag = np.hypot(su, sv)
+    return (su / np.maximum(mag, 1e-3)).astype(np.float32), (-sv / np.maximum(mag, 1e-3)).astype(np.float32), np.clip((mag - 10) / 30, 0, 1).astype(np.float32)
 
 
 def cells(slot, f, b13, b15, rate, tmp, area, path):
@@ -310,7 +344,10 @@ def frames(out, keep_h=6, back=7):
         pth = os.path.join(fd, sl + '.png')
         if done(sl): continue
         try:
-            b13, b15, b08 = load(sl, tmp, area); rate, core, f = compute(b13, b15, b08); overlay(rate, pth)
+            b13, b15, b08 = load(sl, tmp, area)
+            try: sh = shear(sl, tmp, b13.shape)
+            except Exception as e: sh = None; print('no shear:', str(e)[:100])
+            rate, core, f = compute(b13, b15, b08, sh); overlay(rate, pth)
             try: cells(sl, f, b13, b15, rate, tmp, area, os.path.join(fd, sl + '.json'))
             except Exception as e: print('cells', sl, 'not made:', str(e)[:120])
             print('frame', sl)

@@ -1,0 +1,40 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -q satpy pyresample opencv-python-headless pillow numpy xarray dask eccodes cfgrib
+      - run: |
+          python - <<'P'
+          import sys, os, math, json; sys.path.insert(0, 'sat'); import himarad as H, numpy as np
+          from PIL import Image, ImageDraw
+          from pyresample.geometry import AreaDefinition
+          nx, ny = int(round((H.LON1 - H.LON0) / H.RES)), int(round((H.LAT0 - H.LAT1) / H.RES))
+          area = AreaDefinition('wa', 'WA', 'wa', {'proj': 'longlat', 'datum': 'WGS84'}, nx, ny, (H.LON0, H.LAT1, H.LON1, H.LAT0))
+          os.makedirs('o/hsd', exist_ok=True); os.makedirs('shots', exist_ok=True)
+          my = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
+          def crop(p):
+              im = Image.open(p).convert('RGBA'); W, Hh = im.size
+              X = lambda lo: int((lo - 108) / 24 * W); Y = lambda la: int((my(-9) - my(la)) / (my(-9) - my(-37)) * Hh)
+              c = im.crop((X(121.5), Y(-13.5), X(129), Y(-19.5))); bg = Image.new('RGBA', c.size, (20, 26, 32, 255)); bg.alpha_composite(c); return bg.convert('RGB')
+          last = H.latest_slot()
+          for sl in ('20261224_0710', last):
+              b13, b15, b08 = H.load(sl, 'o/hsd', area)
+              r0, _, _ = H.compute(b13, b15, b08); H.overlay(r0, 'o/a.png')
+              sh = H.shear(sl, 'o/hsd', b13.shape); r1, _, f = H.compute(b13, b15, b08, sh); H.overlay(r1, 'o/b.png')
+              a, b = crop('o/a.png'), crop('o/b.png')
+              out = Image.new('RGB', (a.width * 2 + 10, a.height + 30), 'white'); out.paste(a, (0, 30)); out.paste(b, (a.width + 10, 30))
+              d = ImageDraw.Draw(out); d.text((8, 8), sl + ' UTC  before', fill='black'); d.text((a.width + 18, 8), 'after (anvil cut downshear)', fill='black')
+              out.save('shots/anvil_%s.png' % sl)
+              ex, ey, st = sh; j = ny // 2
+              print('R', sl, 'rain px >=1mm before', int((r0 >= 1).sum()), 'after', int((r1 >= 1).sum()), '| >=10mm', int((r0 >= 10).sum()), int((r1 >= 10).sum()))
+              la, lo = -16.8, 125.0; yy, xx = int((H.LAT0 - la) / H.RES), int((lo - H.LON0) / H.RES)
+              print('R shear near Derby toward %d deg, strength %.2f' % ((math.degrees(math.atan2(ex[yy, xx], -ey[yy, xx])) + 360) % 360, st[yy, xx]))
+          P
+      - run: |
+          cd shots && git init -q && git checkout -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tmp-shots
