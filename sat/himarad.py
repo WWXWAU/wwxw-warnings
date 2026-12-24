@@ -27,7 +27,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 BUCKET = 'https://noaa-himawari9.s3.amazonaws.com/'
 SEGS = ['0610', '0710', '0810', '0910']          # the strips that cover WA (about 0 to 45 S)
-LON0, LON1, LAT0, LAT1, RES = 108.0, 132.0, -9.0, -37.0, 0.04
+LON0, LON1, LAT0, LAT1, RES = 108.0, 132.0, -9.0, -37.0, 0.02   # 24 Dec: 2 km, Himawari's native infrared detail (was 0.04)
+SC = 0.04 / RES   # pixel sizes below were set at 0.04 degrees; scaled so the method is the same at any detail
 RAIN_K, CORE_K, THIN_BTD = 240.0, 215.0, 2.5      # K: rain colder than -33 C, cores colder than -58 C; thin cirrus BTD
 AWST = dt.timezone(dt.timedelta(hours=8))
 
@@ -61,7 +62,7 @@ def load(slot, tmp, area, want_wv=True):
     bands = ('13', '15', '08') if want_wv else ('13',)
     files = [f for b in bands for f in fetch(slot, b, tmp)]
     sc = Scene(reader='ahi_hsd', filenames=files); sc.load(['B' + b for b in bands])
-    r = sc.resample(area, resampler='nearest', radius_of_influence=5000)
+    r = sc.resample(area, resampler='nearest', radius_of_influence=4000)
     return [np.asarray(r['B' + b].values, dtype=np.float32) for b in bands]
 
 
@@ -72,7 +73,7 @@ def compute(b13, b15, b08):
     thick = (b13 - b15) < THIN_BTD
     wvir = np.nan_to_num(b08 - b13, nan=-30)
     # Hydro-Estimator: compare each pixel with its surroundings (~50 km box), clouds only
-    cl = (f < 253).astype(np.float32); k = (25, 25)
+    cl = (f < 253).astype(np.float32); kk = int(25 * SC) | 1; k = (kk, kk)
     mean = cv2.blur(f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3)
     sq = cv2.blur(f * f * cl, k) / np.maximum(cv2.blur(cl, k), 1e-3); sd = np.sqrt(np.maximum(sq - mean * mean, 0))
     z = (mean - f) / np.maximum(sd, 1.5)
@@ -122,10 +123,10 @@ def main(out, slot=None):
     if p13 is not None:
         a = np.clip((300 - np.nan_to_num(p13, nan=300)) * 3, 0, 255).astype(np.uint8)
         b = np.clip((300 - f) * 3, 0, 255).astype(np.uint8)
-        flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, 25, 5, 7, 1.5, 0)
+        flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, int(25 * SC), 5, 7, 1.5, 0)
     cores = []
     for i in range(1, n):
-        if st[i, cv2.CC_STAT_AREA] < 3: continue
+        if st[i, cv2.CC_STAT_AREA] < 3 * SC * SC: continue
         cx, cy = cen[i]; lo = LON0 + (cx + 0.5) * RES; la = LAT0 - (cy + 0.5) * RES
         m = lab == i; tmin = float(f[m].min())
         c = {'lat': round(la, 2), 'lng': round(lo, 2), 'px': int(st[i, cv2.CC_STAT_AREA]), 'tmin': round(tmin - 273.15, 1)}
@@ -154,7 +155,7 @@ def render(out, slot, rain, core, cores, nx, ny):
     # rain layer, sampled per output pixel (Mercator rows -> lat rows of the grid)
     ys = np.arange(top, H - 90) + 0.5; lat = np.degrees(2 * np.arctan(np.exp(y0 - (ys - top) / ky)) - math.pi / 2)
     import cv2
-    rs = cv2.GaussianBlur(rain.astype(np.float32), (0, 0), 1.0)
+    rs = cv2.GaussianBlur(rain.astype(np.float32), (0, 0), 1.0 * SC)
     fy = np.clip((LAT0 - lat) / RES - 0.5, 0, ny - 1.001); fx = np.clip(((np.arange(W) + 0.5) / kx) / RES - 0.5, 0, nx - 1.001)
     mx, my = np.meshgrid(fx.astype(np.float32), fy.astype(np.float32))
     r = cv2.remap(rs, mx, my, cv2.INTER_LINEAR)
@@ -172,7 +173,7 @@ def render(out, slot, rain, core, cores, nx, ny):
         for ring in x['rings']: d.line([P(*c) for c in ring] + [P(*ring[0])], fill=(130, 140, 150, 200), width=1)
     drawn = []
     for c in sorted(cores, key=lambda c: -c['px']):   # motion arrows on the bigger cores, spaced out: where it'd be in an hour
-        if not (c.get('spd') and c['px'] >= 30 and c['spd'] >= 10) or len(drawn) >= 14: continue
+        if not (c.get('spd') and c['px'] >= 30 * SC * SC and c['spd'] >= 10) or len(drawn) >= 14: continue
         xa, ya = P(c['lng'], c['lat'])
         if any((xa - u) ** 2 + (ya - w) ** 2 < 70 ** 2 for u, w in drawn): continue
         drawn.append((xa, ya))
@@ -204,7 +205,7 @@ DBZ_STOPS = [(15, (170, 210, 245)), (20, (110, 170, 240)), (25, (60, 120, 220)),
              (45, (245, 150, 30)), (50, (225, 50, 40)), (55, (170, 20, 60)), (60, (120, 20, 120))]
 
 
-def overlay(rate, path, W=1100):
+def overlay(rate, path, W=2200):
     """See-through radar-style overlay in Web Mercator rows (so it sits right on the web map) over LON0..LON1, LAT1..LAT0."""
     import cv2
     from PIL import Image
@@ -214,7 +215,7 @@ def overlay(rate, path, W=1100):
     ys = (np.arange(H) + 0.5) / H; lat = np.degrees(2 * np.arctan(np.exp(merc(LAT0) - ys * (merc(LAT0) - merc(LAT1)))) - math.pi / 2)
     fy = np.clip((LAT0 - lat) / RES - 0.5, 0, ny - 1.001).astype(np.float32); fx = np.clip((np.arange(W) + 0.5) / W * nx - 0.5, 0, nx - 1.001).astype(np.float32)
     mx, my = np.meshgrid(fx, fy)
-    r = cv2.remap(cv2.GaussianBlur(rate.astype(np.float32), (0, 0), 1.0), mx, my, cv2.INTER_LINEAR)
+    r = cv2.remap(cv2.GaussianBlur(rate.astype(np.float32), (0, 0), 0.8 * SC), mx, my, cv2.INTER_LINEAR)
     dbz = np.where(r > 0.1, 10 * np.log10(200 * np.power(np.maximum(r, 0.1), 1.6)), -99)
     lay = np.zeros((H, W, 4), np.uint8)
     for th, c in DBZ_STOPS: lay[dbz >= th] = c + (225,)
