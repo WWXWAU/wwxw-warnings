@@ -1,0 +1,29 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+      - run: |
+          cd site && (python -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && cd ..
+          python - <<'P'
+          from playwright.sync_api import sync_playwright
+          import os; os.makedirs('shots', exist_ok=True)
+          with sync_playwright() as p:
+              b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+              for nm, vp, theme, clicks in (('desk', {'width': 1360, 'height': 900}, 'light', []), ('phone', {'width': 390, 'height': 844}, 'dark', ['Coldest']), ('desk-gust', {'width': 1360, 'height': 900}, 'dark', ['Strongest gusts'])):
+                  pg = b.new_page(viewport=vp, device_scale_factor=2 if nm == 'phone' else 1)
+                  pg.on('console', lambda m: print('console', m.text) if m.type == 'error' else None)
+                  pg.add_init_script("localStorage.setItem('wwxw-theme','%s')" % theme)
+                  pg.goto('http://localhost:8080/world/'); pg.wait_for_timeout(9000)
+                  for c in clicks: pg.get_by_role('button', name=c, exact=True).click(); pg.wait_for_timeout(2500)
+                  pg.screenshot(path='shots/%s.png' % nm, full_page=(nm == 'phone'))
+              pg = b.new_page(viewport={'width': 1360, 'height': 900}); pg.goto('http://localhost:8080/world/'); pg.wait_for_timeout(7000)
+              opts = pg.eval_on_selector_all('#daySel option', 'o => o.map(x => x.value)')
+              print('days', opts[:6])
+              pg.select_option('#daySel', opts[1]); pg.wait_for_timeout(5000); pg.screenshot(path='shots/desk-day.png')
+          P
+      - run: cd shots && git init -q && git checkout -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tmp-shots
