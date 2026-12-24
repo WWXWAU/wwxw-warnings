@@ -1,0 +1,30 @@
+name: world-rank
+# World rankings page /world/ (24 Dec 2026, Tom: "like ogimet's ranking ... worldwide").
+# Every 30 min: every airport report in the world (aviationweather.gov) -> world-data world-live.json.
+# When NOAA updates GHCN-Daily (about daily): world-data days.json + days/YYYYMMDD.json (last 45 days).
+# world-data is one commit, force-pushed each run (no history).
+on:
+  schedule: [{ cron: '9,39 * * * *' }]
+  workflow_dispatch:
+    inputs:
+      force: { description: '1 = redo the daily archive even if NOAA has not changed it', default: '0' }
+permissions: { contents: write }
+concurrency: { group: world-rank, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -q pycountry pycountry-convert
+      - name: Build
+        run: |
+          mkdir -p wd
+          (git fetch -q --depth 1 origin world-data && git --work-tree=wd checkout FETCH_HEAD -- . ) 2>/dev/null || echo 'first run'
+          git reset -q
+          python world/live.py wd/live-state.json.gz wd/world-live.json
+          python world/days.py wd ${{ github.event.inputs.force == '1' && 'force' || '' }} || echo 'daily archive not updated this run'
+          cd wd && git init -q -b world-data && git add -A . && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "world $(date -u +%m%d-%H%M)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-data

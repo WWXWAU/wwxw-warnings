@@ -1,0 +1,80 @@
+"""World rankings, live part (24 Dec, Tom: "make a page like ogimet's ranking ... worldwide").
+Every airport weather report (METAR) in the world from aviationweather.gov's cache (free, US government, public
+domain), collected every half hour. Keeps 26 h of reports per station in STATE (gzipped json) and writes OUT:
+  {made, cont:{cc:continent}, st:[[id, name, cc, lat, lon, tNow, tAt(min), hi24, lo24, gust24(km/h), gustAt(min), rain24(mm)|null]]}
+Times are minutes since 1970. hi/lo use the temperatures and any 6 h / 24 h max-min groups in the reports.
+usage: live.py STATE OUT"""
+import csv, gzip, io, json, os, sys, time, urllib.request
+import datetime as dt
+
+UA = {'User-Agent': 'westweatherwatchers.com world rankings'}
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=90).read()
+def num(x):
+    try: return float(x)
+    except Exception: return None
+
+def conts():
+    try:
+        import pycountry_convert as pc
+        return lambda cc: pc.country_alpha2_to_continent_code(cc) if cc else None
+    except Exception: return lambda cc: None
+
+def main(state_p, out_p):
+    now = int(time.time() // 60)
+    try: S = json.load(gzip.open(state_p, 'rt'))
+    except Exception: S = {'obs': {}, 'meta': {}, 'meta_at': 0}
+    if now - S.get('meta_at', 0) > 24 * 60 or not S['meta']:
+        st = json.loads(gzip.decompress(get('https://aviationweather.gov/data/cache/stations.cache.json.gz')))
+        S['meta'] = {s['icaoId']: [s.get('site') or s['icaoId'], s.get('country') or '', s.get('state') or ''] for s in st if s.get('icaoId')}
+        S['meta_at'] = now
+    rows = csv.reader(io.StringIO(gzip.decompress(get('https://aviationweather.gov/data/cache/metars.cache.csv.gz')).decode('utf-8', 'replace')))
+    head = None; pos = {}
+    for r in rows:
+        if head is None:
+            if r and r[0] == 'raw_text':
+                head = r
+                for i, h in enumerate(r): pos.setdefault(h, i)
+            continue
+        if len(r) < len(head) - 5: continue
+        g = lambda k: num(r[pos[k]]) if k in pos and pos[k] < len(r) else None
+        sid = r[pos['station_id']]
+        try: t = int(dt.datetime.strptime(r[pos['observation_time']][:16], '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc).timestamp() // 60)
+        except Exception: continue
+        if t > now + 30 or t < now - 26 * 60: continue
+        la, lo = g('latitude'), g('longitude')
+        rec = [t, g('temp_c'), g('wind_gust_kt'), g('maxT_c'), g('minT_c'), g('maxT24hr_c'), g('minT24hr_c'), g('pcp6hr_in'), g('pcp24hr_in'), g('wind_speed_kt')]
+        a = S['obs'].setdefault(sid, {'ll': [la, lo], 'r': []})
+        a['ll'] = [la, lo]
+        if not any(x[0] == t for x in a['r']): a['r'].append(rec)
+    out = []; cont = {}; cf = conts()
+    for sid, a in list(S['obs'].items()):
+        a['r'] = sorted([x for x in a['r'] if x[0] >= now - 26 * 60], key=lambda x: x[0])
+        if not a['r']: del S['obs'][sid]; continue
+        r24 = [x for x in a['r'] if x[0] >= now - 24 * 60]
+        if not r24: continue
+        name, cc, stt = S['meta'].get(sid, [sid, '', ''])
+        temps = [x[1] for x in r24 if x[1] is not None and -90 < x[1] < 60]
+        his = temps + [v for x in r24 for v in (x[3], x[5]) if v is not None and -90 < v < 60]
+        los = temps + [v for x in r24 for v in (x[4], x[6]) if v is not None and -90 < v < 60]
+        last = [x for x in r24 if x[1] is not None]
+        gs = [(x[2], x[0]) for x in r24 if x[2] is not None and 0 < x[2] < 160]
+        g = max(gs) if gs else (None, None)
+        p24 = [x[8] for x in r24 if x[8] is not None]
+        p6 = {}
+        for x in r24:
+            if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0: p6[x[0] // 60] = x[7]
+        rain = round(max(p24) * 25.4, 1) if p24 else (round(sum(p6.values()) * 25.4, 1) if len(p6) >= 3 else None)
+        # a station needs a few reports to count (a single odd one can't top the list)
+        if len(temps) < 3: continue
+        f = lambda v: None if v is None else round(v, 1)
+        out.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA', 'AU') else ''), cc, f(a['ll'][0]), f(a['ll'][1]),
+                    f(last[-1][1]) if last else None, last[-1][0] if last else None,
+                    f(max(his)) if len(temps) >= 12 or len(his) > len(temps) else None, f(min(los)) if len(temps) >= 12 or len(los) > len(temps) else None,
+                    round(g[0] * 1.852) if g[0] else None, g[1], rain])
+        if cc and cc not in cont: cont[cc] = cf(cc)
+    cont['AQ'] = 'AN'
+    json.dump(S, gzip.open(state_p, 'wt'), separators=(',', ':'))
+    json.dump({'made': now, 'cont': cont, 'st': out}, open(out_p, 'w'), separators=(',', ':'))
+    print('live: %d stations' % len(out))
+
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
