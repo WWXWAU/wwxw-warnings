@@ -1,0 +1,23 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -q eccodes cfgrib xarray numpy
+      - run: |
+          python - <<'P'
+          import urllib.request, datetime as dt, xarray as xr, numpy as np
+          now = dt.datetime.utcnow() - dt.timedelta(hours=5)
+          cyc = now.replace(hour=now.hour // 6 * 6); fh = int((dt.datetime.utcnow() - cyc).total_seconds() // 3600)
+          d, h = cyc.strftime('%Y%m%d'), cyc.strftime('%H')
+          u = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%%2Fgfs.%s%%2F%s%%2Fatmos&file=gfs.t%sz.pgrb2.0p25.f%03d'
+               '&var_UGRD=on&var_VGRD=on&lev_850_mb=on&lev_700_mb=on&lev_500_mb=on&lev_300_mb=on&lev_200_mb=on&subregion=&toplat=-9&leftlon=108&rightlon=132&bottomlat=-37') % (d, h, h, fh)
+          open('g.grb', 'wb').write(urllib.request.urlopen(u, timeout=60).read())
+          ds = xr.open_dataset('g.grb', engine='cfgrib', backend_kwargs={'filter_by_keys': {'typeOfLevel': 'isobaricInhPa'}})
+          print('R', d, h, fh)
+          for la, lo, nm in ((-16.5, 124.8, 'N of Derby'), (-17.1, 125.2, 'E of Derby'), (-18.4, 125.9, 'Fitzroy south')):
+              for p in (850, 700, 500, 300, 200):
+                  uu = float(ds.u.sel(isobaricInhPa=p, latitude=la, longitude=lo, method='nearest')); vv = float(ds.v.sel(isobaricInhPa=p, latitude=la, longitude=lo, method='nearest'))
+                  print('R', nm, p, 'toward %d deg %d km/h' % ((np.degrees(np.arctan2(uu, vv)) + 360) % 360, np.hypot(uu, vv) * 3.6))
+          P
