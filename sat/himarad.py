@@ -225,7 +225,7 @@ def overlay(rate, path, W=2200):
 def cells(slot, f, b13, b15, rate, tmp, area, path):
     """Storm cells and growing storms for one frame (24 Dec, Tom: "show storm movement" + growing-storm test).
     Against the frame 10 minutes earlier: optical flow gives each rain cell's movement; the earlier frame moved along
-    that flow gives each pixel's cloud-top cooling. Tops cooling 6 K or more in 10 minutes while still warmer than
+    that flow gives each pixel's cloud-top cooling. Tops cooling 10 K or more in 10 minutes while still warmer than
     -60 C = an updraft building (the cloud-top cooling idea used in satellite nowcasting), usually before lightning.
     Writes {cells: [[lat, lng, km/h, toward deg, max mm/h, km2]], grow: [[lat, lng, K per 10 min, top C]]}."""
     import cv2
@@ -247,12 +247,16 @@ def cells(slot, f, b13, b15, rate, tmp, area, path):
         u, v = float(np.median(flow[..., 0][m])), float(np.median(flow[..., 1][m]))
         e = u * px_km * math.cos(math.radians(la)) * 6; nn = -v * px_km * 6
         out['cells'].append([round(la, 3), round(lo, 3), round(math.hypot(e, nn)), round((math.degrees(math.atan2(e, nn)) + 360) % 360), round(float(rate[m].max()), 1), round(st[i, cv2.CC_STAT_AREA] * px_km * px_km * math.cos(math.radians(la)))])
-    grow = (dT <= -6) & (f < 263) & (f > 213) & ((b13 - b15) < 4)
+    # 24 Dec: stricter after the first look (82 rings, too busy): 10 K+ in 10 min, ~25 km2+, rings within 30 km merged
+    grow = (dT <= -10) & (f < 263) & (f > 213) & ((b13 - b15) < 4)
     n, lab, st, cen = cv2.connectedComponentsWithStats(grow.astype(np.uint8), 8)
+    cand = []
     for i in range(1, n):
-        if st[i, cv2.CC_STAT_AREA] < 4 * SC * SC: continue
+        if st[i, cv2.CC_STAT_AREA] < 6 * SC * SC: continue
         m = lab == i; cx, cy = cen[i]
-        out['grow'].append([round(LAT0 - (cy + 0.5) * RES, 3), round(LON0 + (cx + 0.5) * RES, 3), round(float(dT[m].min()), 1), round(float(f[m].min()) - 273.15)])
+        cand.append([round(LAT0 - (cy + 0.5) * RES, 3), round(LON0 + (cx + 0.5) * RES, 3), round(float(dT[m].min()), 1), round(float(f[m].min()) - 273.15)])
+    for c in sorted(cand, key=lambda c: c[2]):   # strongest cooling first
+        if all(111.2 * math.hypot(c[0] - k[0], (c[1] - k[1]) * math.cos(math.radians(c[0]))) > 30 for k in out['grow']): out['grow'].append(c)
     json.dump(out, open(path, 'w'), separators=(',', ':'))
 
 
