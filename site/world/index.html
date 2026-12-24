@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script>/* In the WWXW app a saved image goes to the app, which opens the phone's share/save menu */(function(){if(window.top===window)return;var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var a=this;try{if(a.download&&/^(blob:|data:)/.test(a.href)){fetch(a.href).then(function(r){return r.blob();}).then(function(b){var f=new FileReader();f.onload=function(){window.top.postMessage({wwxwSave:{name:a.download,data:f.result}},"*");};f.readAsDataURL(b);});if(sessionStorage.getItem("wwxwApp")==="1")return;}}catch(e){}return c.apply(this,arguments);};})();</script>
   <script>try{if(/[?&]app=1\b/.test(location.search))sessionStorage.setItem('wwxwApp','1');if(sessionStorage.getItem('wwxwApp')==='1')document.documentElement.classList.add('in-app');}catch(e){}</script>
   <script>
   (function () { var t = null; try { t = localStorage.getItem('wwxw-theme'); } catch (e) {}
@@ -50,24 +51,25 @@
     .themebtn::before { content: '\263E'; } [data-theme=dark] .themebtn::before { content: '\2600'; }
 
     /* The number one: the headline of the page */
-    .lead { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; align-items: center; padding: 18px 22px; margin-bottom: 14px;
-            border-radius: 18px; color: #fff; background: var(--leadbg, #0E7C86); min-height: 112px; }
-    .lead .flag { grid-row: span 3; font-size: 52px; line-height: 1; }
-    .lead .what { font-size: 13.5px; font-weight: 500; opacity: .92; }
-    .lead .val { font-size: clamp(34px, 6vw, 54px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
+    .lead { display: grid; grid-template-columns: auto auto 1fr; gap: 0 14px; align-items: center; padding: 10px 16px; margin-bottom: 12px;
+            border-radius: 14px; color: #fff; background: var(--leadbg, #0E7C86); min-height: 64px; }
+    .lead .flag { grid-row: span 2; font-size: 30px; line-height: 1; }
+    .lead .what { grid-column: 2 / 4; font-size: 12.5px; font-weight: 500; opacity: .92; }
+    .lead .val { font-size: clamp(22px, 3.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
     .lead .val small { font-size: .45em; font-weight: 600; letter-spacing: 0; margin-left: 2px; }
-    .lead .where { font-size: 16px; font-weight: 600; }
+    .lead .where { font-size: 14.5px; font-weight: 600; align-self: center; }
     .lead .where span { font-weight: 400; opacity: .9; }
     .lead.empty { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
 
-    .controls { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .row .lab { font-size: 12.5px; font-weight: 600; color: var(--muted); width: 64px; flex: none; }
-    .pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .controls { display: grid; gap: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; margin-bottom: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .row .lab { font-size: 11.5px; font-weight: 600; color: var(--muted); width: 56px; flex: none; }
+    .pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; line-height: 1.5; }
     .pill:hover { border-color: var(--accent); }
     .pill[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--onAccent); font-weight: 600; }
     .pill:disabled { opacity: .38; cursor: default; border-color: var(--line); }
-    select, input[type=search] { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; max-width: 100%; }
+    select, input[type=search] { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; font-size: 12px; line-height: 1.5; max-width: 100%; }
+    .row .lab { line-height: 1.2; }
     input[type=search] { width: 200px; }
 
     .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: start; }
@@ -92,6 +94,16 @@
     .list .v i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 2px; background: var(--c); }
     .more { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--accent); font-weight: 600; cursor: pointer; }
     .empty-list { padding: 30px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+    .cardhead { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+    .cardhead .note { border: 0; flex: 1; }
+    .sharebtn { margin-right: 12px; flex: none; }
+    .share { border-bottom: 1px solid var(--line); padding: 10px 14px 12px; display: grid; gap: 8px; background: var(--bg); }
+    .share[hidden] { display: none; }
+    .share .row .lab { width: 50px; }
+    .share .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .share .go { border: 0; background: var(--accent); color: var(--onAccent); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .share .msg { font-size: 12px; color: var(--muted); }
+    .share img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); min-height: 60px; }
     .foot { font-size: 12px; color: var(--muted); margin-top: 16px; line-height: 1.55; }
     .maplibregl-popup-content { background: var(--surface); color: var(--text); border-radius: 10px; font: 13px/1.4 Lexend, system-ui, sans-serif; padding: 8px 12px; }
     .maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
@@ -100,8 +112,8 @@
       .wrap { padding: 0 12px 20px; }
       .main { grid-template-columns: 1fr; }
       .mapwrap { position: relative; top: 0; height: 300px; order: -1; }
-      .row .lab { width: 100%; }
-      .lead { padding: 14px 16px; gap: 0 12px; } .lead .flag { font-size: 40px; }
+      .row .lab { width: 100%; margin-top: 2px; }
+      .lead { padding: 9px 12px; gap: 0 10px; } .lead .flag { font-size: 26px; }
       input[type=search] { width: 100%; }
     }
   </style>
@@ -148,7 +160,13 @@
 
     <div class="main">
       <div class="mapwrap"><div id="map"></div></div>
-      <div class="card"><div class="note" id="note"></div><ol class="list" id="list"></ol><button class="more" id="more" type="button" hidden>Show more</button></div>
+      <div class="card"><div class="cardhead"><div class="note" id="note"></div><button class="pill sharebtn" id="shareBtn" type="button" aria-expanded="false">Share image</button></div>
+        <div class="share" id="share" hidden>
+          <div class="row"><span class="lab">Show</span><button class="pill" data-sn="10" type="button">Top 10</button><button class="pill" data-sn="25" type="button">Top 25</button></div>
+          <div class="row"><span class="lab">Layout</span><button class="pill" data-sm="0" type="button">Table</button><button class="pill" data-sm="1" type="button">Map + table</button></div>
+          <img id="shareImg" alt="Preview of the image">
+          <div class="acts"><button class="go" id="copyBtn" type="button">Copy image</button><button class="go" id="dlBtn" type="button">Download PNG</button><span class="msg" id="shareMsg"></span></div>
+        </div><ol class="list" id="list"></ol><button class="more" id="more" type="button" hidden>Show more</button></div>
     </div>
 
     <p class="foot">
@@ -306,7 +324,7 @@
         ? count + ' stations ranked for ' + fmtDay(S.day, true) + ' (each station\'s local day).'
         : w === 'now' ? count + ' stations, latest report from each (last 24 hours).'
         : count + ' stations, the 24 hours to ' + (LIVE ? perth(LIVE.made) : 'now') + '.';
-      drawMap();
+      drawMap(); refreshShare();
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     $('list').addEventListener('click', function (ev) {
@@ -353,9 +371,120 @@
       map.on('mouseenter', 'st', function () { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', 'st', function () { map.getCanvas().style.cursor = ''; });
     }
+    // ---- share image (24 Dec, Tom: "a copy button for the top 10 and 25 … the PNG table … the map with the top spots down the side")
+    var SH = { n: 10, m: 0, busy: false, url: null, blob: null }, LOGO = new Image(); LOGO.src = '../brand/wwxw-logo-banner-dark.png';
+    $('shareBtn').addEventListener('click', function () { var p = $('share'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden); if (!p.hidden) makeShare(); });
+    $('share').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sn],[data-sm]'); if (!b) return;
+      if (b.dataset.sn) SH.n = +b.dataset.sn; if (b.dataset.sm) SH.m = +b.dataset.sm; makeShare();
+    });
+    $('copyBtn').addEventListener('click', function () {
+      if (!SH.blob) return;
+      if (navigator.clipboard && window.ClipboardItem && sessionStorage.getItem('wwxwApp') !== '1') {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': SH.blob })]).then(function () { $('shareMsg').textContent = 'Copied. Paste it into a post.'; }, function () { dl(); });
+      } else dl();
+    });
+    $('dlBtn').addEventListener('click', dl);
+    function fname() { return 'WWXW-World-' + elOf(S.el).n.replace(/\s+/g, '-') + '-Top-' + SH.n + '.png'; }
+    function dl() { if (!SH.url) return; var a = document.createElement('a'); a.href = SH.url; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); $('shareMsg').textContent = 'Saved.'; }
+    function markShare() {
+      [].forEach.call($('share').querySelectorAll('[data-sn]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.sn === SH.n); });
+      [].forEach.call($('share').querySelectorAll('[data-sm]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.sm === SH.m); });
+    }
+    var shareTimer = null;
+    function refreshShare() { if ($('share').hidden) return; clearTimeout(shareTimer); shareTimer = setTimeout(makeShare, 400); }
+    function titleTxt() { var e = elOf(S.el), w = wkey(); return w === 'day' ? e.head.day + ' ' + fmtDay(S.day, true) : e.head[w]; }
+    function whereTxt() { return S.cc ? cName(S.cc) : S.reg ? $('regSel').selectedOptions[0].textContent : 'The whole world'; }
+    function whenTxt() { return wkey() === 'day' ? 'Each station\'s local day' : LIVE ? 'To ' + perth(LIVE.made) : ''; }
+    function snapMap(n) {   // the map fitted to the top n, numbered 1..n, as a canvas copy; the view goes back afterwards
+      return new Promise(function (ok) {
+        if (!map || !ready || !map.getLayer('stl')) return ok(null);
+        var cam = { center: map.getCenter(), zoom: map.getZoom() }, pts = ranked.slice(0, n);
+        map.setFilter('stl', ['<', ['get', 'i'], n]);
+        if (pts.length) {
+          var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
+          map.fitBounds(b, { padding: 50, maxZoom: 6, duration: 0 });
+          if (map.getZoom() < 0.4) map.jumpTo({ zoom: 0.3, center: [10, 22] });
+        }
+        var done = false, fin = function () {
+          if (done) return; done = true;
+          var c = document.createElement('canvas'), mc = map.getCanvas(); c.width = mc.width; c.height = mc.height;
+          try { c.getContext('2d').drawImage(mc, 0, 0); } catch (e) { c = null; }
+          map.setFilter('stl', ['<', ['get', 'i'], 10]); map.jumpTo(cam); ok(c);
+        };
+        map.once('idle', function () { setTimeout(fin, 150); }); setTimeout(fin, 7000); map.triggerRepaint();
+      });
+    }
+    function fitText(x, t, w) { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+    function makeShare() {
+      markShare();
+      if (SH.busy) return; SH.busy = true; $('shareMsg').textContent = 'Making the image…';
+      var e = elOf(S.el), k = e.f[wkey()], rowsN = ranked.slice(0, SH.n), withMap = SH.m === 1;
+      Promise.all([document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : null,
+                   withMap ? snapMap(SH.n) : null]).then(function (a) {
+        var mapC = a[1], dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var bg = dark ? '#16303A' : '#FFFFFF', alt = dark ? '#1B3843' : '#F2F7F8', tx = dark ? '#E2EEF0' : '#0E2A33', mu = dark ? '#9DB6BD' : '#4A6470', ln = dark ? '#28434D' : '#DCE6E9';
+        var W = withMap ? 1600 : 1080, HEAD = 132, FOOT = 54, TW = withMap ? 600 : W;
+        var rh = withMap ? (SH.n > 10 ? 34 : 70) : (SH.n > 10 ? 44 : 64);
+        var bodyH = Math.max(rowsN.length * rh, withMap ? 860 : 0), H = HEAD + bodyH + FOOT;
+        var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        // header
+        x.fillStyle = e.bg; x.fillRect(0, 0, W, HEAD);
+        x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+        x.font = '800 40px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - 420), 40, 62);
+        x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), 40, 100); x.globalAlpha = 1;
+        if (LOGO.complete && LOGO.naturalWidth) { var lh = 84, lw = LOGO.naturalWidth * lh / LOGO.naturalHeight; x.drawImage(LOGO, W - lw - 32, (HEAD - lh) / 2, lw, lh); }
+        // map
+        var tx0 = 0;
+        if (withMap) {
+          var mw = W - TW, mx = 0; tx0 = mw;
+          x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(mx, HEAD, mw, bodyH);
+          if (mapC) { var sc = Math.max(mw / mapC.width, bodyH / mapC.height), dw = mapC.width * sc, dh = mapC.height * sc; x.save(); x.beginPath(); x.rect(mx, HEAD, mw, bodyH); x.clip(); x.drawImage(mapC, mx + (mw - dw) / 2, HEAD + (bodyH - dh) / 2, dw, dh); x.restore(); }
+          x.fillStyle = ln; x.fillRect(mw, HEAD, 2, bodyH);
+        }
+        // table
+        var big = rh >= 60, pad = 26, vmax = rowsN.length ? Math.max.apply(null, rowsN.map(function (r) { return Math.abs(r[k]); })) : 1;
+        rowsN.forEach(function (r, i) {
+          var y = HEAD + i * rh;
+          if (i % 2) { x.fillStyle = alt; x.fillRect(tx0, y, TW, rh); }
+          var mid = y + rh / 2;
+          x.fillStyle = i < 3 ? tx : mu; x.font = (big ? '800 26px' : '700 17px') + ' Lexend, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+          x.fillText(String(i + 1), tx0 + pad + (big ? 34 : 26), mid);
+          x.textAlign = 'left'; x.font = (big ? '30px' : '20px') + ' "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+          x.fillText(flag(r.cc), tx0 + pad + (big ? 48 : 36), mid + 1);
+          var nx = tx0 + pad + (big ? 96 : 68), vx = tx0 + TW - pad;
+          x.font = (big ? '800 30px' : '700 19px') + ' Lexend, sans-serif'; x.textAlign = 'right';
+          var vt = fmt(r[k], e.u), uw; x.fillStyle = tx; 
+          x.font = (big ? '600 18px' : '600 13px') + ' Lexend, sans-serif'; uw = x.measureText(e.u).width; x.fillStyle = mu; x.fillText(e.u, vx, mid + (big ? 3 : 2));
+          x.font = (big ? '800 30px' : '700 19px') + ' Lexend, sans-serif'; x.fillStyle = tx; x.fillText(vt, vx - uw - 4, mid);
+          var vw = x.measureText(vt).width + uw + 4;
+          x.fillStyle = colour(S.el, r[k]); x.beginPath(); x.arc(vx - vw - (big ? 16 : 12), mid, big ? 8 : 6, 0, 7); x.fill();
+          x.textAlign = 'left'; var room = vx - vw - (big ? 34 : 26) - nx;
+          if (big) {
+            x.fillStyle = tx; x.font = '600 23px Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid - 12);
+            x.fillStyle = mu; x.font = '400 17px Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room), nx, mid + 15);
+          } else {
+            x.fillStyle = tx; x.font = '600 16px Lexend, sans-serif'; var nm = fitText(x, r.nm, room * 0.7); x.fillText(nm, nx, mid);
+            var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 14px Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room - w1 - 10), nx + w1 + 10, mid);
+          }
+        });
+        if (!rowsN.length) { x.fillStyle = mu; x.font = '500 22px Lexend, sans-serif'; x.fillText('Nothing to show for this choice.', tx0 + 30, HEAD + 50); }
+        // footer
+        x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
+        x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = tx; x.font = '700 18px Lexend, sans-serif'; x.fillText('westweatherwatchers.com/world', 30, H - FOOT / 2);
+        x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 15px Lexend, sans-serif';
+        x.fillText((wkey() === 'day' ? 'Airport reports (NOAA/NWS) + NOAA GHCN-Daily' : 'Airport weather reports, NOAA/NWS') + (withMap ? '  ·  Map © OpenFreeMap, © OpenStreetMap' : ''), W - 30, H - FOOT / 2);
+        c.toBlob(function (b) {
+          SH.blob = b; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = URL.createObjectURL(b);
+          $('shareImg').src = SH.url; $('shareMsg').textContent = ''; SH.busy = false;
+        }, 'image/png');
+      }).catch(function () { SH.busy = false; $('shareMsg').textContent = 'Couldn\'t make the image.'; });
+    }
+
     function startMap() {
       if (!window.maplibregl) return;
-      map = new maplibregl.Map({ container: 'map', style: style(), center: [10, 22], zoom: window.innerWidth < 700 ? 0 : 0.45, minZoom: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, renderWorldCopies: true });
+      map = new maplibregl.Map({ container: 'map', style: style(), preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true }, center: [10, 22], zoom: window.innerWidth < 700 ? 0 : 0.45, minZoom: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, renderWorldCopies: true });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', function () { ready = true; drawMap(); });
     }
