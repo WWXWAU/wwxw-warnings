@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24T00:24Z",
+ "updated": "2026-12-24T06:11Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [
   {
@@ -65,18 +65,5 @@
    "src": "https://www.metoc.navy.mil/jtwc/products/sh0827web.txt"
   }
  ],
- "invests": [
-  {
-   "id": "95P",
-   "lat": -13.2,
-   "lng": 138.7,
-   "chance": "",
-   "kt": null,
-   "hpa": null,
-   "text": "PREVIOUSLY LOCATED NEAR 13.2S 138.7E HAS DISSIPATED AND IS NOT SUSPECT FOR THE DEVELOPMENT OF A SIGNIFICANT TROPICAL CYCLONE IN THE NEXT 24 HOURS.",
-   "src": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt",
-   "past": [],
-   "models": []
-  }
- ]
+ "invests": []
 }
