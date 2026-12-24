@@ -5,10 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          set -x
-          curl -sSL -o m.csv.gz https://aviationweather.gov/data/cache/metars.cache.csv.gz; ls -l m.csv.gz; zcat m.csv.gz | head -8; zcat m.csv.gz | wc -l
-          curl -sSL -o s.json.gz https://aviationweather.gov/data/cache/stations.cache.json.gz; ls -l s.json.gz; zcat s.json.gz | head -c 700; echo
-          curl -sSI https://www.ncei.noaa.gov/data/global-summary-of-the-day/archive/2026.tar.gz | head -12
-          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/ | grep -o 'href="[0-9]*\.csv"' | wc -l
-          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/94610099999.csv | tail -4
-          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/2026/72503014732.csv | tail -2
+          zh() { curl -sSL https://aviationweather.gov/data/cache/metars.cache.csv.gz | zcat | head -1 | tr ',' '\n' | nl | tr '\n' ' '; echo; }; zh
+          for b in "noaa-gsod-pds.s3.amazonaws.com/?prefix=2026/&max-keys=3" "noaa-gsod-pds.s3.amazonaws.com/?prefix=2025/&max-keys=3" "noaa-ghcn-pds.s3.amazonaws.com/?prefix=csv.gz/by_year/2026&max-keys=5" "noaa-ghcn-pds.s3.amazonaws.com/?prefix=superghcnd&max-keys=5"; do echo "== $b"; curl -sS "https://$b" | head -c 900; echo; done
+          curl -sSI "https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/by_year/2026.csv.gz" | grep -i "length\|modified"
+          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/ | grep -o 'href="[^"]*"' | tail -5
+          curl -sS https://www.ncei.noaa.gov/data/global-summary-of-the-day/archive/ | grep -o 'href="[^"]*"' | tail -5
