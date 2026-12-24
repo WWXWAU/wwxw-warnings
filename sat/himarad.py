@@ -230,21 +230,27 @@ def cells(slot, f, b13, b15, rate, tmp, area, path):
     Writes {cells: [[lat, lng, km/h, toward deg, max mm/h, km2]], grow: [[lat, lng, K per 10 min, top C]]}."""
     import cv2
     t = dt.datetime.strptime(slot, '%Y%m%d_%H%M'); prev = (t - dt.timedelta(minutes=10)).strftime('%Y%m%d_%H%M')
-    p13, = load(prev, tmp, area, want_wv=False)
+    p13, p15, p08 = load(prev, tmp, area)
     for x in glob.glob(os.path.join(tmp, '*' + prev + '*')): os.remove(x)
     g = np.nan_to_num(p13, nan=300).astype(np.float32)
     a = np.clip((300 - g) * 3, 0, 255).astype(np.uint8); b = np.clip((300 - f) * 3, 0, 255).astype(np.uint8)
-    flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, int(15 * SC), 5, 7, 1.5, 0)   # pixels per 10 min
+    flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, int(15 * SC), 5, 7, 1.5, 0)   # cloud tops, pixels per 10 min (for the cooling)
+    # 24 Dec (Tom: arrows opposite to the radar): cloud tops are mostly anvil, blown east by the upper westerlies, while the
+    # rain moves with the lower steering winds and new cells. So cells move by the flow of the RAIN fields, not the tops.
+    rp, _, _ = compute(p13, p15, p08)
+    ra = np.clip(np.log1p(cv2.GaussianBlur(rp, (0, 0), 1.5)) * 50, 0, 255).astype(np.uint8)
+    rb = np.clip(np.log1p(cv2.GaussianBlur(rate, (0, 0), 1.5)) * 50, 0, 255).astype(np.uint8)
+    rflow = cv2.calcOpticalFlowFarneback(ra, rb, None, 0.5, 4, int(21 * SC), 5, 7, 1.5, 0)
     ny, nx = f.shape; X, Y = np.meshgrid(np.arange(nx, dtype=np.float32), np.arange(ny, dtype=np.float32))
     adv = cv2.remap(g, X - flow[..., 0], Y - flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     dT = cv2.GaussianBlur(f - adv, (0, 0), 1.0)
     px_km = RES * 111.2
-    out = {'v': 2, 'cells': [], 'grow': []}   # v2: the stricter growing-storm rule
+    out = {'v': 3, 'cells': [], 'grow': []}   # v2: stricter growing-storm rule; v3: cells move with the rain, not the cloud tops
     n, lab, st, cen = cv2.connectedComponentsWithStats((cv2.GaussianBlur(rate, (0, 0), 1.0) >= 5).astype(np.uint8), 8)
     for i in range(1, n):
         if st[i, cv2.CC_STAT_AREA] < 25 * SC * SC: continue
         m = lab == i; cx, cy = cen[i]; la = LAT0 - (cy + 0.5) * RES; lo = LON0 + (cx + 0.5) * RES
-        u, v = float(np.median(flow[..., 0][m])), float(np.median(flow[..., 1][m]))
+        u, v = float(np.median(rflow[..., 0][m])), float(np.median(rflow[..., 1][m]))
         e = u * px_km * math.cos(math.radians(la)) * 6; nn = -v * px_km * 6
         out['cells'].append([round(la, 3), round(lo, 3), round(math.hypot(e, nn)), round((math.degrees(math.atan2(e, nn)) + 360) % 360), round(float(rate[m].max()), 1), round(st[i, cv2.CC_STAT_AREA] * px_km * px_km * math.cos(math.radians(la)))])
     # 24 Dec: stricter after the first look (82 rings, too busy): 10 K+ in 10 min, ~25 km2+, rings within 30 km merged
@@ -275,7 +281,7 @@ def frames(out, keep_h=6, back=7):
     def jv(x):
         try: return json.load(open(os.path.join(fd, x + '.json'))).get('v', 1)
         except Exception: return 0
-    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (jv(x) >= 2 or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
+    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (jv(x) >= 3 or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
     gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not done(x)]   # missing frames, or (last 6 h) frames without movement yet
     for sl in want + gaps[:12]:
         pth = os.path.join(fd, sl + '.png')
