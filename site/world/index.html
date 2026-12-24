@@ -425,7 +425,7 @@
       markShare();
       if (SH.busy) return; SH.busy = true; $('shareMsg').textContent = 'Making the image…';
       var e = elOf(S.el), k = e.f[wkey()], rowsN = ranked.slice(0, SH.n), withMap = SH.m === 1, story = SH.sz === 'st';
-      var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 190 : 132, FOOT = story ? 70 : 54, body = H - HEAD - FOOT;
+      var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 214 : 132, FOOT = story ? 70 : 54, body = H - HEAD - FOOT;
       var mapH = withMap ? Math.round(body * (story ? 0.42 : (SH.n > 10 ? 0.40 : 0.45))) : 0;
       Promise.all([document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : null,
                    withMap ? snapMap(SH.n, W / 2, mapH / 2) : null]).then(function (a) {
@@ -438,8 +438,8 @@
         var lh = story ? 92 : 70, lw = LOGO.naturalWidth ? LOGO.naturalWidth * lh / LOGO.naturalHeight : 0;
         if (LOGO.complete && LOGO.naturalWidth) x.drawImage(LOGO, story ? 34 : W - lw - 30, story ? 22 : (HEAD - lh) / 2, lw, lh);
         if (story) {
-          x.font = '800 44px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - 70), 36, 150);
-          x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), W - 70), 36, 178); x.globalAlpha = 1;
+          x.font = '800 44px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - 70), 36, 168);
+          x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), W - 70), 36, 198); x.globalAlpha = 1;
         } else {
           x.font = '800 38px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - lw - 80), 34, 62);
           x.font = '500 20px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), W - lw - 80), 34, 98); x.globalAlpha = 1;
@@ -450,7 +450,7 @@
           x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
         }
         var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && SH.n > 10) ? 2 : 1;
-        var per = Math.ceil(Math.max(rowsN.length, 1) / cols), rh = Math.min(th / Math.max(per, 1), story ? 130 : 100), cw = W / cols;
+        var per = Math.ceil(SH.n / cols), rh = Math.min(th / Math.max(per, 1), story ? 130 : 100), cw = W / cols;
         var big = rh >= 58 && cols === 1, pad = 26, sc = Math.max(0.85, Math.min(1.35, rh / (big ? 70 : 38)));
         rowsN.forEach(function (r, i) {
           var col = Math.floor(i / per), j = i % per, x0 = col * cw, y = ty + j * rh, mid = y + rh / 2, TW = cw;

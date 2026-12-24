@@ -23,7 +23,7 @@ jobs:
               pg.on('console', lambda m: print('console', m.text) if m.type == 'error' else None)
               pg.add_init_script("localStorage.setItem('wwxw-theme','light')")
               pg.goto('http://localhost:8080/world/'); pg.wait_for_timeout(9000)
-              pg.get_by_role('button', name='Coldest', exact=True).click(); pg.wait_for_timeout(1500)
+              pg.get_by_role('button', name='Right now', exact=True).click(); pg.wait_for_timeout(1500)
               pg.click('#shareBtn'); grab(pg, 'sq-table10')
               pg.click('[data-sn="25"]'); pg.click('[data-sm="1"]'); grab(pg, 'sq-map25')
               pg.click('[data-sz="st"]'); grab(pg, 'st-map25')
