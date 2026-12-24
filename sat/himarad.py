@@ -97,17 +97,18 @@ def compute(b13, b15, b08, sh=None):
     rate = np.maximum(rate, strat.astype(np.float32))
     # 24 Dec (Tom): the anvil blown off downshear reads as rain and makes the storm look like it's moving that way.
     # Away from the active tops (cores, or tops clearly colder than around them), rain on the downshear side fades
-    # out over ~10-40 km; the core and the upshear side (where new cells grow) are kept.
+    # out over ~6-30 km; the core and the upshear side (where new cells grow) are kept.
     if sh is not None:
         ex, ey, strength = sh
-        src = core0 | ((z > 1.5) & (f < 230))
+        src = core0 | (cv2.GaussianBlur(rate, (0, 0), 1.0) >= 8)   # the storms themselves (heavy rain or overshooting tops), not cold spots in the anvil
         if src.any():
             d, lbl = cv2.distanceTransformWithLabels((~src).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
             ys, xs = np.nonzero(src); pos = np.zeros((lbl.max() + 1, 2), np.float32); pos[lbl[ys, xs]] = np.stack([xs, ys], 1)
             ny, nx = f.shape; X, Y = np.meshgrid(np.arange(nx, dtype=np.float32), np.arange(ny, dtype=np.float32))
             dx, dy = X - pos[lbl, 0], Y - pos[lbl, 1]; dd = np.maximum(np.hypot(dx, dy), 1e-3)
             cosang = (dx * ex + dy * ey) / dd; km = d * RES * 111.0
-            cut = 0.9 * np.clip(cosang, 0, 1) * np.clip((km - 10) / 30, 0, 1) * strength
+            cut = 0.95 * np.clip(cosang * 1.3, 0, 1) * np.clip((km - 6) / 24, 0, 1) * strength
+            cut = cv2.GaussianBlur(cut.astype(np.float32), (0, 0), 3.0 * SC)
             rate = np.where(src, rate, rate * (1 - cut)).astype(np.float32)
     rate = np.minimum(rate, 150.0)
     rate[np.isnan(b13)] = 0
