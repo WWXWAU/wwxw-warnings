@@ -355,7 +355,7 @@
     }
     function startMap() {
       if (!window.maplibregl) return;
-      map = new maplibregl.Map({ container: 'map', style: style(), center: [40, 15], zoom: 0.6, minZoom: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, renderWorldCopies: true });
+      map = new maplibregl.Map({ container: 'map', style: style(), center: [10, 22], zoom: window.innerWidth < 700 ? 0 : 0.45, minZoom: 0, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, renderWorldCopies: true });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', function () { ready = true; drawMap(); });
     }
