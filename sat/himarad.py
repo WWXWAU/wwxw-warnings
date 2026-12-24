@@ -239,7 +239,7 @@ def cells(slot, f, b13, b15, rate, tmp, area, path):
     adv = cv2.remap(g, X - flow[..., 0], Y - flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     dT = cv2.GaussianBlur(f - adv, (0, 0), 1.0)
     px_km = RES * 111.2
-    out = {'cells': [], 'grow': []}
+    out = {'v': 2, 'cells': [], 'grow': []}   # v2: the stricter growing-storm rule
     n, lab, st, cen = cv2.connectedComponentsWithStats((cv2.GaussianBlur(rate, (0, 0), 1.0) >= 5).astype(np.uint8), 8)
     for i in range(1, n):
         if st[i, cv2.CC_STAT_AREA] < 25 * SC * SC: continue
@@ -272,7 +272,10 @@ def frames(out, keep_h=6, back=7):
     t = dt.datetime.strptime(last, '%Y%m%d_%H%M')
     # the newest slots first, then any gap in the last 24 hours (24 Dec: a 12-2 am gap), up to 12 of those a run
     want = [(t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back)]
-    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (os.path.exists(os.path.join(fd, x + '.json')) or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
+    def jv(x):
+        try: return json.load(open(os.path.join(fd, x + '.json'))).get('v', 1)
+        except Exception: return 0
+    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (jv(x) >= 2 or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
     gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not done(x)]   # missing frames, or (last 6 h) frames without movement yet
     for sl in want + gaps[:12]:
         pth = os.path.join(fd, sl + '.png')
