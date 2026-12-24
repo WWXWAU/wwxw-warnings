@@ -242,7 +242,7 @@ _GFS = {}
 def _gkey(slot):
     t = dt.datetime.strptime(slot, '%Y%m%d_%H%M')
     newest = dt.datetime.utcnow() - dt.timedelta(hours=4, minutes=40)   # a GFS run is on NOMADS about 4.5 h after its time
-    c = min(t, newest); cyc = c.replace(hour=c.hour // 6 * 6, minute=0); return cyc, int(round((t - cyc).total_seconds() / 3600))
+    c = min(t, newest); cyc = c.replace(hour=c.hour // 6 * 6, minute=0, second=0, microsecond=0); return cyc, int(round((t - cyc).total_seconds() / 3600))
 
 
 def steer(slot, tmp):
