@@ -103,7 +103,7 @@
     .share .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .share .go { border: 0; background: var(--accent); color: var(--onAccent); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .share .msg { font-size: 12px; color: var(--muted); }
-    .share img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); min-height: 60px; }
+    .share img { width: 100%; max-height: 460px; object-fit: contain; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); min-height: 60px; }
     .foot { font-size: 12px; color: var(--muted); margin-top: 16px; line-height: 1.55; }
     .maplibregl-popup-content { background: var(--surface); color: var(--text); border-radius: 10px; font: 13px/1.4 Lexend, system-ui, sans-serif; padding: 8px 12px; }
     .maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
@@ -163,6 +163,7 @@
       <div class="card"><div class="cardhead"><div class="note" id="note"></div><button class="pill sharebtn" id="shareBtn" type="button" aria-expanded="false">Share image</button></div>
         <div class="share" id="share" hidden>
           <div class="row"><span class="lab">Show</span><button class="pill" data-sn="10" type="button">Top 10</button><button class="pill" data-sn="25" type="button">Top 25</button></div>
+          <div class="row"><span class="lab">Size</span><button class="pill" data-sz="sq" type="button">Square</button><button class="pill" data-sz="st" type="button">Story</button></div>
           <div class="row"><span class="lab">Layout</span><button class="pill" data-sm="0" type="button">Table</button><button class="pill" data-sm="1" type="button">Map + table</button></div>
           <img id="shareImg" alt="Preview of the image">
           <div class="acts"><button class="go" id="copyBtn" type="button">Copy image</button><button class="go" id="dlBtn" type="button">Download PNG</button><span class="msg" id="shareMsg"></span></div>
@@ -372,10 +373,10 @@
       map.on('mouseleave', 'st', function () { map.getCanvas().style.cursor = ''; });
     }
     // ---- share image (24 Dec, Tom: "a copy button for the top 10 and 25 … the PNG table … the map with the top spots down the side")
-    var SH = { n: 10, m: 0, busy: false, url: null, blob: null }, LOGO = new Image(); LOGO.src = '../brand/wwxw-logo-banner-dark.png';
+    var SH = { n: 10, m: 0, sz: 'sq', busy: false, url: null, blob: null }, LOGO = new Image(); LOGO.src = '../brand/wwxw-logo-banner-dark.png';
     $('shareBtn').addEventListener('click', function () { var p = $('share'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden); if (!p.hidden) makeShare(); });
     $('share').addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-sn],[data-sm]'); if (!b) return;
+      var b = ev.target.closest('[data-sn],[data-sm],[data-sz]'); if (!b) return; if (b.dataset.sz) SH.sz = b.dataset.sz;
       if (b.dataset.sn) SH.n = +b.dataset.sn; if (b.dataset.sm) SH.m = +b.dataset.sm; makeShare();
     });
     $('copyBtn').addEventListener('click', function () {
@@ -385,34 +386,36 @@
       } else dl();
     });
     $('dlBtn').addEventListener('click', dl);
-    function fname() { return 'WWXW-World-' + elOf(S.el).n.replace(/\s+/g, '-') + '-Top-' + SH.n + '.png'; }
+    function fname() { return 'WWXW-World-' + elOf(S.el).n.replace(/\s+/g, '-') + '-Top-' + SH.n + (SH.sz === 'st' ? '-Story' : '') + '.png'; }
     function dl() { if (!SH.url) return; var a = document.createElement('a'); a.href = SH.url; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); $('shareMsg').textContent = 'Saved.'; }
     function markShare() {
       [].forEach.call($('share').querySelectorAll('[data-sn]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.sn === SH.n); });
       [].forEach.call($('share').querySelectorAll('[data-sm]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.sm === SH.m); });
+      [].forEach.call($('share').querySelectorAll('[data-sz]'), function (b) { b.setAttribute('aria-pressed', b.dataset.sz === SH.sz); });
     }
     var shareTimer = null;
     function refreshShare() { if ($('share').hidden) return; clearTimeout(shareTimer); shareTimer = setTimeout(makeShare, 400); }
     function titleTxt() { var e = elOf(S.el), w = wkey(); return w === 'day' ? e.head.day + ' ' + fmtDay(S.day, true) : e.head[w]; }
     function whereTxt() { return S.cc ? cName(S.cc) : S.reg ? $('regSel').selectedOptions[0].textContent : 'The whole world'; }
     function whenTxt() { return wkey() === 'day' ? 'Each station\'s local day' : LIVE ? 'To ' + perth(LIVE.made) : ''; }
-    function snapMap(n) {   // the map fitted to the top n, numbered 1..n, as a canvas copy; the view goes back afterwards
+    function snapMap(n, w, h) {   // the map fitted to the top n, numbered 1..n, as a canvas copy; the view goes back afterwards
       return new Promise(function (ok) {
         if (!map || !ready || !map.getLayer('stl')) return ok(null);
-        var cam = { center: map.getCenter(), zoom: map.getZoom() }, pts = ranked.slice(0, n);
+        var cam = { center: map.getCenter(), zoom: map.getZoom() }, pts = ranked.slice(0, n), el = $('map'), old = el.getAttribute('style') || '';
+        el.setAttribute('style', 'position:fixed;left:-20000px;top:0;width:' + w + 'px;height:' + h + 'px'); map.resize();
         var rad = map.getPaintProperty('st', 'circle-radius');
         map.setFilter('stl', ['<', ['get', 'i'], n]); map.setPaintProperty('st', 'circle-radius', ['case', ['<', ['get', 'i'], n], n > 10 ? 9 : 11, 3]);
         map.setLayoutProperty('stl', 'text-size', n > 10 ? 9.5 : 11);
         if (pts.length) {
           var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
-          map.fitBounds(b, { padding: 50, maxZoom: 6, duration: 0 });
-          if (map.getZoom() < 0.4) map.jumpTo({ zoom: 0.3, center: [10, 22] });
+          map.fitBounds(b, { padding: 30, maxZoom: 6, duration: 0 });
+          if (map.getZoom() < 0) map.jumpTo({ zoom: 0, center: [10, 22] });
         }
         var done = false, fin = function () {
           if (done) return; done = true;
           var c = document.createElement('canvas'), mc = map.getCanvas(); c.width = mc.width; c.height = mc.height;
           try { c.getContext('2d').drawImage(mc, 0, 0); } catch (e) { c = null; }
-          map.setFilter('stl', ['<', ['get', 'i'], 10]); map.setPaintProperty('st', 'circle-radius', rad); map.setLayoutProperty('stl', 'text-size', 10); map.jumpTo(cam); ok(c);
+          map.setFilter('stl', ['<', ['get', 'i'], 10]); map.setPaintProperty('st', 'circle-radius', rad); map.setLayoutProperty('stl', 'text-size', 10); el.setAttribute('style', old); map.resize(); map.jumpTo(cam); ok(c);
         };
         map.once('idle', function () { setTimeout(fin, 150); }); setTimeout(fin, 7000); map.triggerRepaint();
       });
@@ -421,62 +424,65 @@
     function makeShare() {
       markShare();
       if (SH.busy) return; SH.busy = true; $('shareMsg').textContent = 'Making the image…';
-      var e = elOf(S.el), k = e.f[wkey()], rowsN = ranked.slice(0, SH.n), withMap = SH.m === 1;
+      var e = elOf(S.el), k = e.f[wkey()], rowsN = ranked.slice(0, SH.n), withMap = SH.m === 1, story = SH.sz === 'st';
+      var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 190 : 132, FOOT = story ? 70 : 54, body = H - HEAD - FOOT;
+      var mapH = withMap ? Math.round(body * (story ? 0.42 : (SH.n > 10 ? 0.40 : 0.45))) : 0;
       Promise.all([document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : null,
-                   withMap ? snapMap(SH.n) : null]).then(function (a) {
+                   withMap ? snapMap(SH.n, W / 2, mapH / 2) : null]).then(function (a) {
         var mapC = a[1], dark = document.documentElement.getAttribute('data-theme') === 'dark';
         var bg = dark ? '#16303A' : '#FFFFFF', alt = dark ? '#1B3843' : '#F2F7F8', tx = dark ? '#E2EEF0' : '#0E2A33', mu = dark ? '#9DB6BD' : '#4A6470', ln = dark ? '#28434D' : '#DCE6E9';
-        var W = withMap ? 1600 : 1080, HEAD = 132, FOOT = 54, TW = withMap ? 600 : W;
-        var rh = withMap ? (SH.n > 10 ? 34 : 70) : (SH.n > 10 ? 44 : 64);
-        var bodyH = Math.max(rowsN.length * rh, withMap ? 860 : 0), H = HEAD + bodyH + FOOT;
         var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
         x.fillStyle = bg; x.fillRect(0, 0, W, H);
-        // header
         x.fillStyle = e.bg; x.fillRect(0, 0, W, HEAD);
-        x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-        x.font = '800 40px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - 420), 40, 62);
-        x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), 40, 100); x.globalAlpha = 1;
-        if (LOGO.complete && LOGO.naturalWidth) { var lh = 84, lw = LOGO.naturalWidth * lh / LOGO.naturalHeight; x.drawImage(LOGO, W - lw - 32, (HEAD - lh) / 2, lw, lh); }
-        // map
-        var tx0 = 0;
-        if (withMap) {
-          var mw = W - TW, mx = 0; tx0 = mw;
-          x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(mx, HEAD, mw, bodyH);
-          if (mapC) { var sc = Math.max(mw / mapC.width, bodyH / mapC.height), dw = mapC.width * sc, dh = mapC.height * sc; x.save(); x.beginPath(); x.rect(mx, HEAD, mw, bodyH); x.clip(); x.drawImage(mapC, mx + (mw - dw) / 2, HEAD + (bodyH - dh) / 2, dw, dh); x.restore(); }
-          x.fillStyle = ln; x.fillRect(mw, HEAD, 2, bodyH);
+        x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+        var lh = story ? 92 : 70, lw = LOGO.naturalWidth ? LOGO.naturalWidth * lh / LOGO.naturalHeight : 0;
+        if (LOGO.complete && LOGO.naturalWidth) x.drawImage(LOGO, story ? 34 : W - lw - 30, story ? 22 : (HEAD - lh) / 2, lw, lh);
+        if (story) {
+          x.font = '800 44px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - 70), 36, 150);
+          x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), W - 70), 36, 178); x.globalAlpha = 1;
+        } else {
+          x.font = '800 38px Lexend, sans-serif'; x.fillText(fitText(x, titleTxt(), W - lw - 80), 34, 62);
+          x.font = '500 20px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, whereTxt() + '  ·  Top ' + SH.n + '  ·  ' + whenTxt(), W - lw - 80), 34, 98); x.globalAlpha = 1;
         }
-        // table
-        var big = rh >= 60, pad = 26, vmax = rowsN.length ? Math.max.apply(null, rowsN.map(function (r) { return Math.abs(r[k]); })) : 1;
+        if (withMap) {
+          x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(0, HEAD, W, mapH);
+          if (mapC) x.drawImage(mapC, 0, HEAD, W, mapH);
+          x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
+        }
+        var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && SH.n > 10) ? 2 : 1;
+        var per = Math.ceil(Math.max(rowsN.length, 1) / cols), rh = Math.min(th / Math.max(per, 1), story ? 130 : 100), cw = W / cols;
+        var big = rh >= 58 && cols === 1, pad = 26, sc = Math.max(0.85, Math.min(1.35, rh / (big ? 70 : 38)));
         rowsN.forEach(function (r, i) {
-          var y = HEAD + i * rh;
-          if (i % 2) { x.fillStyle = alt; x.fillRect(tx0, y, TW, rh); }
-          var mid = y + rh / 2;
-          x.fillStyle = i < 3 ? tx : mu; x.font = (big ? '800 26px' : '700 17px') + ' Lexend, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
-          x.fillText(String(i + 1), tx0 + pad + (big ? 34 : 26), mid);
-          x.textAlign = 'left'; x.font = (big ? '30px' : '20px') + ' "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-          x.fillText(flag(r.cc), tx0 + pad + (big ? 48 : 36), mid + 1);
-          var nx = tx0 + pad + (big ? 96 : 68), vx = tx0 + TW - pad;
-          x.font = (big ? '800 30px' : '700 19px') + ' Lexend, sans-serif'; x.textAlign = 'right';
-          var vt = fmt(r[k], e.u), uw; x.fillStyle = tx; 
-          x.font = (big ? '600 18px' : '600 13px') + ' Lexend, sans-serif'; uw = x.measureText(e.u).width; x.fillStyle = mu; x.fillText(e.u, vx, mid + (big ? 3 : 2));
-          x.font = (big ? '800 30px' : '700 19px') + ' Lexend, sans-serif'; x.fillStyle = tx; x.fillText(vt, vx - uw - 4, mid);
+          var col = Math.floor(i / per), j = i % per, x0 = col * cw, y = ty + j * rh, mid = y + rh / 2, TW = cw;
+          if (j % 2) { x.fillStyle = alt; x.fillRect(x0, y, TW, rh); }
+          var fz = function (n) { return Math.round(n * sc) + 'px'; };
+          x.fillStyle = i < 3 ? tx : mu; x.font = (big ? '800 ' + fz(26) : '700 ' + fz(17)) + ' Lexend, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+          var rkw = (big ? 34 : 26) * sc;
+          x.fillText(String(i + 1), x0 + pad + rkw, mid);
+          x.textAlign = 'left'; x.font = (big ? fz(30) : fz(20)) + ' "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+          x.fillText(flag(r.cc), x0 + pad + rkw + 12 * sc, mid + 1);
+          var nx = x0 + pad + rkw + (big ? 60 : 42) * sc, vx = x0 + TW - pad, vt = fmt(r[k], e.u);
+          x.textAlign = 'right'; x.font = '600 ' + (big ? fz(18) : fz(13)) + ' Lexend, sans-serif'; var uw = x.measureText(e.u).width; x.fillStyle = mu; x.fillText(e.u, vx, mid + (big ? 3 : 2) * sc);
+          x.font = (big ? '800 ' + fz(30) : '700 ' + fz(19)) + ' Lexend, sans-serif'; x.fillStyle = tx; x.fillText(vt, vx - uw - 4, mid);
           var vw = x.measureText(vt).width + uw + 4;
-          x.fillStyle = colour(S.el, r[k]); x.beginPath(); x.arc(vx - vw - (big ? 16 : 12), mid, big ? 8 : 6, 0, 7); x.fill();
-          x.textAlign = 'left'; var room = vx - vw - (big ? 34 : 26) - nx;
+          x.fillStyle = colour(S.el, r[k]); x.beginPath(); x.arc(vx - vw - (big ? 16 : 12) * sc, mid, (big ? 8 : 6) * sc, 0, 7); x.fill();
+          x.textAlign = 'left'; var room = vx - vw - (big ? 34 : 24) * sc - nx;
           if (big) {
-            x.fillStyle = tx; x.font = '600 23px Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid - 12);
-            x.fillStyle = mu; x.font = '400 17px Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room), nx, mid + 15);
+            x.fillStyle = tx; x.font = '600 ' + fz(23) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid - 12 * sc);
+            x.fillStyle = mu; x.font = '400 ' + fz(17) + ' Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room), nx, mid + 15 * sc);
+          } else if (cols === 2) {
+            x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid);
           } else {
-            x.fillStyle = tx; x.font = '600 16px Lexend, sans-serif'; var nm = fitText(x, r.nm, room * 0.7); x.fillText(nm, nx, mid);
-            var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 14px Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room - w1 - 10), nx + w1 + 10, mid);
+            x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; var nm = fitText(x, r.nm, room * 0.7); x.fillText(nm, nx, mid);
+            var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 ' + fz(14) + ' Lexend, sans-serif'; x.fillText(fitText(x, cName(r.cc), room - w1 - 10), nx + w1 + 10, mid);
           }
         });
-        if (!rowsN.length) { x.fillStyle = mu; x.font = '500 22px Lexend, sans-serif'; x.fillText('Nothing to show for this choice.', tx0 + 30, HEAD + 50); }
-        // footer
+        if (cols === 2) { x.fillStyle = ln; x.fillRect(cw - 1, ty, 2, per * rh); }
+        if (!rowsN.length) { x.fillStyle = mu; x.font = '500 24px Lexend, sans-serif'; x.textBaseline = 'middle'; x.fillText('Nothing to show for this choice.', 34, ty + 60); }
         x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
-        x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = tx; x.font = '700 18px Lexend, sans-serif'; x.fillText('westweatherwatchers.com/world', 30, H - FOOT / 2);
-        x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 15px Lexend, sans-serif';
-        x.fillText((wkey() === 'day' ? 'Airport reports (NOAA/NWS) + NOAA GHCN-Daily' : 'Airport weather reports, NOAA/NWS') + (withMap ? '  ·  Map © OpenFreeMap, © OpenStreetMap' : ''), W - 30, H - FOOT / 2);
+        x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = tx; x.font = '700 ' + (story ? 22 : 18) + 'px Lexend, sans-serif'; x.fillText('westweatherwatchers.com/world', 30, H - FOOT / 2);
+        x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
+        x.fillText((wkey() === 'day' ? 'NOAA/NWS airport reports + GHCN-Daily' : 'Airport reports, NOAA/NWS') + (withMap ? ' · Map © OpenFreeMap, OSM' : ''), W - 30, H - FOOT / 2);
         c.toBlob(function (b) {
           SH.blob = b; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = URL.createObjectURL(b);
           $('shareImg').src = SH.url; $('shareMsg').textContent = ''; SH.busy = false;

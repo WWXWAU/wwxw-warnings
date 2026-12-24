@@ -1,0 +1,33 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -qq fonts-noto-color-emoji >/dev/null
+      - run: |
+          cd site && (python -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && cd ..
+          python - <<'P'
+          from playwright.sync_api import sync_playwright
+          import os, base64; os.makedirs('shots', exist_ok=True)
+          def grab(pg, nm):
+              pg.wait_for_timeout(600)
+              pg.wait_for_function("document.getElementById('shareImg').src.startsWith('blob:') && !document.getElementById('shareMsg').textContent", timeout=20000)
+              d = pg.evaluate("fetch(document.getElementById('shareImg').src).then(r=>r.blob()).then(b=>new Promise(o=>{const f=new FileReader();f.onload=()=>o(f.result);f.readAsDataURL(b)}))")
+              open('shots/%s.png' % nm, 'wb').write(base64.b64decode(d.split(',')[1]))
+          with sync_playwright() as p:
+              b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+              pg = b.new_page(viewport={'width': 1360, 'height': 900})
+              pg.on('console', lambda m: print('console', m.text) if m.type == 'error' else None)
+              pg.add_init_script("localStorage.setItem('wwxw-theme','light')")
+              pg.goto('http://localhost:8080/world/'); pg.wait_for_timeout(9000)
+              pg.get_by_role('button', name='Coldest', exact=True).click(); pg.wait_for_timeout(1500)
+              pg.click('#shareBtn'); grab(pg, 'sq-table10')
+              pg.click('[data-sn="25"]'); pg.click('[data-sm="1"]'); grab(pg, 'sq-map25')
+              pg.click('[data-sz="st"]'); grab(pg, 'st-map25')
+              pg.click('[data-sm="0"]'); pg.click('[data-sn="10"]'); grab(pg, 'st-table10')
+              pg.screenshot(path='shots/page.png')
+          P
+      - run: cd shots && git init -q && git checkout -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tmp-shots
