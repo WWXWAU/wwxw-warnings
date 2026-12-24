@@ -222,6 +222,40 @@ def overlay(rate, path, W=2200):
     Image.fromarray(lay, 'RGBA').save(path)
 
 
+def cells(slot, f, b13, b15, rate, tmp, area, path):
+    """Storm cells and growing storms for one frame (24 Dec, Tom: "show storm movement" + growing-storm test).
+    Against the frame 10 minutes earlier: optical flow gives each rain cell's movement; the earlier frame moved along
+    that flow gives each pixel's cloud-top cooling. Tops cooling 6 K or more in 10 minutes while still warmer than
+    -60 C = an updraft building (the cloud-top cooling idea used in satellite nowcasting), usually before lightning.
+    Writes {cells: [[lat, lng, km/h, toward deg, max mm/h, km2]], grow: [[lat, lng, K per 10 min, top C]]}."""
+    import cv2
+    t = dt.datetime.strptime(slot, '%Y%m%d_%H%M'); prev = (t - dt.timedelta(minutes=10)).strftime('%Y%m%d_%H%M')
+    p13, = load(prev, tmp, area, want_wv=False)
+    for x in glob.glob(os.path.join(tmp, '*' + prev + '*')): os.remove(x)
+    g = np.nan_to_num(p13, nan=300).astype(np.float32)
+    a = np.clip((300 - g) * 3, 0, 255).astype(np.uint8); b = np.clip((300 - f) * 3, 0, 255).astype(np.uint8)
+    flow = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, int(15 * SC), 5, 7, 1.5, 0)   # pixels per 10 min
+    ny, nx = f.shape; X, Y = np.meshgrid(np.arange(nx, dtype=np.float32), np.arange(ny, dtype=np.float32))
+    adv = cv2.remap(g, X - flow[..., 0], Y - flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    dT = cv2.GaussianBlur(f - adv, (0, 0), 1.0)
+    px_km = RES * 111.2
+    out = {'cells': [], 'grow': []}
+    n, lab, st, cen = cv2.connectedComponentsWithStats((cv2.GaussianBlur(rate, (0, 0), 1.0) >= 5).astype(np.uint8), 8)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < 25 * SC * SC: continue
+        m = lab == i; cx, cy = cen[i]; la = LAT0 - (cy + 0.5) * RES; lo = LON0 + (cx + 0.5) * RES
+        u, v = float(np.median(flow[..., 0][m])), float(np.median(flow[..., 1][m]))
+        e = u * px_km * math.cos(math.radians(la)) * 6; nn = -v * px_km * 6
+        out['cells'].append([round(la, 3), round(lo, 3), round(math.hypot(e, nn)), round((math.degrees(math.atan2(e, nn)) + 360) % 360), round(float(rate[m].max()), 1), round(st[i, cv2.CC_STAT_AREA] * px_km * px_km * math.cos(math.radians(la)))])
+    grow = (dT <= -6) & (f < 263) & (f > 213) & ((b13 - b15) < 4)
+    n, lab, st, cen = cv2.connectedComponentsWithStats(grow.astype(np.uint8), 8)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < 4 * SC * SC: continue
+        m = lab == i; cx, cy = cen[i]
+        out['grow'].append([round(LAT0 - (cy + 0.5) * RES, 3), round(LON0 + (cx + 0.5) * RES, 3), round(float(dT[m].min()), 1), round(float(f[m].min()) - 273.15)])
+    json.dump(out, open(path, 'w'), separators=(',', ':'))
+
+
 def frames(out, keep_h=6, back=7):
     """Frames for the /satradar/ page: OUT/frames/<slot>.png for every 10-min slot in the last hour not already there,
     then OUT/frames.json listing the last keep_h hours (older frames deleted)."""
@@ -234,21 +268,27 @@ def frames(out, keep_h=6, back=7):
     t = dt.datetime.strptime(last, '%Y%m%d_%H%M')
     # the newest slots first, then any gap in the last 24 hours (24 Dec: a 12-2 am gap), up to 12 of those a run
     want = [(t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back)]
-    gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not os.path.exists(os.path.join(fd, x + '.png'))]
+    done = lambda x: os.path.exists(os.path.join(fd, x + '.png')) and (os.path.exists(os.path.join(fd, x + '.json')) or x < (t - dt.timedelta(hours=6)).strftime('%Y%m%d_%H%M'))
+    gaps = [x for x in ((t - dt.timedelta(minutes=10 * k)).strftime('%Y%m%d_%H%M') for k in range(back, 144)) if not done(x)]   # missing frames, or (last 6 h) frames without movement yet
     for sl in want + gaps[:12]:
         pth = os.path.join(fd, sl + '.png')
-        if os.path.exists(pth): continue
+        if done(sl): continue
         try:
-            b13, b15, b08 = load(sl, tmp, area); rate, core, f = compute(b13, b15, b08); overlay(rate, pth); print('frame', sl)
+            b13, b15, b08 = load(sl, tmp, area); rate, core, f = compute(b13, b15, b08); overlay(rate, pth)
+            try: cells(sl, f, b13, b15, rate, tmp, area, os.path.join(fd, sl + '.json'))
+            except Exception as e: print('cells', sl, 'not made:', str(e)[:120])
+            print('frame', sl)
         except Exception as e: print('frame', sl, 'not made:', str(e)[:120])
         for x in glob.glob(os.path.join(tmp, '*' + sl + '*')): os.remove(x)
     cut = (t - dt.timedelta(hours=keep_h)).strftime('%Y%m%d_%H%M')
     have = sorted(os.path.basename(x)[:-4] for x in glob.glob(os.path.join(fd, '*.png')))
     for sl in have:
-        if sl < cut: os.remove(os.path.join(fd, sl + '.png'))
+        if sl < cut:
+            os.remove(os.path.join(fd, sl + '.png'))
+            if os.path.exists(os.path.join(fd, sl + '.json')): os.remove(os.path.join(fd, sl + '.json'))
     have = [sl for sl in have if sl >= cut]
     json.dump({'made': dt.datetime.now(AWST).isoformat(timespec='minutes'), 'bounds': [LON0, LAT1, LON1, LAT0],
-               'frames': [{'s': sl, 't': dt.datetime.strptime(sl, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc).isoformat()} for sl in have]},
+               'frames': [dict({'s': sl, 't': dt.datetime.strptime(sl, '%Y%m%d_%H%M').replace(tzinfo=dt.timezone.utc).isoformat()}, **({'c': 1} if os.path.exists(os.path.join(fd, sl + '.json')) else {})) for sl in have]},
               open(os.path.join(out, 'frames.json'), 'w'), separators=(',', ':'))
     print('frames kept', len(have))
 
