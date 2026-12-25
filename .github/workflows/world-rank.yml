@@ -13,7 +13,7 @@ concurrency: { group: world-rank, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,5 +26,6 @@ jobs:
           git reset -q
           python world/live.py wd/live-state.json.gz wd/world-live.json
           python world/days.py wd ${{ github.event.inputs.force == '1' && 'force' || '' }} || echo 'daily archive not updated this run'
+          timeout 15m python world/iem.py wd 30 || echo 'Iowa archive not updated this run'
           cd wd && git init -q -b world-data && git add -A . && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "world $(date -u +%m%d-%H%M)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-data

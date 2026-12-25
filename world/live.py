@@ -83,9 +83,30 @@ def main(state_p, out_p):
     print('odd temperatures blanked:', neighbours_ok(out, 3, 4, (5, 7, 8)))
     cont['AQ'] = 'AN'
     mdays(S, now, os.path.dirname(out_p) or '.')
+    today(S, now, os.path.dirname(out_p) or '.')
     json.dump(S, gzip.open(state_p, 'wt'), separators=(',', ':'))
     json.dump({'made': now, 'cont': cont, 'st': out}, open(out_p, 'w'), separators=(',', ':'))
     print('live: %d stations' % len(out))
+
+def today(S, now, d):
+    """25 Dec (Tom: "needs to update as the hours roll by"): each station's own local day so far (midnight by its
+    longitude to now), every half hour: d/today.json {made, st:[[id, name, cc, lat, lon, hi, lo, rain, snow, gust, where, last]]}."""
+    rows = []
+    for sid, a in S['obs'].items():
+        la, lo = a['ll']
+        if lo is None: continue
+        off = int(round(lo / 15.0)) * 60; s0 = (now + off) // 1440 * 1440 - off
+        r = [x for x in a['r'] if x[0] >= s0]
+        tt = [x[1] for x in r if x[1] is not None and -90 < x[1] < 60]
+        if not tt: continue
+        gs = [x[2] for x in r if x[2] is not None and 0 < x[2] < 160]
+        p6 = [x[7] for x in r if x[7] is not None and dt.datetime.utcfromtimestamp(x[0] * 60).hour % 6 == 0]
+        name, cc, stt = S['meta'].get(sid, [sid, '', '']); name = ' '.join(str(name).split())
+        rows.append([sid, name + (', ' + stt if stt and cc in ('US', 'CA') else ''), cc, round(la, 2), round(lo, 2), round(max(tt), 1), round(min(tt), 1),
+                     round(sum(p6) * 25.4, 1) if p6 else None, None, round(max(gs) * 1.852) if gs else None, PL.where(la, lo), r[-1][0]])
+    neighbours_ok(rows, 3, 4, (5, 6))
+    json.dump({'made': now, 'st': rows}, open(os.path.join(d, 'today.json'), 'w'), separators=(',', ':'))
+
 
 def mdays(S, now, d):
     """Daily highs, lows and top gusts from the airport reports, for each station's own local day (offset from its

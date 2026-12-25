@@ -145,6 +145,7 @@
       <div class="row" id="elRow"><span class="lab">Ranking</span></div>
       <div class="row" id="whenRow"><span class="lab">When</span>
         <button class="pill" data-when="now" type="button">Right now</button>
+        <button class="pill" data-when="today" type="button">Today so far</button>
         <button class="pill" data-when="24h" type="button">Last 24 hours</button>
         <select id="daySel" aria-label="A past day"><option value="">A past day…</option></select>
       </div>
@@ -192,17 +193,17 @@
 
     // Rankings: key into a row, high-first or low-first, unit, the words for the headline
     var EL = [
-      { id: 'hot',   n: 'Hottest',        f: { now: 'tn', '24h': 'hi', day: 'hi' }, desc: true,  u: '°C', head: { now: 'Hottest place right now', '24h': 'Hottest in the last 24 hours', day: 'Hottest on' }, bg: '#C2410C' },
-      { id: 'cold',  n: 'Coldest',        f: { now: 'tn', '24h': 'lo', day: 'lo' }, desc: false, u: '°C', head: { now: 'Coldest place right now', '24h': 'Coldest in the last 24 hours', day: 'Coldest on' }, bg: '#1D4ED8' },
-      { id: 'night', n: 'Warmest lows',   f: { '24h': 'lo', day: 'lo' },            desc: true,  u: '°C', head: { '24h': 'Warmest low in the last 24 hours', day: 'Warmest low on' }, bg: '#9A3412' },
-      { id: 'cday',  n: 'Coldest highs',  f: { '24h': 'hi', day: 'hi' },            desc: false, u: '°C', head: { '24h': 'Coldest high in the last 24 hours', day: 'Coldest high on' }, bg: '#1E3A8A' },
-      { id: 'gust',  n: 'Strongest gusts', f: { '24h': 'g', day: 'g' },             desc: true,  u: 'km/h', head: { '24h': 'Strongest gust in the last 24 hours', day: 'Strongest gust on' }, bg: '#6D28D9' },
-      { id: 'rain',  n: 'Wettest',        f: { '24h': 'r', day: 'r' },              desc: true,  u: 'mm', head: { '24h': 'Most rain in the last 24 hours', day: 'Most rain on' }, bg: '#0369A1' },
+      { id: 'hot',   n: 'Hottest',        f: { now: 'tn', today: 'hi', '24h': 'hi', day: 'hi' }, desc: true,  u: '°C', head: { now: 'Hottest place right now', today: 'Hottest today so far', '24h': 'Hottest in the last 24 hours', day: 'Hottest on' }, bg: '#C2410C' },
+      { id: 'cold',  n: 'Coldest',        f: { now: 'tn', today: 'lo', '24h': 'lo', day: 'lo' }, desc: false, u: '°C', head: { now: 'Coldest place right now', today: 'Coldest today so far', '24h': 'Coldest in the last 24 hours', day: 'Coldest on' }, bg: '#1D4ED8' },
+      { id: 'night', n: 'Warmest lows',   f: { today: 'lo', '24h': 'lo', day: 'lo' }, desc: true,  u: '°C', head: { today: 'Warmest low today so far', '24h': 'Warmest low in the last 24 hours', day: 'Warmest low on' }, bg: '#9A3412' },
+      { id: 'cday',  n: 'Coldest highs',  f: { today: 'hi', '24h': 'hi', day: 'hi' }, desc: false, u: '°C', head: { today: 'Coldest high today so far', '24h': 'Coldest high in the last 24 hours', day: 'Coldest high on' }, bg: '#1E3A8A' },
+      { id: 'gust',  n: 'Strongest gusts', f: { today: 'g', '24h': 'g', day: 'g' }, desc: true,  u: 'km/h', head: { today: 'Strongest gust today so far', '24h': 'Strongest gust in the last 24 hours', day: 'Strongest gust on' }, bg: '#6D28D9' },
+      { id: 'rain',  n: 'Wettest',        f: { today: 'r', '24h': 'r', day: 'r' }, desc: true,  u: 'mm', head: { today: 'Most rain today so far', '24h': 'Most rain in the last 24 hours', day: 'Most rain on' }, bg: '#0369A1' },
       { id: 'snow',  n: 'Deepest snow',   f: { day: 's' },                          desc: true,  u: 'cm', head: { day: 'Deepest snow on' }, bg: '#475569' }
     ];
-    var S = { el: 'hot', when: '24h', day: '', reg: '', cc: '', q: '', n: 50 };
+    var S = { el: 'hot', when: 'today', day: '', reg: '', cc: '', q: '', n: 50 };
     try { var sv = JSON.parse(localStorage.getItem('wwxw-world') || '{}'); ['el', 'when'].forEach(function (k) { if (sv[k]) S[k] = sv[k]; }); } catch (e) {}
-    var LIVE = null, CONT = {}, DAYS = {}, DAYCACHE = {}, rows = [], ranked = [], map = null, ready = false;
+    var TODAY = null, LIVE = null, CONT = {}, DAYS = {}, DAYCACHE = {}, rows = [], ranked = [], map = null, ready = false;
 
     // ---- colours: temperatures, rain, wind, snow
     var TC = [[-50, '#4c1d95'], [-30, '#5b21b6'], [-20, '#1e40af'], [-10, '#2563eb'], [0, '#60a5fa'], [10, '#5eead4'], [18, '#a3e635'], [25, '#facc15'], [30, '#fb923c'], [35, '#ef4444'], [40, '#b91c1c'], [45, '#7f1d1d']];
@@ -221,13 +222,13 @@
     function liveRows() {
       return LIVE.st.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], tn: s[5], ta: s[6], hi: s[7], lo: s[8], g: s[9], ga: s[10], r: s[11], pl: s[12] || '' }; });
     }
-    function toRows(list, src) { return list.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], s: s[8], g: s[9], pl: s[10] || '', src: src }; }); }
+    function toRows(list, src) { return list.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], s: s[8], g: s[9], pl: s[10] || '', ta: s[11], src: src }; }); }
     // a past day: our airport days, plus NOAA's stations that aren't the same place as an airport (within ~3 km)
     function dayRows(d, done) {
       if (DAYCACHE[d]) return done(DAYCACHE[d]);
-      var want = DAYS[d] || {}, got = {}, left = (want.m ? 1 : 0) + (want.g ? 1 : 0);
-      function fin() {
-        var a = got.m ? toRows(got.m.st, 'm') : [], b = got.g ? toRows(got.g.st, 'g') : [], grid = {};
+      var want = DAYS[d] || {}, got = {}, left = (want.m ? 1 : 0) + (want.g ? 1 : 0) + (want.i ? 1 : 0);
+      function fin() {   // Iowa's full day if we have it, else our own; NOAA's extra stations added
+        var a = got.i ? toRows(got.i.st, 'i') : got.m ? toRows(got.m.st, 'm') : [], b = got.g ? toRows(got.g.st, 'g') : [], grid = {};
         var key = function (la, lo) { return Math.round(la * 20) + ',' + Math.round(lo * 20); };
         a.forEach(function (r) { (grid[key(r.la, r.lng)] = grid[key(r.la, r.lng)] || []).push(r); });
         var out = a.slice();
@@ -241,7 +242,7 @@
         DAYCACHE[d] = out; done(out);
       }
       if (!left) return fin();
-      [['m', 'mdays/'], ['g', 'days/']].forEach(function (p) {
+      [['m', 'mdays/'], ['g', 'days/'], ['i', 'idays/']].forEach(function (p) {
         if (!want[p[0]]) return;
         fetch(RAW + p[1] + d + '.json' + bust()).then(function (r) { return r.json(); }).then(function (j) { got[p[0]] = j; }).catch(function () {}).then(function () { if (!--left) fin(); });
       });
@@ -280,7 +281,7 @@
     function go() {
       fixEl();
       if (S.when === 'day') dayRows(S.day, function (r) { rows = r; fillCc(); render(); });
-      else { rows = LIVE ? liveRows() : []; fillCc(); render(); }
+      else { rows = S.when === 'today' ? (TODAY ? toRows(TODAY.st, 't') : []) : LIVE ? liveRows() : []; fillCc(); render(); }
     }
     function render() {
       var e = elOf(S.el), w = wkey(), k = e.f[w];
@@ -312,7 +313,7 @@
         var pct = e.u === '°C' ? 12 + 88 * (r[k] - lo) / span : 100 * r[k] / (e.desc ? hi : 1);
         if (!e.desc) pct = 12 + 88 * (lo - r[k]) / (lo - hi || 1);
         var sub = esc(placeTxt(r));
-        if (w === 'now' && r.ta) sub += ' · ' + ago(r.ta);
+        if ((w === 'now' || w === 'today') && r.ta) sub += ' · ' + ago(r.ta);
         if (w === '24h' && k === 'g' && r.ga) sub += ' · ' + perth(r.ga);
         return '<li data-i="' + i + '"><div class="bar" style="width:' + Math.max(4, Math.min(100, pct)).toFixed(1) + '%"></div><span class="rk">' + (i + 1) + '</span><span class="fl">' + flag(r.cc) + '</span>'
           + '<span class="nm"><b>' + esc(r.nm) + '</b><span>' + sub + '</span></span><span class="v"><i style="--c:' + colour(S.el, r[k]) + '"></i>' + fmt(r[k], e.u) + '<small>' + e.u + '</small></span></li>';
@@ -323,6 +324,7 @@
       $('note').textContent = w === 'day'
         ? count + ' stations ranked for ' + fmtDay(S.day, true) + ' (each station\'s local day).'
         : w === 'now' ? count + ' stations, latest report from each (last 24 hours).'
+        : w === 'today' ? count + ' stations, each station\'s own day so far (its midnight to now), updated every half hour.'
         : count + ' stations, the 24 hours to ' + (LIVE ? perth(LIVE.made) : 'now') + '.';
       drawMap(); refreshShare();
     }
@@ -397,7 +399,7 @@
     function refreshShare() { if ($('share').hidden) return; clearTimeout(shareTimer); shareTimer = setTimeout(makeShare, 400); }
     function titleTxt() { var e = elOf(S.el), w = wkey(); return w === 'day' ? e.head.day + ' ' + fmtDay(S.day, true) : e.head[w]; }
     function whereTxt() { return S.cc ? cName(S.cc) : S.reg ? $('regSel').selectedOptions[0].textContent : 'The whole world'; }
-    function whenTxt() { return wkey() === 'day' ? 'Each station\'s local day' : LIVE ? 'To ' + perth(LIVE.made) : ''; }
+    function whenTxt() { return wkey() === 'day' ? 'Each station\'s local day' : wkey() === 'today' && TODAY ? 'Local day to ' + perth(TODAY.made) : LIVE ? 'To ' + perth(LIVE.made) : ''; }
     function snapMap(n, w, h) {   // the map fitted to the top n, numbered 1..n, as a canvas copy; the view goes back afterwards
       return new Promise(function (ok) {
         if (!map || !ready || !map.getLayer('stl')) return ok(null);
@@ -480,8 +482,7 @@
         if (cols === 2) { x.fillStyle = ln; x.fillRect(cw - 1, ty, 2, per * rh); }
         if (!rowsN.length) { x.fillStyle = mu; x.font = '500 24px Lexend, sans-serif'; x.textBaseline = 'middle'; x.fillText('Nothing to show for this choice.', 34, ty + 60); }
         x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
-        x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = tx; x.font = '700 ' + (story ? 22 : 18) + 'px Lexend, sans-serif'; x.fillText('westweatherwatchers.com/world', 30, H - FOOT / 2);
-        x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
+        x.textBaseline = 'middle'; x.textAlign = 'right';   /* 25 Dec (Tom): no website on the image */ x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
         x.fillText((wkey() === 'day' ? 'NOAA/NWS airport reports + GHCN-Daily' : 'Airport reports, NOAA/NWS') + (withMap ? ' · Map © OpenFreeMap, OSM' : ''), W - 30, H - FOOT / 2);
         c.toBlob(function (b) {
           SH.blob = b; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = URL.createObjectURL(b);
@@ -501,14 +502,20 @@
     function loadIdx() {
       return Promise.all([
         fetch(RAW + 'mdays.json' + bust()).then(function (r) { return r.json(); }).catch(function () { return { days: [] }; }),
-        fetch(RAW + 'days.json' + bust()).then(function (r) { return r.json(); }).catch(function () { return { days: [], cont: {} }; })
+        fetch(RAW + 'days.json' + bust()).then(function (r) { return r.json(); }).catch(function () { return { days: [], cont: {} }; }),
+        fetch(RAW + 'idays.json' + bust()).then(function (r) { return r.json(); }).catch(function () { return { days: [] }; })
       ]).then(function (a) {
-        a[0].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).m = 1; DAYS[d[0]].n += d[1]; });
-        a[1].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).g = 1; DAYS[d[0]].n += d[1]; });
+        a[2].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).i = 1; DAYS[d[0]].ni = d[1]; });
+        a[0].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).m = 1; DAYS[d[0]].nm = d[1]; });
+        a[1].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).g = 1; DAYS[d[0]].ng = d[1]; });
+        Object.keys(DAYS).forEach(function (k) { var x = DAYS[k]; x.n = (x.ni || x.nm || 0) + (x.ng || 0); });
         Object.keys(a[1].cont || {}).forEach(function (c) { if (!CONT[c]) CONT[c] = a[1].cont[c]; });
         var ds = Object.keys(DAYS).sort().reverse();
         $('daySel').innerHTML = '<option value="">A past day…</option>' + ds.map(function (d) { return '<option value="' + d + '">' + fmtDay(d) + ' · ' + DAYS[d].n.toLocaleString('en-AU') + ' stations</option>'; }).join('');
       });
+    }
+    function loadToday() {
+      return fetch(RAW + 'today.json' + bust()).then(function (r) { return r.json(); }).then(function (j) { TODAY = j; }).catch(function () {});
     }
     function loadLive() {
       return fetch(RAW + 'world-live.json' + bust()).then(function (r) { return r.json(); }).then(function (j) {
@@ -517,8 +524,8 @@
       }).catch(function () { $('stamp').textContent = 'Couldn\'t load the stations. Try again in a minute.'; });
     }
     startMap();
-    Promise.all([loadLive(), loadIdx()]).then(go);
-    setInterval(function () { if (S.when !== 'day') loadLive().then(go); }, 10 * 60000);
+    Promise.all([loadLive(), loadToday(), loadIdx()]).then(go);
+    setInterval(function () { if (S.when !== 'day') Promise.all([loadLive(), loadToday()]).then(go); }, 10 * 60000);
   })();
   </script>
 </body>
