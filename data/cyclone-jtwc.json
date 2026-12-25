@@ -1,38 +1,7 @@
 {
- "updated": "2026-12-25T13:50Z",
+ "updated": "2026-12-25T17:53Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
- "storms": [
-  {
-   "id": "08P",
-   "name": "Zita",
-   "kind": "Tropical Cyclone",
-   "warning": 7,
-   "issued": "2026-12-25T06:00:00Z",
-   "move": [
-    225,
-    3
-   ],
-   "pts": [
-    {
-     "h": 0,
-     "t": "2026-12-25T06:00:00Z",
-     "lat": -15.3,
-     "lng": 211.1,
-     "kt": 35,
-     "gust": 45
-    },
-    {
-     "h": 12,
-     "t": "2026-12-25T18:00:00Z",
-     "lat": -16.1,
-     "lng": 211.0,
-     "kt": 30,
-     "gust": 40
-    }
-   ],
-   "src": "https://www.metoc.navy.mil/jtwc/products/sh0827web.txt"
-  }
- ],
+ "storms": [],
  "invests": [
   {
    "id": "96P",
