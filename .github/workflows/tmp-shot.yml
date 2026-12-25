@@ -5,5 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sS --list-only ftp://ftp.bom.gov.au/anon/gen/fwo/ | grep -E "^ID(Q|D|W)6(02|50|52)[0-9]+" | sort | head -60
-          for f in IDQ65001 IDQ65002 IDD65001 IDQ65003; do echo "== $f"; curl -sS ftp://ftp.bom.gov.au/anon/gen/fwo/$f.xml 2>&1 | head -c 1200; echo; done
+          curl -sS ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ65002.xml -o q.xml
+          python3 - <<'P'
+          import xml.etree.ElementTree as ET
+          r = ET.parse('q.xml').getroot()
+          print('ID', r.findtext('.//amoc/identifier'), r.findtext('.//amoc/issue-time-utc'), r.findtext('.//amoc/product-type'))
+          el = [(e.get('type'), (e.text or '').strip()[:70]) for e in r.iter('element')]
+          print(len(el)); [print(a, '|', b) for a, b in el[:40]]
+          print([t.get('type') for t in r.iter('text')])
+          P
+          curl -sS --list-only ftp://ftp.bom.gov.au/anon/gen/fwo/ | grep -E "^ID(Q|D)6(50|02)" | sort | tr '\n' ' '
