@@ -1,0 +1,204 @@
+/* West WX Watchers — "share the top spots" image maker (25 Dec 2026, Tom: "I like this concept [the World page's map + table
+   image]. Have this possible to download on the Obs page and Rainfall page not just the table").
+   One panel for every page: Top 10 / Top 25, Square (1080×1080) / Story (1080×1920), Table / Map + table, a preview,
+   and Share (phones) / Download / Copy. The map is its own small map drawn off screen (land, sea, borders, states)
+   with the spots numbered, so it doesn't depend on what the page's own map is showing.
+
+   WWXW_TOP.open({
+     title: 'Hottest today',              // big header line
+     sub: 'Western Australia',            // where (shown with "Top N" and when)
+     when: 'Fri 25 Dec 3:40pm AWST',
+     colour: '#C2410C',                   // header colour
+     scale: 'temp' | 'rain' | 'wind' | 'plain',   // dot colours
+     unit: '°C',
+     credit: 'BoM, DPIRD & DWER stations',
+     file: 'WWXW-Hottest-today',          // file name start
+     logo: dataUri or url,                // light-on-dark logo
+     rows: function (n) { return [{ nm, pl, v, vt, la, lng }] }   // top n, best first; vt = value text (optional)
+   }) */
+(function () {
+  if (window.WWXW_TOP) return;
+  var TC = [[-50, '#4c1d95'], [-30, '#5b21b6'], [-20, '#1e40af'], [-10, '#2563eb'], [0, '#60a5fa'], [10, '#5eead4'], [18, '#a3e635'], [25, '#facc15'], [30, '#fb923c'], [35, '#ef4444'], [40, '#b91c1c'], [45, '#7f1d1d']];
+  var RC = [[0, '#bae6fd'], [5, '#38bdf8'], [15, '#2563eb'], [30, '#16a34a'], [60, '#eab308'], [100, '#ef4444'], [200, '#a21caf']];
+  var GC = [[0, '#a7f3d0'], [40, '#34d399'], [60, '#facc15'], [80, '#f97316'], [100, '#dc2626'], [130, '#9d174d']];
+  function step(sc, v) { var c = sc[0][1]; for (var i = 0; i < sc.length; i++) if (v >= sc[i][0]) c = sc[i][1]; return c; }
+  function dot(scale, v) { return scale === 'temp' ? step(TC, v) : scale === 'rain' ? step(RC, v) : scale === 'wind' ? step(GC, v) : '#0E7C86'; }
+  function fitText(x, t, w) { t = String(t == null ? '' : t); if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+  function isDark() { var t = document.documentElement.getAttribute('data-theme'); if (t) return t === 'dark'; try { return localStorage.getItem('wwxw-theme') === 'dark'; } catch (e) { return false; } }
+  function loadMapLib() {
+    return new Promise(function (ok) {
+      if (window.maplibregl) return ok(true);
+      var s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+      s.onload = function () { ok(!!window.maplibregl); }; s.onerror = function () { ok(false); }; document.head.appendChild(s);
+    });
+  }
+
+  // ---- the off-screen map, fitted to the spots, numbered 1..n
+  function snapMap(rows, w, h, dark, scale) {
+    return loadMapLib().then(function (have) {
+      if (!have) return null;
+      return new Promise(function (ok) {
+        var land = dark ? '#1B323B' : '#F3F6F4', water = dark ? '#0E2229' : '#C9E2EA', border = dark ? '#4E6E78' : '#9AAFB5', surf = dark ? '#16303A' : '#FFFFFF';
+        var div = document.createElement('div'); div.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + w + 'px;height:' + h + 'px';
+        document.body.appendChild(div);
+        var pts = rows.filter(function (r) { return r.la != null && r.lng != null; });
+        var fc = { type: 'FeatureCollection', features: pts.map(function (r, i) { return { type: 'Feature', properties: { i: i, l: String(i + 1), c: dot(scale, r.v) }, geometry: { type: 'Point', coordinates: [r.lng, r.la] } }; }).reverse() };
+        var small = rows.length > 10;
+        var m;
+        try {
+          m = new maplibregl.Map({ container: div, interactive: false, attributionControl: false, preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true }, pixelRatio: 2, fadeDuration: 0,
+            style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+              sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, st: { type: 'geojson', data: fc } },
+              layers: [
+                { id: 'bg', type: 'background', paint: { 'background-color': land } },
+                { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': water } },
+                { id: 'states', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['>=', ['get', 'admin_level'], 3], ['<=', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.6, 'line-dasharray': [3, 2] } },
+                { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.9 } },
+                { id: 'st', type: 'circle', source: 'st', paint: { 'circle-radius': small ? 9 : 12, 'circle-color': ['get', 'c'], 'circle-stroke-color': surf, 'circle-stroke-width': 1.6 } },
+                { id: 'stl', type: 'symbol', source: 'st', layout: { 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Bold'], 'text-size': small ? 10 : 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
+                  paint: { 'text-color': '#0b1a20', 'text-halo-color': 'rgba(255,255,255,.65)', 'text-halo-width': 0.7 } }
+              ] } });
+        } catch (e) { div.remove(); return ok(null); }
+        if (pts.length) {
+          var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
+          var span = Math.max(Math.abs(b.getEast() - b.getWest()), Math.abs(b.getNorth() - b.getSouth()));
+          if (span < 2) { var c = b.getCenter(); b = new maplibregl.LngLatBounds([c.lng - 1.2, c.lat - 1], [c.lng + 1.2, c.lat + 1]); }   // all close together: not too zoomed in
+          m.fitBounds(b, { padding: { top: 34, bottom: 34, left: 40, right: 40 }, maxZoom: 7.5, duration: 0 });
+        }
+        var done = false, fin = function () {
+          if (done) return; done = true;
+          var cv = null;
+          try { var mc = m.getCanvas(); cv = document.createElement('canvas'); cv.width = mc.width; cv.height = mc.height; cv.getContext('2d').drawImage(mc, 0, 0); } catch (e) { cv = null; }
+          try { m.remove(); } catch (e) {} div.remove(); ok(cv);
+        };
+        m.once('idle', function () { setTimeout(fin, 120); }); setTimeout(fin, 9000);
+      });
+    });
+  }
+
+  // ---- the picture
+  function draw(cfg, o) {
+    var rows = cfg.rows(o.n) || [], story = o.sz === 'st', withMap = o.m === 1, dark = isDark();
+    var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 214 : 132, FOOT = story ? 64 : 50, body = H - HEAD - FOOT;
+    var mapH = withMap ? Math.round(body * (story ? 0.42 : (o.n > 10 ? 0.40 : 0.45))) : 0;
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : Promise.resolve();
+    var logo = new Promise(function (ok) { if (!cfg.logo) return ok(null); var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = cfg.logo; });
+    return Promise.all([fonts, logo, withMap ? snapMap(rows, W / 2, mapH / 2, dark, cfg.scale) : null]).then(function (a) {
+      var LOGO = a[1], mapC = a[2];
+      var bg = dark ? '#16303A' : '#FFFFFF', alt = dark ? '#1B3843' : '#F2F7F8', tx = dark ? '#E2EEF0' : '#0E2A33', mu = dark ? '#9DB6BD' : '#4A6470', ln = dark ? '#28434D' : '#DCE6E9';
+      var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+      x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      x.fillStyle = cfg.colour || '#0E7C86'; x.fillRect(0, 0, W, HEAD);
+      x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      var lh = story ? 92 : 70, lw = LOGO ? LOGO.naturalWidth * lh / LOGO.naturalHeight : 0;
+      if (lw > 300) { lw = 300; lh = LOGO.naturalHeight * lw / LOGO.naturalWidth; }
+      if (LOGO) x.drawImage(LOGO, story ? 34 : W - lw - 30, story ? 22 : (HEAD - lh) / 2, lw, lh);
+      var line2 = [cfg.sub, 'Top ' + o.n, cfg.when].filter(Boolean).join('  ·  ');
+      if (story) {
+        x.font = '800 44px Lexend, sans-serif'; x.fillText(fitText(x, cfg.title, W - 70), 36, 168);
+        x.font = '500 22px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, line2, W - 70), 36, 198); x.globalAlpha = 1;
+      } else {
+        x.font = '800 38px Lexend, sans-serif'; x.fillText(fitText(x, cfg.title, W - lw - 80), 34, 62);
+        x.font = '500 20px Lexend, sans-serif'; x.globalAlpha = 0.9; x.fillText(fitText(x, line2, W - lw - 80), 34, 98); x.globalAlpha = 1;
+      }
+      if (withMap) {
+        x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(0, HEAD, W, mapH);
+        if (mapC) x.drawImage(mapC, 0, HEAD, W, mapH);
+        x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
+      }
+      var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && o.n > 10) ? 2 : 1;
+      var per = Math.ceil(o.n / cols), rh = story ? th / per : Math.min(th / per, 100), cw = W / cols;
+      var big = rh >= 58 && cols === 1, pad = 26, sc = Math.max(0.85, Math.min(story ? 1.9 : 1.35, rh / (big ? 70 : 38)));
+      rows.forEach(function (r, i) {
+        var col = Math.floor(i / per), j = i % per, x0 = col * cw, y = ty + j * rh, mid = y + rh / 2, TW = cw;
+        if (j % 2) { x.fillStyle = alt; x.fillRect(x0, y, TW, rh); }
+        var fz = function (n) { return Math.round(n * sc) + 'px'; };
+        x.fillStyle = i < 3 ? tx : mu; x.font = (big ? '800 ' + fz(26) : '700 ' + fz(17)) + ' Lexend, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+        var rkw = (big ? 34 : 26) * sc;
+        x.fillText(String(i + 1), x0 + pad + rkw, mid);
+        var nx = x0 + pad + rkw + (big ? 22 : 16) * sc, vx = x0 + TW - pad;
+        var vt = r.vt != null ? String(r.vt) : String(r.v), unit = cfg.unit || '';
+        x.textAlign = 'right'; x.font = '600 ' + (big ? fz(18) : fz(13)) + ' Lexend, sans-serif'; var uw = unit ? x.measureText(unit).width + 4 : 0; x.fillStyle = mu; if (unit) x.fillText(unit, vx, mid + (big ? 3 : 2) * sc);
+        x.font = (big ? '800 ' + fz(30) : '700 ' + fz(19)) + ' Lexend, sans-serif'; x.fillStyle = tx; x.fillText(vt, vx - uw, mid);
+        var vw = x.measureText(vt).width + uw;
+        x.fillStyle = dot(cfg.scale, r.v); x.beginPath(); x.arc(vx - vw - (big ? 16 : 12) * sc, mid, (big ? 8 : 6) * sc, 0, 7); x.fill();
+        x.textAlign = 'left'; var room = vx - vw - (big ? 34 : 24) * sc - nx;
+        if (big) {
+          x.fillStyle = tx; x.font = '600 ' + fz(23) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, r.pl ? mid - 12 * sc : mid);
+          if (r.pl) { x.fillStyle = mu; x.font = '400 ' + fz(17) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.pl, room), nx, mid + 15 * sc); }
+        } else if (cols === 2) {
+          x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.nm, room), nx, mid);
+        } else {
+          x.fillStyle = tx; x.font = '600 ' + fz(16) + ' Lexend, sans-serif'; var nm = fitText(x, r.nm, room * 0.7); x.fillText(nm, nx, mid);
+          if (r.pl) { var w1 = x.measureText(nm).width; x.fillStyle = mu; x.font = '400 ' + fz(14) + ' Lexend, sans-serif'; x.fillText(fitText(x, r.pl, room - w1 - 10), nx + w1 + 10, mid); }
+        }
+      });
+      if (cols === 2) { x.fillStyle = ln; x.fillRect(cw - 1, ty, 2, per * rh); }
+      if (!rows.length) { x.fillStyle = mu; x.font = '500 24px Lexend, sans-serif'; x.textBaseline = 'middle'; x.fillText('Nothing to show.', 34, ty + 60); }
+      x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
+      x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
+      x.fillText((cfg.credit || '') + (withMap ? (cfg.credit ? ' · ' : '') + 'Map © OpenFreeMap, OSM' : ''), W - 30, H - FOOT / 2);
+      return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
+    });
+  }
+
+  // ---- the panel
+  var css = '.wwxt-bg{position:fixed;inset:0;z-index:99999;background:rgba(8,20,24,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:13px/1.4 Lexend,"Segoe UI",Arial,sans-serif}'
+    + '.wwxt{background:var(--surface,#fff);color:var(--text,#0E2A33);border-radius:16px;width:min(440px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)}'
+    + '[data-theme=dark] .wwxt,.wwxt.dk{background:#16303A;color:#E2EEF0}'
+    + '.wwxt h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;align-items:center}.wwxt h3 button{margin-left:auto;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:inherit}'
+    + '.wwxt .r{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:5px 0}.wwxt .r b{width:54px;font-size:11.5px;font-weight:600;opacity:.75}'
+    + '.wwxt .p{border:1px solid #C9D8DC;background:transparent;color:inherit;border-radius:999px;padding:2px 10px;font:500 12px Lexend,"Segoe UI",Arial,sans-serif;cursor:pointer}'
+    + '.wwxt .p[aria-pressed=true]{background:#0E7C86;border-color:#0E7C86;color:#fff;font-weight:600}'
+    + '.wwxt img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:10px;border:1px solid #C9D8DC;margin:8px 0;min-height:80px;background:rgba(127,127,127,.08)}'
+    + '.wwxt .a{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.wwxt .g{border:0;background:#0E7C86;color:#fff;border-radius:999px;padding:5px 14px;font:600 12.5px Lexend,"Segoe UI",Arial,sans-serif;cursor:pointer}'
+    + '.wwxt .m{font-size:12px;opacity:.75}';
+  var O = { n: 10, sz: 'sq', m: 1 };
+  try { var sv = JSON.parse(localStorage.getItem('wwxw-topimg') || '{}'); if (sv.n) O.n = sv.n; if (sv.sz) O.sz = sv.sz; if (sv.m != null) O.m = sv.m; } catch (e) {}
+
+  function open(cfg) {
+    if (!document.getElementById('wwxt-css')) { var st = document.createElement('style'); st.id = 'wwxt-css'; st.textContent = css; document.head.appendChild(st); }
+    var bgd = document.createElement('div'); bgd.className = 'wwxt-bg';
+    bgd.innerHTML = '<div class="wwxt' + (isDark() ? ' dk' : '') + '" role="dialog" aria-label="Share image"><h3>Share image<button type="button" aria-label="Close">×</button></h3>'
+      + '<div class="r"><b>Show</b><button class="p" data-n="10">Top 10</button><button class="p" data-n="25">Top 25</button></div>'
+      + '<div class="r"><b>Size</b><button class="p" data-sz="sq">Square</button><button class="p" data-sz="st">Story</button></div>'
+      + '<div class="r"><b>Layout</b><button class="p" data-m="0">Table</button><button class="p" data-m="1">Map + table</button></div>'
+      + '<img alt="Preview of the image"><div class="a"><button class="g" data-act="share">Share</button><button class="g" data-act="dl">Download PNG</button><button class="g" data-act="copy">Copy</button><span class="m"></span></div></div>';
+    document.body.appendChild(bgd);
+    var box = bgd.firstChild, img = box.querySelector('img'), msg = box.querySelector('.m'), blob = null, url = null, busy = 0;
+    var touch = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    var inApp = false; try { inApp = sessionStorage.getItem('wwxwApp') === '1' || window.top !== window; } catch (e) { inApp = true; }
+    if (!touch || !navigator.share) box.querySelector('[data-act=share]').style.display = 'none';
+    if (!(navigator.clipboard && window.ClipboardItem) || touch) box.querySelector('[data-act=copy]').style.display = 'none';
+    function close() { if (url) URL.revokeObjectURL(url); bgd.remove(); }
+    bgd.addEventListener('click', function (e) { if (e.target === bgd) close(); });
+    box.querySelector('h3 button').onclick = close;
+    function mark() {
+      [].forEach.call(box.querySelectorAll('[data-n]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.n === O.n); });
+      [].forEach.call(box.querySelectorAll('[data-sz]'), function (b) { b.setAttribute('aria-pressed', b.dataset.sz === O.sz); });
+      [].forEach.call(box.querySelectorAll('[data-m]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.m === O.m); });
+    }
+    function make() {
+      mark(); try { localStorage.setItem('wwxw-topimg', JSON.stringify(O)); } catch (e) {}
+      var me = ++busy; msg.textContent = 'Making the image…'; blob = null;
+      draw(cfg, { n: O.n, sz: O.sz, m: O.m }).then(function (b) {
+        if (me !== busy) return; blob = b; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; msg.textContent = '';
+      }).catch(function () { if (me === busy) msg.textContent = 'Couldn\'t make the image.'; });
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n],[data-sz],[data-m],[data-act]'); if (!b) return;
+      if (b.dataset.n) O.n = +b.dataset.n; if (b.dataset.sz) O.sz = b.dataset.sz; if (b.dataset.m) O.m = +b.dataset.m;
+      if (!b.dataset.act) return make();
+      if (!blob) return;
+      var name = (cfg.file || 'WWXW-Top') + '-Top-' + O.n + (O.sz === 'st' ? '-Story' : '') + '.png';
+      var dl = function () { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); msg.textContent = inApp ? '' : 'Saved.'; };
+      if (b.dataset.act === 'dl') return dl();
+      if (b.dataset.act === 'copy') return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { msg.textContent = 'Copied. Paste it into a post.'; }, dl);
+      var f; try { f = new File([blob], name, { type: 'image/png' }); } catch (er) { return dl(); }
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'West WX Watchers' }).catch(function (er) { if (!er || er.name !== 'AbortError') dl(); });
+      else dl();
+    });
+    make();
+  }
+  window.WWXW_TOP = { open: open, draw: draw };
+})();
