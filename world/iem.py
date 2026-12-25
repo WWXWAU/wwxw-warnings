@@ -37,7 +37,7 @@ def day(networks, d):
         try: return n, json.loads(get(B + 'api/1/daily.geojson?network=%s&date=%s' % (n, d.isoformat())))['features']
         except Exception: return n, None
     rows, bad = [], 0
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(10) as ex:
         for n, feats in ex.map(one, networks):
             if feats is None: bad += 1; continue
             for ft in feats:
@@ -72,12 +72,16 @@ def main(d0, back=30):
     PL.load(os.path.join(d0, 'places.json.gz'))
     import live
     now = dt.datetime.utcnow(); today = now.date()
+    try: at = json.load(open(os.path.join(d0, 'idays.json'))).get('at', {})
+    except Exception: at = {}
     want = []
-    for k in (1, 2):   # fetched again until every time zone has finished that day (+ a margin)
-        dd = today - dt.timedelta(days=k)
-        if now < dt.datetime(dd.year, dd.month, dd.day) + dt.timedelta(days=1, hours=14) or not os.path.exists(os.path.join(out, dd.strftime('%Y%m%d') + '.json')): want.append(dd)
+    for k in (1, 2):   # fetched again every 3 h until every time zone has finished that day (+ a margin)
+        dd = today - dt.timedelta(days=k); key = dd.strftime('%Y%m%d')
+        have = os.path.exists(os.path.join(out, key + '.json'))
+        ended = dt.datetime(dd.year, dd.month, dd.day) + dt.timedelta(days=1, hours=14)
+        if not have or (at.get(key, 0) < (ended - dt.datetime(1970, 1, 1)).total_seconds() // 60 and time.time() // 60 - at.get(key, 0) > 180): want.append(dd)
     miss = [today - dt.timedelta(days=k) for k in range(3, back + 1) if not os.path.exists(os.path.join(out, (today - dt.timedelta(days=k)).strftime('%Y%m%d') + '.json'))]
-    want += miss[:5]   # backfill a few days a run
+    want += miss[:3]   # backfill a few days a run
     if not want: print('iem: nothing to do'); return
     N = nets()
     for dd in want:
@@ -85,12 +89,17 @@ def main(d0, back=30):
         live.neighbours_ok(rows, 3, 4, (5, 6))
         if len(rows) > 500:
             json.dump({'d': dd.strftime('%Y%m%d'), 'st': rows}, open(os.path.join(out, dd.strftime('%Y%m%d') + '.json'), 'w'), separators=(',', ':'))
+            at[dd.strftime('%Y%m%d')] = int(time.time() // 60); save_idx(d0, out, back, today, at)
         print('iem %s: %d stations (%d networks failed)' % (dd, len(rows), bad))
+    save_idx(d0, out, back, today, at)
+
+
+def save_idx(d0, out, back, today, at):   # after every day, so a run cut short still keeps what it got
     cut = (today - dt.timedelta(days=back + 1)).strftime('%Y%m%d')
     idx = []
     for f in sorted(os.listdir(out)):
         if f[:8] < cut: os.remove(os.path.join(out, f)); continue
         idx.append([f[:8], len(json.load(open(os.path.join(out, f)))['st'])])
-    json.dump({'made': int(time.time() // 60), 'days': idx}, open(os.path.join(d0, 'idays.json'), 'w'), separators=(',', ':'))
+    json.dump({'made': int(time.time() // 60), 'days': idx, 'at': {k: v for k, v in at.items() if k >= cut}}, open(os.path.join(d0, 'idays.json'), 'w'), separators=(',', ':'))
 
 if __name__ == '__main__': main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 30)
