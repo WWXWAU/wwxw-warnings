@@ -1,0 +1,9 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS -A "Mozilla/5.0" https://www.metoc.navy.mil/jtwc/rss/jtwc.rss | grep -oE "<title>[^<]*</title>|https://[^\"< ]*(sh96|sh05|sh06|sh07|tcfa|web)[^\"< ]*" | sort -u | head -30
+          for f in sh9626web.txt sh0526web.txt sh0626web.txt sh0726web.txt; do echo "== $f"; curl -sS -A "Mozilla/5.0" -o /tmp/f.txt -w "%{http_code}\n" https://www.metoc.navy.mil/jtwc/products/$f; head -c 1500 /tmp/f.txt; echo; done
