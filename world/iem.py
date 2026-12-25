@@ -82,7 +82,7 @@ def main(d0, back=30):
         ended = dt.datetime(dd.year, dd.month, dd.day) + dt.timedelta(days=1, hours=14)
         if not have or (at.get(key, 0) < (ended - dt.datetime(1970, 1, 1)).total_seconds() // 60 and time.time() // 60 - at.get(key, 0) > 180): want.append(dd)
     miss = [today - dt.timedelta(days=k) for k in range(3, back + 1) if not os.path.exists(os.path.join(out, (today - dt.timedelta(days=k)).strftime('%Y%m%d') + '.json'))]
-    want += miss[:3]   # backfill a few days a run
+    want += miss[:6]   # backfill a few days a run (~2 min a day)
     if not want: print('iem: nothing to do'); return
     N = nets()
     for dd in want:
