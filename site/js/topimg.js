@@ -137,7 +137,7 @@
       }
       if (withMap) {
         x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(0, HEAD, W, mapH);
-        if (mapC) { x.drawImage(mapC.c, 0, HEAD, W, mapH); markers(x, rows, mapC.at, 0, HEAD, W, mapH, o.n > 10 ? 17 : 22, cfg.scale, dark); }
+        if (mapC) { x.drawImage(mapC.c, 0, HEAD, W, mapH); markers(x, rows, mapC.at, 0, HEAD, W, mapH, story ? (o.n > 10 ? 22 : 28) : (o.n > 10 ? 17 : 22), cfg.scale, dark); }
         x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
       }
       var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && o.n > 10) ? 2 : 1;
