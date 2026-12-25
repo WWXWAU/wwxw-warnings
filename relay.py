@@ -290,6 +290,10 @@ def geojson(g):
 # system's number (01U) and name, the forecast positions to +72 h, the headline and discussion (with the chance of
 # it becoming a cyclone). Written to data/cyclone-bom.json; the cyclone page (Cyclones.gs) reads it.
 TC_TRACKS = ['IDW6028%d.xml' % i for i in range(1, 10)]
+# 26 Dec 2026 (Tom: the Bureau's track for Tropical Low 04U / Invest 96P near Cape York wasn't on our cyclone page): the
+# Queensland (Brisbane TCWC, IDQ65002.xml, ...) and Northern Territory (Darwin TCWC, IDD650xx.xml) track files have
+# the same layout as WA's. Only names in the FTP listing are downloaded, and only files with a track are used.
+TC_TRACKS += ['IDQ650%02d.xml' % i for i in range(2, 21)] + ['IDD650%02d.xml' % i for i in range(2, 21)]
 
 
 def tc_tracks(files):
