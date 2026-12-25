@@ -1,8 +1,0 @@
-name: tmp-shot
-on: workflow_dispatch
-jobs:
-  a:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for f in IDW10800 IDD10610 IDQ10810; do echo "== $f"; curl -sS ftp://ftp.bom.gov.au/anon/gen/fwo/$f.txt 2>&1 | head -c 900; echo; done
