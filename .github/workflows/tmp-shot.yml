@@ -1,0 +1,39 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -qq fonts-noto-color-emoji >/dev/null
+      - run: |
+          curl -sI https://westweatherwatchers.com/js/topimg.js | head -3
+          python - <<'P'
+          from playwright.sync_api import sync_playwright
+          import os, base64; os.makedirs('shots', exist_ok=True)
+          EX = 'https://script.google.com/macros/s/AKfycbyoxJApPxqA86gVVXen0USujHH7OAz3_nEwonfV-8j1G4pWAyKU7aIBRCRxsYZ5DcdJ/exec'
+          def frame(pg):
+              for f in pg.frames:
+                  if 'userCodeAppPanel' in f.url or 'googleusercontent' in f.url:
+                      try:
+                          if f.evaluate('!!document.body && document.body.innerHTML.length > 1000'): return f
+                      except Exception: pass
+              return pg.main_frame
+          def grab(f, nm):
+              f.wait_for_function("(()=>{const i=document.querySelector('.wwxt img');const m=document.querySelector('.wwxt .m');return i&&i.src.startsWith('blob:')&&m&&!m.textContent})()", timeout=30000)
+              d = f.evaluate("fetch(document.querySelector('.wwxt img').src).then(r=>r.blob()).then(b=>new Promise(o=>{const r=new FileReader();r.onload=()=>o(r.result);r.readAsDataURL(b)}))")
+              open('shots/%s.png' % nm, 'wb').write(base64.b64decode(d.split(',')[1]))
+          with sync_playwright() as p:
+              b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+              for nm, url, sel in (('rain', EX, '#rtShare'), ('obs', EX + '?page=obs', 'button[aria-label="Share the top spots as an image"]')):
+                  pg = b.new_page(viewport={'width': 1300, 'height': 900})
+                  pg.on('console', lambda m: print(nm, 'console', m.text[:200]) if m.type == 'error' else None)
+                  pg.goto(url, timeout=90000); pg.wait_for_timeout(15000)
+                  f = frame(pg); print(nm, 'frame', f.url[:80], 'WWXW_TOP', f.evaluate('!!window.WWXW_TOP'))
+                  f.click(sel); grab(f, nm + '-sq-map10')
+                  f.click('.wwxt [data-sz="st"]'); f.click('.wwxt [data-n="25"]'); grab(f, nm + '-st-map25')
+                  f.click('.wwxt [data-m="0"]'); f.click('.wwxt [data-sz="sq"]'); f.click('.wwxt [data-n="10"]'); grab(f, nm + '-sq-table10')
+                  pg.screenshot(path='shots/%s-panel.png' % nm)
+          P
+      - if: always()
+        run: cd shots && git init -q && git checkout -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tmp-shots
