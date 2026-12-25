@@ -182,6 +182,7 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="../js/topimg.js?v=3"></script>
   <script>
   (function () {
     var RAW = 'https://raw.githubusercontent.com/WWXWAU/wwxw-warnings/world-data/';
@@ -376,7 +377,16 @@
     }
     // ---- share image (24 Dec, Tom: "a copy button for the top 10 and 25 … the PNG table … the map with the top spots down the side")
     var SH = { n: 10, m: 0, sz: 'sq', busy: false, url: null, blob: null }, LOGO = new Image(); LOGO.src = '../brand/wwxw-logo-banner-dark.png';
-    $('shareBtn').addEventListener('click', function () { var p = $('share'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden); if (!p.hidden) makeShare(); });
+    $('shareBtn').addEventListener('click', function () {
+      if (window.WWXW_TOP) {   // 25 Dec: the site-wide share panel (same as Live Obs and Rainfall; close spots spread apart on the map)
+        var e = elOf(S.el), k = e.f[wkey()], list = ranked.slice();
+        return WWXW_TOP.open({ title: titleTxt(), sub: whereTxt(), when: whenTxt(), colour: e.bg, unit: e.u,
+          scale: e.u === '°C' ? 'temp' : e.u === 'mm' ? 'rain' : e.u === 'km/h' ? 'wind' : 'plain',
+          credit: wkey() === 'day' ? 'Iowa Mesonet / NOAA airport & WMO reports' : 'Airport reports, NOAA/NWS', logo: '../brand/wwxw-logo-banner-dark.png',
+          file: 'WWXW-World-' + e.n.replace(/\s+/g, '-'),
+          rows: function (n) { return list.slice(0, n).map(function (r) { return { nm: r.nm, pl: placeTxt(r), flag: flag(r.cc), v: r[k], vt: fmt(r[k], e.u), la: r.la, lng: r.lng }; }); } });
+      }
+      var p = $('share'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden); if (!p.hidden) makeShare(); });
     $('share').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-sn],[data-sm],[data-sz]'); if (!b) return; if (b.dataset.sz) SH.sz = b.dataset.sz;
       if (b.dataset.sn) SH.n = +b.dataset.sn; if (b.dataset.sm) SH.m = +b.dataset.sm; makeShare();

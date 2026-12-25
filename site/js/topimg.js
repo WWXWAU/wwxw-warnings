@@ -54,26 +54,56 @@
                 { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': water } },
                 { id: 'states', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['>=', ['get', 'admin_level'], 3], ['<=', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.6, 'line-dasharray': [3, 2] } },
                 { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.9 } },
-                { id: 'st', type: 'circle', source: 'st', paint: { 'circle-radius': small ? 9 : 12, 'circle-color': ['get', 'c'], 'circle-stroke-color': surf, 'circle-stroke-width': 1.6 } },
-                { id: 'stl', type: 'symbol', source: 'st', layout: { 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Bold'], 'text-size': small ? 10 : 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
-                  paint: { 'text-color': '#0b1a20', 'text-halo-color': 'rgba(255,255,255,.65)', 'text-halo-width': 0.7 } }
-              ] } });
+              ] } });   // the numbered markers are drawn afterwards, spread apart where they'd overlap (25 Dec)
         } catch (e) { div.remove(); return ok(null); }
         if (pts.length) {
           var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
           var span = Math.max(Math.abs(b.getEast() - b.getWest()), Math.abs(b.getNorth() - b.getSouth()));
           if (span < 2) { var c = b.getCenter(); b = new maplibregl.LngLatBounds([c.lng - 1.2, c.lat - 1], [c.lng + 1.2, c.lat + 1]); }   // all close together: not too zoomed in
-          m.fitBounds(b, { padding: { top: 34, bottom: 34, left: 40, right: 40 }, maxZoom: 7.5, duration: 0 });
+          m.fitBounds(b, { padding: { top: 40, bottom: 40, left: 46, right: 46 }, maxZoom: 7.5, duration: 0 });
         }
         var done = false, fin = function () {
           if (done) return; done = true;
           var cv = null;
-          try { var mc = m.getCanvas(); cv = document.createElement('canvas'); cv.width = mc.width; cv.height = mc.height; cv.getContext('2d').drawImage(mc, 0, 0); } catch (e) { cv = null; }
-          try { m.remove(); } catch (e) {} div.remove(); ok(cv);
+          var at = [];
+          try { var mc = m.getCanvas(); cv = document.createElement('canvas'); cv.width = mc.width; cv.height = mc.height; cv.getContext('2d').drawImage(mc, 0, 0);
+            rows.forEach(function (r) { if (r.la == null || r.lng == null) { at.push(null); return; } var q = m.project([r.lng, r.la]); at.push({ x: q.x / w, y: q.y / h }); }); } catch (e) { cv = null; }
+          try { m.remove(); } catch (e) {} div.remove(); ok(cv ? { c: cv, at: at } : null);
         };
         m.once('idle', function () { setTimeout(fin, 120); }); setTimeout(fin, 9000);
       });
     });
+  }
+
+  // ---- numbered markers, pushed apart until none overlap, each tied back to a small dot on its real spot
+  function markers(x, rows, at, X0, Y0, MW, MH, R, scale, dark) {
+    var P = [];
+    rows.forEach(function (r, i) { var a = at[i]; if (!a) return; var px = X0 + a.x * MW, py = Y0 + a.y * MH; P.push({ i: i, ox: px, oy: py, x: px, y: py, c: dot(scale, r.v) }); });
+    var gap = R * 2 + 3, lo = { x: X0 + R + 2, y: Y0 + R + 2 }, hi = { x: X0 + MW - R - 2, y: Y0 + MH - R - 2 };
+    for (var it = 0; it < 400; it++) {
+      var moved = false;
+      for (var a = 0; a < P.length; a++) for (var b = a + 1; b < P.length; b++) {
+        var p = P[a], q = P[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= gap) continue;
+        if (d < 0.01) { var ang = (b * 2.39996) % (2 * Math.PI); dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }   // exactly on top: split in a set direction
+        var push = (gap - d) / 2 + 0.3, ux = dx / d, uy = dy / d;
+        p.x -= ux * push; p.y -= uy * push; q.x += ux * push; q.y += uy * push; moved = true;
+      }
+      P.forEach(function (p) { p.x += (p.ox - p.x) * 0.02; p.y += (p.oy - p.y) * 0.02; p.x = Math.max(lo.x, Math.min(hi.x, p.x)); p.y = Math.max(lo.y, Math.min(hi.y, p.y)); });
+      if (!moved && it > 20) break;
+    }
+    var edge = dark ? '#16303A' : '#FFFFFF', line = dark ? 'rgba(226,238,240,.75)' : 'rgba(14,42,51,.7)';
+    P.forEach(function (p) {   // lines and real-spot dots first, under every marker
+      if (Math.hypot(p.x - p.ox, p.y - p.oy) < R * 0.6) return;
+      x.strokeStyle = line; x.lineWidth = 1.6; x.beginPath(); x.moveTo(p.ox, p.oy); x.lineTo(p.x, p.y); x.stroke();
+      x.fillStyle = line; x.beginPath(); x.arc(p.ox, p.oy, 3.2, 0, 7); x.fill();
+    });
+    P.slice().reverse().forEach(function (p) {   // number 1 drawn last, on top
+      x.fillStyle = p.c; x.strokeStyle = edge; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y, R, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = '#0b1a20'; x.font = '800 ' + Math.round(R * (p.i >= 9 ? 0.9 : 1.05)) + 'px Lexend, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(p.i + 1), p.x, p.y + 1);
+    });
+    x.textAlign = 'left';
   }
 
   // ---- the picture
@@ -107,7 +137,7 @@
       }
       if (withMap) {
         x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(0, HEAD, W, mapH);
-        if (mapC) x.drawImage(mapC, 0, HEAD, W, mapH);
+        if (mapC) { x.drawImage(mapC.c, 0, HEAD, W, mapH); markers(x, rows, mapC.at, 0, HEAD, W, mapH, o.n > 10 ? 17 : 22, cfg.scale, dark); }
         x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
       }
       var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && o.n > 10) ? 2 : 1;
@@ -121,6 +151,7 @@
         var rkw = (big ? 34 : 26) * sc;
         x.fillText(String(i + 1), x0 + pad + rkw, mid);
         var nx = x0 + pad + rkw + (big ? 22 : 16) * sc, vx = x0 + TW - pad;
+        if (r.flag) { x.textAlign = 'left'; x.font = fz(big ? 30 : 20) + ' "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(r.flag, nx - 4 * sc, mid + 1); nx += (big ? 46 : 32) * sc; }
         var vt = r.vt != null ? String(r.vt) : String(r.v), unit = cfg.unit || '';
         x.textAlign = 'right'; x.font = '600 ' + (big ? fz(18) : fz(13)) + ' Lexend, sans-serif'; var uw = unit ? x.measureText(unit).width + 4 : 0; x.fillStyle = mu; if (unit) x.fillText(unit, vx, mid + (big ? 3 : 2) * sc);
         x.font = (big ? '800 ' + fz(30) : '700 ' + fz(19)) + ' Lexend, sans-serif'; x.fillStyle = tx; x.fillText(vt, vx - uw, mid);
