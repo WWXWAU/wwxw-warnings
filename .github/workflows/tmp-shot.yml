@@ -1,0 +1,11 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS "https://mesonet.agron.iastate.edu/api/1/daily.geojson?network=AU__ASOS&date=2026-12-21" | head -c 1500; echo
+          curl -sS "https://mesonet.agron.iastate.edu/api/1/daily.json?network=AU__ASOS&date=2026-12-21" | head -c 800; echo
+          curl -sS "https://mesonet.agron.iastate.edu/geojson/networks.geojson" | python3 -c "
+          import json,sys;j=json.load(sys.stdin);ids=[f['properties'].get('id') or f.get('id') for f in j['features']];a=[i for i in ids if i and i.endswith('ASOS')];print(len(ids),len(a),a[:40])"
