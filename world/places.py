@@ -68,3 +68,18 @@ def where(lat, lon):
     if d < 15 or (t[5] >= 500000 and d < 35): return nm
     b = math.degrees(math.atan2((lon - t[2]) * math.cos(math.radians(lat)), lat - t[1])) % 360
     return '%d km %s of %s' % (round(d / 5) * 5 if d > 20 else round(d), ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][int((b + 22.5) // 45) % 8], nm)
+
+
+def country(lat, lon):
+    """ISO country of the nearest town (for networks that don't say which country a station is in)."""
+    if lat is None or lon is None or not _P: return ''
+    g = _grid(); best = None
+    for r in range(0, 4):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dy), abs(dx)) != r: continue
+                for t in g.get((int(lat // 1) + dy, int(lon // 1) + dx), []):
+                    d = _km(lat, lon, t[1], t[2])
+                    if best is None or d < best[0]: best = (d, t)
+        if best: break
+    return best[1][3] if best else ''

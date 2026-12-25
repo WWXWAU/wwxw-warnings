@@ -25,8 +25,11 @@ def cc_of(net):
     return 'US'                                                # US states (IA_ASOS, CA_ASOS = California)
 
 def nets():
+    """The airport networks (country__ASOS, US state _ASOS, Canadian province) and the worldwide WMO network (the
+    synoptic reports Ogimet uses). Not the 300-odd others (US co-op, road, farm, river gauges)."""
     j = json.loads(get(B + 'geojson/networks.geojson'))
-    return sorted({(f['properties'].get('id') or f.get('id')) for f in j['features']} - {None})
+    ids = {(f['properties'].get('id') or f.get('id')) for f in j['features']} - {None}
+    return ['WMO_BUFR_SRF'] + sorted(i for i in ids if i.endswith('ASOS'))
 
 def day(networks, d):
     f2c = lambda f: None if f is None else round((f - 32) * 5 / 9, 1)
@@ -48,8 +51,21 @@ def day(networks, d):
                 try: snow = round(float(p['snowd']) * 2.54) if p.get('snowd') not in (None, '') and float(p['snowd']) > 0 else None
                 except Exception: snow = None
                 g = p.get('max_gust'); g = round(g * 1.852) if g and 0 < g < 160 else None
-                rows.append([p['station'], ' '.join(str(p.get('name') or p['station']).split()), cc_of(n), round(la, 3), round(lo, 3), hi, lw, rain, snow, g, PL.where(la, lo)])
-    return rows, bad
+                cc = PL.country(la, lo) if n == 'WMO_BUFR_SRF' else cc_of(n)
+                nm = ' '.join(str(p.get('name') or p['station']).split()); nm = nm.title() if nm.isupper() else nm
+                rows.append([p['station'], nm, cc, round(la, 3), round(lo, 3), hi, lw, rain, snow, g, PL.where(la, lo)])
+    keep, grid = [], {}
+    for r in rows:
+        if r[3] is None or r[4] is None: continue
+        k = (round(r[3] * 20), round(r[4] * 20)); twin = None
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for q in grid.get((k[0] + dy, k[1] + dx), []):
+                    if twin is None and abs(q[3] - r[3]) < 0.03 and abs(q[4] - r[4]) < 0.04: twin = q
+        if twin is None: grid.setdefault(k, []).append(r); keep.append(r); continue
+        for i in (5, 6, 7, 8, 9):   # same place twice: fill gaps in the first from the second
+            if twin[i] is None and r[i] is not None: twin[i] = r[i]
+    return keep, bad
 
 def main(d0, back=30):
     out = os.path.join(d0, 'idays'); os.makedirs(out, exist_ok=True)
@@ -61,7 +77,7 @@ def main(d0, back=30):
         dd = today - dt.timedelta(days=k)
         if now < dt.datetime(dd.year, dd.month, dd.day) + dt.timedelta(days=1, hours=14) or not os.path.exists(os.path.join(out, dd.strftime('%Y%m%d') + '.json')): want.append(dd)
     miss = [today - dt.timedelta(days=k) for k in range(3, back + 1) if not os.path.exists(os.path.join(out, (today - dt.timedelta(days=k)).strftime('%Y%m%d') + '.json'))]
-    want += miss[:8]   # backfill a few days a run
+    want += miss[:5]   # backfill a few days a run
     if not want: print('iem: nothing to do'); return
     N = nets()
     for dd in want:
