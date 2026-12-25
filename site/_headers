@@ -2,3 +2,8 @@
 # Members' pages: the browser (and the app's web view) checks for a newer copy each time, so changes show at once.
 /plus/*
   Cache-Control: no-cache
+
+# Shared scripts and the share-image basemap (25 Dec 2026): readable from the Rainfall / Live Obs pages (served by Google), cached a day
+/js/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400

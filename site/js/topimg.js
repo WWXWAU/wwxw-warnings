@@ -33,45 +33,46 @@
     });
   }
 
-  // ---- the off-screen map, fitted to the spots, numbered 1..n
-  function snapMap(rows, w, h, dark, scale) {
-    return loadMapLib().then(function (have) {
-      if (!have) return null;
-      return new Promise(function (ok) {
-        var land = dark ? '#1B323B' : '#F3F6F4', water = dark ? '#0E2229' : '#C9E2EA', border = dark ? '#4E6E78' : '#9AAFB5', surf = dark ? '#16303A' : '#FFFFFF';
-        var div = document.createElement('div'); div.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + w + 'px;height:' + h + 'px';
-        document.body.appendChild(div);
-        var pts = rows.filter(function (r) { return r.la != null && r.lng != null; });
-        var fc = { type: 'FeatureCollection', features: pts.map(function (r, i) { return { type: 'Feature', properties: { i: i, l: String(i + 1), c: dot(scale, r.v) }, geometry: { type: 'Point', coordinates: [r.lng, r.la] } }; }).reverse() };
-        var small = rows.length > 10;
-        var m;
-        try {
-          m = new maplibregl.Map({ container: div, interactive: false, attributionControl: false, preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true }, pixelRatio: 2, fadeDuration: 0,
-            style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-              sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, st: { type: 'geojson', data: fc } },
-              layers: [
-                { id: 'bg', type: 'background', paint: { 'background-color': land } },
-                { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': water } },
-                { id: 'states', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['>=', ['get', 'admin_level'], 3], ['<=', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.6, 'line-dasharray': [3, 2] } },
-                { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': border, 'line-width': 0.9 } },
-              ] } });   // the numbered markers are drawn afterwards, spread apart where they'd overlap (25 Dec)
-        } catch (e) { div.remove(); return ok(null); }
-        if (pts.length) {
-          var b = new maplibregl.LngLatBounds(); pts.forEach(function (r) { b.extend([r.lng, r.la]); });
-          var span = Math.max(Math.abs(b.getEast() - b.getWest()), Math.abs(b.getNorth() - b.getSouth()));
-          if (span < 2) { var c = b.getCenter(); b = new maplibregl.LngLatBounds([c.lng - 1.2, c.lat - 1], [c.lng + 1.2, c.lat + 1]); }   // all close together: not too zoomed in
-          m.fitBounds(b, { padding: { top: 40, bottom: 40, left: 46, right: 46 }, maxZoom: 7.5, duration: 0 });
-        }
-        var done = false, fin = function () {
-          if (done) return; done = true;
-          var cv = null;
-          var at = [];
-          try { var mc = m.getCanvas(); cv = document.createElement('canvas'); cv.width = mc.width; cv.height = mc.height; cv.getContext('2d').drawImage(mc, 0, 0);
-            rows.forEach(function (r) { if (r.la == null || r.lng == null) { at.push(null); return; } var q = m.project([r.lng, r.la]); at.push({ x: q.x / w, y: q.y / h }); }); } catch (e) { cv = null; }
-          try { m.remove(); } catch (e) {} div.remove(); ok(cv ? { c: cv, at: at } : null);
-        };
-        m.once('idle', function () { setTimeout(fin, 120); }); setTimeout(fin, 9000);
-      });
+  // ---- the map: drawn straight onto a canvas from a small coastline / border file (site/js/basemap.json, Natural Earth,
+  // public domain). 25 Dec (Tom: "speed it up making image"): no map engine, no tiles to download, so it's near instant.
+  var BASE_URL = (function () { try { var s = document.currentScript && document.currentScript.src; if (s) return s.replace(/topimg\.js.*$/, 'basemap.json'); } catch (e) {} return 'https://westweatherwatchers.com/js/basemap.json'; })();
+  var baseP = null;
+  function base() {
+    if (!baseP) baseP = fetch(BASE_URL).then(function (r) { return r.json(); }).then(function (j) {
+      var dec = function (list) { return list.map(function (e) { var out = [], x = e[0], y = e[1]; out.push([x / j.s, y / j.s]); for (var i = 2; i < e.length; i += 2) { x += e[i]; y += e[i + 1]; out.push([x / j.s, y / j.s]); } return out; }); };
+      return { land: dec(j.land), b0: dec(j.b0), b1: dec(j.b1) };
+    }).catch(function () { baseP = null; return null; });
+    return baseP;
+  }
+  base();   // fetch it as soon as the page loads, so the first image is quick too
+  var mercY = function (la) { la = Math.max(-85, Math.min(85, la)); return Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)); };
+  function snapMap(rows, w, h, dark) {
+    w *= 2; h *= 2;   // callers pass half size (the old map's pixel ratio 2)
+    return base().then(function (B) {
+      var land = dark ? '#1B323B' : '#F3F6F4', water = dark ? '#0E2229' : '#C9E2EA', border = dark ? '#4E6E78' : '#9AAFB5', coast = dark ? '#2C4954' : '#B5CBD1';
+      var pts = rows.filter(function (r) { return r.la != null && r.lng != null; });
+      var x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+      pts.forEach(function (r) { x0 = Math.min(x0, r.lng); x1 = Math.max(x1, r.lng); y0 = Math.min(y0, r.la); y1 = Math.max(y1, r.la); });
+      if (!pts.length) { x0 = -170; x1 = 190; y0 = -55; y1 = 75; }
+      var minSpan = 2.6; if (x1 - x0 < minSpan) { var cx = (x0 + x1) / 2; x0 = cx - minSpan / 2; x1 = cx + minSpan / 2; }
+      if (y1 - y0 < minSpan * 0.8) { var cy = (y0 + y1) / 2; y0 = cy - minSpan * 0.4; y1 = cy + minSpan * 0.4; }
+      var pad = 50, X = function (lo) { return lo * Math.PI / 180; }, mx0 = X(x0), mx1 = X(x1), my0 = mercY(y0), my1 = mercY(y1);
+      var k = Math.min((w - 2 * pad) / Math.max(mx1 - mx0, 1e-6), (h - 2 * pad) / Math.max(my1 - my0, 1e-6));
+      var maxK = (w / (X(4)));  k = Math.min(k, maxK);   // never closer than ~4 degrees across
+      var cxm = (mx0 + mx1) / 2, cym = (my0 + my1) / 2;
+      var px = function (lo, la) { return [w / 2 + (X(lo) - cxm) * k, h / 2 - (mercY(la) - cym) * k]; };
+      var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+      x.fillStyle = water; x.fillRect(0, 0, w, h);
+      if (B) {
+        var path = function (ring, shift) { for (var i = 0; i < ring.length; i++) { var q = px(ring[i][0] + shift, ring[i][1]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } };
+        var shifts = [0]; if (x1 > 170) shifts.push(360); if (x0 < -170) shifts.push(-360);
+        x.fillStyle = land; x.strokeStyle = coast; x.lineWidth = 1.2; x.beginPath();
+        shifts.forEach(function (sh) { B.land.forEach(function (r) { path(r, sh); x.closePath(); }); }); x.fill(); x.stroke();
+        x.strokeStyle = border; x.setLineDash([7, 5]); x.lineWidth = 1.2; x.beginPath(); shifts.forEach(function (sh) { B.b1.forEach(function (r) { path(r, sh); }); }); x.stroke();
+        x.setLineDash([]); x.lineWidth = 1.8; x.beginPath(); shifts.forEach(function (sh) { B.b0.forEach(function (r) { path(r, sh); }); }); x.stroke();
+      }
+      var at = rows.map(function (r) { if (r.la == null || r.lng == null) return null; var q = px(r.lng, r.la); return { x: q[0] / w, y: q[1] / h }; });
+      return { c: c, at: at };
     });
   }
 
@@ -117,7 +118,7 @@
     var mapH = withMap ? Math.round(body * (story ? 0.42 : (o.n > 10 ? 0.40 : 0.45))) : 0;
     var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : Promise.resolve();
     var logo = new Promise(function (ok) { if (!cfg.logo) return ok(null); var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = cfg.logo; });
-    return Promise.all([fonts, logo, withMap ? snapMap(rows, W / 2, mapH / 2, dark, cfg.scale) : null]).then(function (a) {
+    return Promise.all([fonts, logo, withMap ? snapMap(rows, W / 2, mapH / 2, dark) : null]).then(function (a) {
       var LOGO = a[1], mapC = a[2];
       var bg = dark ? '#16303A' : '#FFFFFF', alt = dark ? '#1B3843' : '#F2F7F8', tx = dark ? '#E2EEF0' : '#0E2A33', mu = dark ? '#9DB6BD' : '#4A6470', ln = dark ? '#28434D' : '#DCE6E9';
       var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
@@ -172,7 +173,7 @@
       if (!rows.length) { x.fillStyle = mu; x.font = '500 24px Lexend, sans-serif'; x.textBaseline = 'middle'; x.fillText('Nothing to show.', 34, ty + 60); }
       x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
       x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
-      x.fillText((cfg.credit || '') + (withMap ? (cfg.credit ? ' · ' : '') + 'Map © OpenFreeMap, OSM' : ''), W - 30, H - FOOT / 2);
+      x.fillText((cfg.credit || '') + (withMap ? (cfg.credit ? ' · ' : '') + 'Map: Natural Earth' : ''), W - 30, H - FOOT / 2);
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
     });
   }
