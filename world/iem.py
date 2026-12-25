@@ -74,6 +74,7 @@ def main(d0, back=30):
     now = dt.datetime.utcnow(); today = now.date()
     try: at = json.load(open(os.path.join(d0, 'idays.json'))).get('at', {})
     except Exception: at = {}
+    save_idx(d0, out, back, today, at)   # list what's already here first, in case the run is cut short
     want = []
     for k in (1, 2):   # fetched again every 3 h until every time zone has finished that day (+ a margin)
         dd = today - dt.timedelta(days=k); key = dd.strftime('%Y%m%d')
