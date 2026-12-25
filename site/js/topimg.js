@@ -78,7 +78,11 @@
 
   // ---- the picture
   function draw(cfg, o) {
-    var rows = cfg.rows(o.n) || [], story = o.sz === 'st', withMap = o.m === 1, dark = isDark();
+    var seen = [], rows = (cfg.rows(o.n * 2) || []).filter(function (r) {   // the same station from two networks (same name, same place) once
+      var nm = String(r.nm || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (seen.some(function (q) { return q.nm === nm && Math.abs(q.la - r.la) < 0.05 && Math.abs(q.lng - r.lng) < 0.05; })) return false;
+      seen.push({ nm: nm, la: r.la, lng: r.lng }); return true;
+    }).slice(0, o.n), story = o.sz === 'st', withMap = o.m === 1, dark = isDark();
     var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 214 : 132, FOOT = story ? 64 : 50, body = H - HEAD - FOOT;
     var mapH = withMap ? Math.round(body * (story ? 0.42 : (o.n > 10 ? 0.40 : 0.45))) : 0;
     var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : Promise.resolve();
