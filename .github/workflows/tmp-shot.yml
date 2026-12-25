@@ -1,0 +1,9 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS --list-only ftp://ftp.bom.gov.au/anon/gen/fwo/ | grep -E "^ID(Q|D|W)6(02|50|52)[0-9]+" | sort | head -60
+          for f in IDQ65001 IDQ65002 IDD65001 IDQ65003; do echo "== $f"; curl -sS ftp://ftp.bom.gov.au/anon/gen/fwo/$f.xml 2>&1 | head -c 1200; echo; done
