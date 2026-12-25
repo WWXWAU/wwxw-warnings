@@ -510,7 +510,7 @@
         a[1].days.forEach(function (d) { (DAYS[d[0]] = DAYS[d[0]] || { n: 0 }).g = 1; DAYS[d[0]].ng = d[1]; });
         Object.keys(DAYS).forEach(function (k) { var x = DAYS[k]; x.n = (x.ni || x.nm || 0) + (x.ng || 0); });
         Object.keys(a[1].cont || {}).forEach(function (c) { if (!CONT[c]) CONT[c] = a[1].cont[c]; });
-        var ds = Object.keys(DAYS).sort().reverse();
+        var ds = Object.keys(DAYS).filter(function (d) { return DAYS[d].i || DAYS[d].m; }).sort().reverse();   // NOAA-only days are mostly US: worldwide days only
         $('daySel').innerHTML = '<option value="">A past day…</option>' + ds.map(function (d) { return '<option value="' + d + '">' + fmtDay(d) + ' · ' + DAYS[d].n.toLocaleString('en-AU') + ' stations</option>'; }).join('');
       });
     }
