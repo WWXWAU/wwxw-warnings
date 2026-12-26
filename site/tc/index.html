@@ -344,7 +344,32 @@
         if (o.bom) {
           (o.bom.cone || []).forEach(function (poly) { F.push({ type: 'Feature', properties: { k: o.key, kind: 'cone' }, geometry: { type: 'Polygon', coordinates: [poly.map(function (c) { return [lng(c[0]), c[1]]; })] } }); });
           F.push({ type: 'Feature', properties: { k: o.key, kind: 'bomline' }, geometry: { type: 'LineString', coordinates: o.bom.pts.map(function (p) { return [lng(p.lng), p.lat]; }) } });
-          o.bom.pts.forEach(function (p, i) { F.push({ type: 'Feature', properties: { k: o.key, kind: 'bompt', c: css('--' + CATS[catBom(p.cat)]), r: i ? 5 : 8, lab: i === 0 ? '' : (p.h % 24 === 0 ? when(p.t) : ''), tip: '<b>Bureau</b> · ' + when(p.t, true) + '<br>' + cap(p.cat || '') + (p.acc ? '<br>Position within ' + p.acc + ' km' : '') }, geometry: { type: 'Point', coordinates: [lng(p.lng), p.lat] } }); });
+          // 26 Dec (Tom: "more details of pressures and speed"): every 24 h and every change of category, the
+          // category's gust range (Bureau scale), a typical pressure for it (estimate: the Bureau's track gives none)
+          // and how fast it is moving; now: the Bureau's own winds, gusts, pressure and movement
+          var GU = ['gusts under 90 km/h', 'gusts 90–124 km/h', 'gusts 125–164 km/h', 'gusts 165–224 km/h', 'gusts 225–279 km/h', 'gusts over 280 km/h'];
+          var HP = [998, 987, 977, 962, 942, 920];
+          var inten = String(o.bom.intensity || ''), sw = inten.match(/sustained winds[^0-9]*(\d+) kilometres/i), gw = inten.match(/gusts to (\d+) kilometres/i), hp = inten.match(/(\d{3,4}) ?hPa/i);
+          var mv = String(o.bom.movement || '').replace(/ kilometres per hour/i, ' km/h');
+          var compass = function (d) { return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; };
+          var motion = function (a, b) {
+            if (!a || !b || !a.t || !b.t) return '';
+            var hrs = (new Date(b.t) - new Date(a.t)) / 3600000; if (!(hrs > 0)) return '';
+            var dy = (b.lat - a.lat) * 111.2, dx = (lng(b.lng) - lng(a.lng)) * 111.2 * Math.cos(a.lat * Math.PI / 180);
+            var sp = Math.sqrt(dx * dx + dy * dy) / hrs; if (sp < 3) return 'slow-moving';
+            return 'moving ' + compass(Math.atan2(dx, dy) * 180 / Math.PI) + ' ' + Math.round(sp / 5) * 5 + ' km/h';
+          };
+          o.bom.pts.forEach(function (p, i) {
+            var c = catBom(p.cat), cn = c >= 1 ? 'Cat ' + c : 'Tropical low', prev = o.bom.pts[i - 1], next = o.bom.pts[i + 1];
+            var change = i > 0 && catBom(prev.cat) !== c, mo = motion(prev || p, prev ? p : next);
+            var lab = '';
+            if (i === 0) lab = 'Now · ' + cn + '\n' + (sw ? 'winds ' + sw[1] + ', ' : '') + (gw ? 'gusts ' + gw[1] + ' km/h' : GU[c] || '') + (hp ? ' · ' + hp[1] + ' hPa' : '') + (mv ? '\n' + mv.replace(/^(\w)/, function (m) { return m.toUpperCase(); }) : '');
+            else if (p.h % 24 === 0 || change || i === o.bom.pts.length - 1) lab = when(p.t) + ' · ' + cn + '\n' + (GU[c] || '') + ' · ~' + HP[c] + ' hPa' + (mo ? '\n' + mo : '');
+            var tip = '<b>Bureau</b> · ' + when(p.t, true) + '<br>' + cn + ' (' + (GU[c] || '') + ')' + (i === 0 && hp ? '<br>' + hp[1] + ' hPa' : '<br>About ' + HP[c] + ' hPa (typical for the category; estimate)')
+              + (mo ? '<br>' + mo.charAt(0).toUpperCase() + mo.slice(1) : '') + (p.acc ? '<br>Position within ' + p.acc + ' km' : '');
+            if (i === 0 && sw) tip += '<br>Now: winds ' + sw[1] + ' km/h' + (gw ? ', gusts ' + gw[1] + ' km/h' : '') + (mv ? ', ' + mv : '');
+            F.push({ type: 'Feature', properties: { k: o.key, kind: 'bompt', c: css('--' + CATS[c]), r: i ? 5 : 8, lab: lab, tip: tip }, geometry: { type: 'Point', coordinates: [lng(p.lng), p.lat] } });
+          });
         }
         if (o.jtwc) {
           F.push({ type: 'Feature', properties: { k: o.key, kind: 'jline' }, geometry: { type: 'LineString', coordinates: o.jtwc.pts.map(function (p) { return [lng(p.lng), p.lat]; }) } });
@@ -417,7 +442,7 @@
       map.addLayer({ id: 'now', type: 'symbol', source: 'tc', filter: ['==', ['get', 'kind'], 'now'],
         layout: { 'icon-image': ['get', 'icon'], 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
       map.addLayer({ id: 'labs', type: 'symbol', source: 'tc', filter: ['all', ['match', ['get', 'kind'], ['bompt', 'jpt', 'mpt'], true, false], ['!=', ['get', 'lab'], '']],
-        layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-offset': [0.9, 0], 'text-anchor': 'left', 'text-optional': true },
+        layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-offset': [0.9, 0], 'text-anchor': 'left', 'text-justify': 'left', 'text-max-width': 24, 'text-line-height': 1.15, 'text-optional': true },
         paint: { 'text-color': css('--text'), 'text-halo-color': halo, 'text-halo-width': 1.5 } });
       map.addLayer({ id: 'names', type: 'symbol', source: 'tc', filter: ['match', ['get', 'kind'], ['name', 'inv'], true, false],
         layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, -1.6], 'text-anchor': 'bottom', 'text-allow-overlap': false },
