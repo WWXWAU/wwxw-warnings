@@ -1,0 +1,39 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json, urllib.request, math
+          pts = [('Southern Cross',-31.23,119.33),('Koolyanobbing',-30.83,119.53),('Marvel Loch',-31.47,119.48),('Kalgoorlie',-30.75,121.47),('Kambalda',-31.2,121.66),('Norseman',-32.2,121.78),('Merredin',-31.48,118.28),('Hyden',-32.45,118.86)]
+          H = 'cape,lifted_index,convective_inhibition,total_column_integrated_water_vapour,temperature_2m,dew_point_2m,temperature_850hPa,dew_point_850hPa,temperature_700hPa,temperature_500hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_10m,wind_direction_10m,wind_gusts_10m,freezing_level_height,precipitation,cloud_cover'
+          lat = ','.join(str(p[1]) for p in pts); lon = ','.join(str(p[2]) for p in pts)
+          for m in ('ecmwf_ifs025', 'gfs_seamless', 'bom_access_global'):
+              u = 'https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=%s&models=%s&timezone=Australia%%2FPerth&start_date=2026-12-27&end_date=2026-12-27&wind_speed_unit=kn' % (lat, lon, H, m)
+              try: J = json.loads(urllib.request.urlopen(u, timeout=60).read())
+              except Exception as e: print(m, 'ERR', e); continue
+              if isinstance(J, dict): J = [J]
+              print('=====', m)
+              for (nm, la, lo), j in zip(pts, J):
+                  h = j['hourly']; T = h['time']
+                  def g(k, i):
+                      v = h.get(k); return None if not v else v[i]
+                  # daytime summary 10am-8pm
+                  idx = [i for i, t in enumerate(T) if 10 <= int(t[11:13]) <= 20]
+                  cape = [(g('cape', i) or 0, T[i][11:16]) for i in idx]; mc = max(cape)
+                  i0 = T.index(mc[1] and [t for t in T if t[11:16] == mc[1]][0])
+                  pw = g('total_column_integrated_water_vapour', i0); t7, t5, t85 = g('temperature_700hPa', i0), g('temperature_500hPa', i0), g('temperature_850hPa', i0)
+                  lr75 = (t7 - t5) / 2.6 if t7 is not None and t5 is not None else None   # ~2.6 km between 700 and 500 hPa
+                  lr85_5 = (t85 - t5) / 4.2 if t85 is not None and t5 is not None else None
+                  u8 = lambda s, d: (-s * math.sin(math.radians(d)), -s * math.cos(math.radians(d)))
+                  a = u8(g('wind_speed_10m', i0) or 0, g('wind_direction_10m', i0) or 0); b = u8(g('wind_speed_500hPa', i0) or 0, g('wind_direction_500hPa', i0) or 0)
+                  shear = math.hypot(b[0] - a[0], b[1] - a[1])
+                  rain = sum((g('precipitation', i) or 0) for i in range(len(T)))
+                  gust = max((g('wind_gusts_10m', i) or 0, T[i][11:16]) for i in range(len(T)))
+                  cin = g('convective_inhibition', i0)
+                  print('%-15s CAPE max %4d at %s | LI %s | CIN %s | PWAT %s mm | T/Td %s/%s | 850 Td %s | LR 700-500 %.1f C/km, 850-500 %.1f | 0-6km shear ~%d kt | 500 wind %d kt from %d | FZL %s m | rain %.1f mm | gust %d kt at %s' % (
+                      nm, mc[0], mc[1], g('lifted_index', i0), cin, pw, g('temperature_2m', i0), g('dew_point_2m', i0), g('dew_point_850hPa', i0), lr75 or 0, lr85_5 or 0, shear, g('wind_speed_500hPa', i0) or 0, g('wind_direction_500hPa', i0) or 0, g('freezing_level_height', i0), rain, gust[0], gust[1]))
+                  print('   CAPE by hour', ' '.join('%s:%d' % (T[i][11:13], g('cape', i) or 0) for i in range(8, 23, 1)))
+          P
