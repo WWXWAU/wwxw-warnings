@@ -468,7 +468,7 @@
     function startMap() {
       if (map) { map.remove(); map = null; }
       var st = style(); st.layers[0].paint['background-color'] = css('--land'); st.layers.splice(1, 1);
-      map = new maplibregl.Map({ container: 'map', style: st, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      map = window.tcMap = new maplibregl.Map({ container: 'map', style: st, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
         bounds: [[80, -40], [140, -5]], minZoom: 1.5, maxZoom: 9, renderWorldCopies: false });
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
