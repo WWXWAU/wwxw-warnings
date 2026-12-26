@@ -363,7 +363,7 @@
             var c = catBom(p.cat), cn = c >= 1 ? 'Cat ' + c : 'Tropical low', prev = o.bom.pts[i - 1], next = o.bom.pts[i + 1];
             var change = i > 0 && catBom(prev.cat) !== c, mo = motion(prev || p, prev ? p : next);
             var lab = '';
-            if (i === 0) lab = 'Now · ' + cn + '\n' + (sw ? 'winds ' + sw[1] + ', ' : '') + (gw ? 'gusts ' + gw[1] + ' km/h' : GU[c] || '') + (hp ? ' · ' + hp[1] + ' hPa' : '') + (mv ? '\n' + mv.replace(/^(\w)/, function (m) { return m.toUpperCase(); }) : '');
+            if (i === 0) o.nowLab = 'Now: ' + (sw ? 'winds ' + sw[1] + ' km/h, ' : '') + (gw ? 'gusts ' + gw[1] + ' km/h' : GU[c] || '') + (hp ? ' · ' + hp[1] + ' hPa' : '') + (mv ? '\nMoving ' + mv : '');   // shown under the name
             else if (p.h % 24 === 0 || change || i === o.bom.pts.length - 1) lab = when(p.t) + ' · ' + cn + '\n' + (GU[c] || '') + ' · ~' + HP[c] + ' hPa' + (mo ? '\n' + mo : '');
             var tip = '<b>Bureau</b> · ' + when(p.t, true) + '<br>' + cn + ' (' + (GU[c] || '') + ')' + (i === 0 && hp ? '<br>' + hp[1] + ' hPa' : '<br>About ' + HP[c] + ' hPa (typical for the category; estimate)')
               + (mo ? '<br>' + mo.charAt(0).toUpperCase() + mo.slice(1) : '') + (p.acc ? '<br>Position within ' + p.acc + ' km' : '');
@@ -386,7 +386,7 @@
           src.models.forEach(function (p) { if (p.h > 0) F.push({ type: 'Feature', properties: { k: o.key, kind: 'mpt', lab: p.h % 24 === 0 ? when(p.t) : '', tip: '<b>Models</b> · ' + when(p.t, true) + '<br>Middle of ' + p.n + ' model tracks (guidance, not a forecast)' }, geometry: { type: 'Point', coordinates: [lng(p.lng), p.lat] } }); });
         }
         if (o.inv && !o.jtwc && !o.bom) F.push({ type: 'Feature', properties: { k: o.key, kind: 'inv', lab: 'Invest ' + o.inv.id, c: { high: '#E53935', medium: '#FB8C00', low: '#90A4AE' }[o.inv.chance] || '#90A4AE', tip: '<b>JTWC Invest ' + o.inv.id + '</b><br>' + (o.inv.chance ? cap(o.inv.chance) + ' chance in 24 hours' : '') }, geometry: { type: 'Point', coordinates: [lng(o.inv.lng), o.inv.lat] } });
-        F.push({ type: 'Feature', properties: { k: o.key, kind: 'name', lab: o.name.replace(/^Tropical Cyclone /, 'TC ') }, geometry: { type: 'Point', coordinates: [lng(o.at.lng), o.at.lat] } });
+        F.push({ type: 'Feature', properties: { k: o.key, kind: 'name', lab: o.name.replace(/^Tropical Cyclone /, 'TC '), sub: o.nowLab ? '\n' + o.nowLab : '' }, geometry: { type: 'Point', coordinates: [lng(o.at.lng), o.at.lat] } });
         if (o.bom || o.jtwc) F.push({ type: 'Feature', properties: { k: o.key, kind: 'now', icon: 'tc-' + o.cat + (o.at.lat < 0 ? 's' : 'n'), tip: '<b>' + esc(o.name) + '</b><br>Now: ' + CATN[o.cat] }, geometry: { type: 'Point', coordinates: [lng(o.at.lng), o.at.lat] } });
       });
       [['Cocos (Keeling) Is', -12.19, 96.83], ['Christmas Island', -10.49, 105.63], ['Diego Garcia', -7.32, 72.42], ['Perth', -31.95, 115.86], ['Exmouth', -21.93, 114.13],
@@ -445,7 +445,7 @@
         layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-offset': [0.9, 0], 'text-anchor': 'left', 'text-justify': 'left', 'text-max-width': 24, 'text-line-height': 1.15, 'text-optional': true },
         paint: { 'text-color': css('--text'), 'text-halo-color': halo, 'text-halo-width': 1.5 } });
       map.addLayer({ id: 'names', type: 'symbol', source: 'tc', filter: ['match', ['get', 'kind'], ['name', 'inv'], true, false],
-        layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, -1.6], 'text-anchor': 'bottom', 'text-allow-overlap': false },
+        layout: { 'text-field': ['format', ['get', 'lab'], {}, ['coalesce', ['get', 'sub'], ''], { 'font-scale': 0.82, 'text-font': ['literal', ['Noto Sans Regular']] }], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, -1.6], 'text-anchor': 'bottom', 'text-allow-overlap': false },
         paint: { 'text-color': css('--text'), 'text-halo-color': halo, 'text-halo-width': 2 } });
       ['now', 'bompt', 'jpt', 'mpt', 'pastpt', 'inv', 'bomline', 'jline', 'mline', 'past', 'cone'].forEach(function (L) {
         map.on('click', L, function (e) {
