@@ -17,7 +17,9 @@ jobs:
               pg = b.new_page(viewport={'width': 412, 'height': 900}, device_scale_factor=2)
               pg.on('console', lambda m: print('console', m.text[:200]) if m.type == 'error' else None)
               pg.add_init_script("localStorage.setItem('wwxw-theme','light')")
-              pg.goto('http://localhost:8080/tc/'); pg.wait_for_timeout(12000)
+              pg.goto('http://localhost:8080/tc/'); pg.wait_for_timeout(10000)
+              pg.click('[id^=card-]'); pg.wait_for_timeout(5000)
+              pg.evaluate('window.scrollTo(0,0)'); pg.wait_for_timeout(1500)
               pg.screenshot(path='shots/tc.png')
           P
       - if: always()

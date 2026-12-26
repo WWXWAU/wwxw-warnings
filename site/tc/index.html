@@ -158,7 +158,7 @@
     var KMH = 1.852, map = null, SYS = [], sel = null, popup = null;
     var REGION = function (lat, lng) { return lat < 5 && lat > -50 && lng >= 60 && lng <= 180; };   // the Australian region and the south Indian Ocean
     var CATS = ['low', 'c1', 'c2', 'c3', 'c4', 'c5'], CATN = ['Tropical low', 'Category 1', 'Category 2', 'Category 3', 'Category 4', 'Category 5'];
-    function catBom(c) { c = String(c || '').toLowerCase(); var m = /category (\d)/.exec(c); return m ? +m[1] : 0; }
+    function catBom(c) { c = String(c || '').toLowerCase().trim(); var m = /(?:^|category )([1-5])\b/.exec(c); return m ? +m[1] : 0; }   // WA: 'category 2'; Qld/NT: '2' (26 Dec)
     function catKt(kt1) {   // JTWC 1-minute knots -> Australian category (10-minute ~ 0.88 x 1-minute)
       if (kt1 == null) return 0; var k = kt1 * 0.88;
       return k >= 108 ? 5 : k >= 86 ? 4 : k >= 64 ? 3 : k >= 48 ? 2 : k >= 34 ? 1 : 0; }
