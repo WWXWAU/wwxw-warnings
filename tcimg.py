@@ -25,7 +25,21 @@ PLACES = [('Cocos (Keeling) Islands', -12.19, 96.83), ('Christmas Island', -10.4
           ('Port Hedland', -20.31, 118.6), ('Karratha', -20.74, 116.85), ('Exmouth', -21.93, 114.13), ('Onslow', -21.64, 115.11),
           ('Carnarvon', -24.88, 113.66), ('Geraldton', -28.77, 114.61), ('Perth', -31.95, 115.86), ('Derby', -17.3, 123.63),
           ('Kununurra', -15.77, 128.74), ('Kalumburu', -14.3, 126.64), ('Darwin', -12.46, 130.84), ('Denham', -25.93, 113.53),
-          ('Newman', -23.36, 119.73), ('Fitzroy Crossing', -18.19, 125.57), ('Halls Creek', -18.23, 127.67)]
+          ('Newman', -23.36, 119.73), ('Fitzroy Crossing', -18.19, 125.57), ('Halls Creek', -18.23, 127.67),
+          # 27 Dec: Queensland and the Top End too (04U's picture pulled in Darwin and Kununurra as "nearest place")
+          ('Thursday Island', -10.58, 142.22), ('Bamaga', -10.89, 142.39), ('Weipa', -12.63, 141.88), ('Lockhart River', -12.79, 143.34),
+          ('Coen', -13.94, 143.2), ('Aurukun', -13.35, 141.73), ('Cape Melville', -14.17, 144.51), ('Laura', -15.56, 144.45),
+          ('Cooktown', -15.47, 145.25), ('Wujal Wujal', -15.94, 145.32), ('Port Douglas', -16.48, 145.46), ('Cairns', -16.92, 145.77),
+          ('Mareeba', -17.0, 145.43), ('Innisfail', -17.52, 146.03), ('Cardwell', -18.26, 146.03), ('Townsville', -19.26, 146.82),
+          ('Bowen', -20.01, 148.25), ('Mackay', -21.14, 149.19), ('Kowanyama', -15.48, 141.75), ('Pormpuraaw', -14.9, 141.62),
+          ('Karumba', -17.49, 140.84), ('Normanton', -17.67, 141.08), ('Burketown', -17.74, 139.55), ('Mornington Island', -16.66, 139.17),
+          ('Borroloola', -16.07, 136.31), ('Numbulwar', -14.27, 135.73), ('Groote Eylandt', -13.97, 136.46), ('Nhulunbuy', -12.18, 136.78),
+          ('Maningrida', -12.06, 134.23), ('Jabiru', -12.67, 132.83), ('Katherine', -14.47, 132.26), ('Wadeye', -14.24, 129.52),
+          ('Croker Island', -11.16, 132.56), ('Port Keats', -14.24, 129.52), ('Wyndham', -15.49, 128.12), ('Rockhampton', -23.38, 150.51)]
+# the Bureau's category scale: gust range, and a typical central pressure (estimate; the track gives only a category)
+GUSTS = {'tropical low': 'gusts under 90 km/h', 'category 1': 'gusts 90–124 km/h', 'category 2': 'gusts 125–164 km/h',
+         'category 3': 'gusts 165–224 km/h', 'category 4': 'gusts 225–279 km/h', 'category 5': 'gusts over 280 km/h'}
+HPA = {'tropical low': 998, 'category 1': 987, 'category 2': 977, 'category 3': 962, 'category 4': 942, 'category 5': 920}
 AWST = dt.timezone(dt.timedelta(hours=8))
 
 
@@ -39,7 +53,8 @@ def short(s):
 
 
 def cat_of(p):
-    c = (p.get('cat') or '').lower().replace('severe tropical cyclone ', '').replace('tropical cyclone ', '')
+    c = (p.get('cat') or '').lower().strip().replace('severe tropical cyclone ', '').replace('tropical cyclone ', '')
+    c = re.sub(r'^(?:cat(?:egory)?\s*)?([1-5])$', r'category \1', c)   # Queensland/NT files say '2', WA's 'category 2'
     return c if c in CAT_COL else ('tropical low' if 'low' in c else c)
 
 
@@ -72,13 +87,13 @@ def extent(s, box_w, box_h):
     # the nearest place, if it's not too far away, so people can see where it is
     cx, cy = (lo0 + lo1) / 2, (la0 + la1) / 2
     near = sorted(PLACES, key=lambda p: (p[2] - cx) ** 2 + (p[1] - cy) ** 2)[0]
-    if abs(near[2] - cx) < 18 and abs(near[1] - cy) < 14:
+    if abs(near[2] - cx) < 5 and abs(near[1] - cy) < 4:   # 27 Dec: only a place close by (was 18 x 14 degrees)
         lo0, lo1, la0, la1 = min(lo0, near[2]), max(lo1, near[2]), min(la0, near[1]), max(la1, near[1])
-    pad_x = max(2.5, (lo1 - lo0) * 0.18); pad_y = max(2.0, (la1 - la0) * 0.18)
+    pad_x = max(1.2, (lo1 - lo0) * 0.12); pad_y = max(1.0, (la1 - la0) * 0.12)
     lo0 -= pad_x; lo1 += pad_x; la0 -= pad_y; la1 += pad_y
     m = W.merc
     span_x = math.radians(lo1 - lo0); span_y = m(la1) - m(la0)
-    span_x = max(span_x, math.radians(12))
+    span_x = max(span_x, math.radians(7))   # never closer than 7 degrees across (was 12)
     # match the box's shape
     if span_x / span_y < box_w / box_h: span_x = span_y * box_w / box_h
     else: span_y = span_x * box_h / box_w
@@ -119,25 +134,72 @@ def draw_map(img, box, s, sc=1.0):
     img.paste(lay, (0, 0), lay); d = ImageDraw.Draw(img)
     # places
     fp = font(600, 17 * sc)
+    taken = []   # label boxes drawn so far (the track's labels are reserved first, below)
+    def free(bx):
+        return not any(bx[0] < t[2] and bx[2] > t[0] and bx[1] < t[3] and bx[3] > t[1] for t in taken)
+    P = [(X(p['lng']), Y(p['lat'])) for p in s['pts']]
+    for px, py in P: taken.append((px - 14 * S, py - 14 * S, px + 14 * S, py + 14 * S))
+    labs = track_labels(s)
+    tl = []
+    for i, txt in labs.items():   # the track's labels: right of the point, or left if it doesn't fit / overlaps
+        px, py = P[i]; fl = font(700, 15 * sc); fs2 = font(500, 13.5 * sc)
+        lines = txt.split('\n'); lh = 18 * S * sc
+        wmax = max(d.textlength(l, font=fl if j == 0 else fs2) for j, l in enumerate(lines)) + 6 * S
+        hgt = lh * len(lines)
+        for side in ('r', 'l'):
+            bx = (px + 18 * S, py - hgt / 2, px + 18 * S + wmax, py + hgt / 2) if side == 'r' else (px - 18 * S - wmax, py - hgt / 2, px - 18 * S, py + hgt / 2)
+            if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and bx[1] > y0 + 4 * S and bx[3] < y1 - 4 * S and free(bx):
+                taken.append(bx); tl.append((bx, lines, fl, fs2, lh)); break
     for n, la, lo in PLACES:
         px, py = X(lo), Y(la)
         if not (x0 + 30 * S < px < x1 - 30 * S and y0 + 20 * S < py < y1 - 20 * S): continue
+        tw = d.textlength(n, font=fp)
+        anchor0, tx0 = ('rm', px - 10 * S) if px > x1 - 260 * S else ('lm', px + 10 * S)
+        bx = (tx0 - tw, py - 11 * S, tx0, py + 11 * S) if anchor0 == 'rm' else (tx0, py - 11 * S, tx0 + tw, py + 11 * S)
+        if not free(bx): continue
+        taken.append(bx)
         r = 5 * S
         d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255), outline=(13, 29, 35), width=int(2 * S))
         anchor, tx = ('rm', px - 10 * S) if px > x1 - 260 * S else ('lm', px + 10 * S)
         d.text((tx, py), n, font=fp, fill=(255, 255, 255), anchor=anchor, stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
     # the track
-    P = [(X(p['lng']), Y(p['lat'])) for p in s['pts']]
     d.line(P, fill=(13, 29, 35), width=int(7 * S), joint='curve')
     d.line(P, fill=(255, 255, 255), width=int(3 * S), joint='curve')
     ft = font(700, 16 * sc)
     for i, (p, (px, py)) in enumerate(zip(s['pts'], P)):
         c = CAT_COL.get(cat_of(p), (200, 200, 200)); r = (13 if i == 0 else 9) * S * sc
         d.ellipse([px - r, py - r, px + r, py + r], fill=c, outline=(13, 29, 35), width=int(3 * S))
-        if i == 0 or p.get('h', 0) % 24 == 0:
-            lab = 'Now' if i == 0 else when(p.get('t'))
-            d.text((px + r + 8 * S, py), lab, font=ft, fill=(255, 255, 255), anchor='lm', stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
+    for bx, lines, fl, fs2, lh in tl:   # labels: the first line bold (time and category), then gusts / pressure / movement
+        for j, l in enumerate(lines):
+            d.text((bx[0] + 3 * S, bx[1] + lh * (j + 0.5)), l, font=fl if j == 0 else fs2, fill=(255, 255, 255), anchor='lm', stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
     return credit
+
+
+def track_labels(s):
+    """27 Dec (Tom: 'more detail on the map like we do in the app'): labels at now, every 24 h and every change of
+    category: time · category, the category's gust range and a typical pressure (~, an estimate), and the movement."""
+    pts = s['pts']; out = {}
+    def motion(a, b):
+        try:
+            ta, tb = dt.datetime.fromisoformat(a['t']), dt.datetime.fromisoformat(b['t'])
+            hrs = (tb - ta).total_seconds() / 3600
+            dy = (b['lat'] - a['lat']) * 111.2; dx = ((b['lng'] - a['lng'] + 540) % 360 - 180) * 111.2 * math.cos(math.radians(a['lat']))
+            sp = math.hypot(dx, dy) / hrs
+            if sp < 3: return 'slow-moving'
+            d16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+            return 'moving %s %d km/h' % (d16[int((math.degrees(math.atan2(dx, dy)) % 360 + 11.25) // 22.5) % 16], round(sp / 5) * 5)
+        except Exception:
+            return ''
+    cname = lambda c: 'Tropical low' if c == 'tropical low' else c.replace('category ', 'Cat ')
+    for i, p in enumerate(pts):
+        c = cat_of(p); prev = pts[i - 1] if i else None
+        if i == 0:
+            out[i] = 'Now · ' + cname(c) + '\n' + GUSTS.get(c, '')
+            continue
+        if p.get('h', 0) % 24 == 0 or (prev and cat_of(prev) != c) or i == len(pts) - 1:
+            mo = motion(prev, p)
+            out[i] = when(p.get('t')) + ' · ' + cname(c) + '\n' + GUSTS.get(c, '') + ' · ~%d hPa' % HPA.get(c, 998) + ('\n' + mo if mo else '')
+    return out
 
 
 def legend_cats(d, s, x, y, size, th):

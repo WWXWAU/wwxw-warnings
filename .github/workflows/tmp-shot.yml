@@ -1,0 +1,14 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip }
+      - run: pip install -q pillow numpy shapely==2.0.6
+      - run: python tcimg.py data/cyclone-bom.json shots
+      - if: always()
+        run: cd shots && git init -q && git checkout -q -b tmp-shots && git add . && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tmp-shots
