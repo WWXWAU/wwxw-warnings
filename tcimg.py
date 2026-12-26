@@ -156,14 +156,18 @@ def draw_map(img, box, s, sc=1.0):
     for n, la, lo in PLACES:
         px, py = X(lo), Y(la)
         if not (x0 + 30 * S < px < x1 - 30 * S and y0 + 20 * S < py < y1 - 20 * S): continue
-        tw = d.textlength(n, font=fp)
-        anchor0, tx0 = ('rm', px - 10 * S) if px > x1 - 260 * S else ('lm', px + 10 * S)
-        bx = (tx0 - tw, py - 11 * S, tx0, py + 11 * S) if anchor0 == 'rm' else (tx0, py - 11 * S, tx0 + tw, py + 11 * S)
-        if not free(bx): continue
-        taken.append(bx)
+        tw = d.textlength(n, font=fp); dot = (px - 6 * S, py - 6 * S, px + 6 * S, py + 6 * S)
+        if not free(dot): continue
+        sides = [('rm', px - 10 * S), ('lm', px + 10 * S)] if px > x1 - 260 * S else [('lm', px + 10 * S), ('rm', px - 10 * S)]
+        got = None
+        for anchor0, tx0 in sides:   # 27 Dec: either side of the dot (Cooktown was squeezed out by a track label)
+            bx = (tx0 - tw, py - 11 * S, tx0, py + 11 * S) if anchor0 == 'rm' else (tx0, py - 11 * S, tx0 + tw, py + 11 * S)
+            if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and free(bx): got = (anchor0, tx0, bx); break
+        if not got: continue
+        anchor, tx, bx = got
+        taken.append(bx); taken.append(dot)
         r = 5 * S
         d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255), outline=(13, 29, 35), width=int(2 * S))
-        anchor, tx = ('rm', px - 10 * S) if px > x1 - 260 * S else ('lm', px + 10 * S)
         d.text((tx, py), n, font=fp, fill=(255, 255, 255), anchor=anchor, stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
     # the track
     d.line(P, fill=(13, 29, 35), width=int(7 * S), joint='curve')
