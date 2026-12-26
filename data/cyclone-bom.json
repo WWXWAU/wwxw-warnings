@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T21:54Z",
+ "updated": "2026-12-26T22:16Z",
  "source": "Bureau of Meteorology, ftp.bom.gov.au",
  "systems": [
   {
@@ -8,7 +8,7 @@
    "name": "Tropical Low 04U",
    "cyclone": "",
    "type": "Tropical Low",
-   "issued": "2026-12-26T21:51:19Z",
+   "issued": "2026-12-26T22:06:46Z",
    "headline": "Developing tropical low to impact the far north Queensland coast on Sunday and Monday with the worst of the rainfall expected during Monday.",
    "discussion": "A tropical low (04U) lies to the east of the northern Cape York Peninsula and is expected to move south over open waters this morning. It is forecast to develop into a tropical cyclone this afternoon. It is then expected to move to the southwest later this evening and overnight into Monday to approach the coast. It is forecast to cross the coast on Monday morning between Cape Melville and Cape Tribulation with increasing heavy rainfall to the south of the system centre.",
    "intensity": "tropical low, sustained winds near the centre of 55 kilometres per hour with wind gusts to 85 kilometres per hour",
@@ -1813,8 +1813,8 @@
      ]
     ]
    ],
-   "post": "tcimg/tc-04U-202612262151-post.png",
-   "story": "tcimg/tc-04U-202612262151-story.png"
+   "post": "tcimg/tc-04U-202612262206-post.png",
+   "story": "tcimg/tc-04U-202612262206-story.png"
   }
  ],
  "ended": []
