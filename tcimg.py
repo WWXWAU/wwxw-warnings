@@ -146,8 +146,11 @@ def draw_map(img, box, s, sc=1.0):
         lines = txt.split('\n'); lh = 18 * S * sc
         wmax = max(d.textlength(l, font=fl if j == 0 else fs2) for j, l in enumerate(lines)) + 6 * S
         hgt = lh * len(lines)
-        for side in ('r', 'l'):
-            bx = (px + 18 * S, py - hgt / 2, px + 18 * S + wmax, py + hgt / 2) if side == 'r' else (px - 18 * S - wmax, py - hgt / 2, px - 18 * S, py + hgt / 2)
+        for side in ('r', 'l', 'br', 'tr', 'bl', 'tl'):
+            gx = 18 * S
+            bx = {'r': (px + gx, py - hgt / 2, px + gx + wmax, py + hgt / 2), 'l': (px - gx - wmax, py - hgt / 2, px - gx, py + hgt / 2),
+                  'br': (px + 6 * S, py + gx, px + 6 * S + wmax, py + gx + hgt), 'tr': (px + 6 * S, py - gx - hgt, px + 6 * S + wmax, py - gx),
+                  'bl': (px - 6 * S - wmax, py + gx, px - 6 * S, py + gx + hgt), 'tl': (px - 6 * S - wmax, py - gx - hgt, px - 6 * S, py - gx)}[side]
             if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and bx[1] > y0 + 4 * S and bx[3] < y1 - 4 * S and free(bx):
                 taken.append(bx); tl.append((bx, lines, fl, fs2, lh)); break
     for n, la, lo in PLACES:
@@ -193,8 +196,16 @@ def track_labels(s):
     cname = lambda c: 'Tropical low' if c == 'tropical low' else c.replace('category ', 'Cat ')
     for i, p in enumerate(pts):
         c = cat_of(p); prev = pts[i - 1] if i else None
-        if i == 0:
-            out[i] = 'Now · ' + cname(c) + '\n' + GUSTS.get(c, '')
+        if i == 0:   # the Bureau's own winds and movement now
+            it = s.get('intensity') or ''
+            sw = re.search(r'sustained winds[^0-9]*(\d+) ?(?:kilometres|km)', it, re.I); gw = re.search(r'gusts (?:to )?(\d+) ?(?:kilometres|km)', it, re.I)
+            hp = re.search(r'(\d{3,4}) ?hPa', it, re.I)
+            mv = short(s.get('movement') or '')
+            DW = {'north': 'N', 'south': 'S', 'east': 'E', 'west': 'W', 'northeast': 'NE', 'northwest': 'NW', 'southeast': 'SE', 'southwest': 'SW'}
+            m2 = re.match(r'^([a-z ]+?) at (.*)$', mv, re.I)
+            if m2 and all(w in DW for w in m2.group(1).lower().split()): mv = ''.join(DW[w] for w in m2.group(1).lower().split()) + ' at ' + m2.group(2)
+            line2 = (('winds %s, gusts %s km/h' % (sw.group(1), gw.group(1))) if sw and gw else GUSTS.get(c, '')) + (' · %s hPa' % hp.group(1) if hp else '')
+            out[i] = 'Now · ' + cname(c) + '\n' + line2 + ('\nmoving ' + mv if mv else '')
             continue
         if p.get('h', 0) % 24 == 0 or (prev and cat_of(prev) != c) or i == len(pts) - 1:
             mo = motion(prev, p)
