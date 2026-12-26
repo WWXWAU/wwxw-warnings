@@ -1,6 +1,156 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-25T14:21:06+00:00"
+ "warnings": [
+  {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "stage": "initial",
+   "headline": "Severe Thunderstorm Warning for Pilbara forecast district",
+   "sent": "2026-12-26T07:33:34+00:00",
+   "expires": "2026-12-26T10:33:12+00:00",
+   "hazards": [
+    "damaging winds"
+   ],
+   "districts": [
+    "Pilbara"
+   ],
+   "towns": [
+    "Nanutarra"
+   ],
+   "townsPlaced": [
+    "Nanutarra"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds in the warning area over the next several hours. Locations which may be affected include Nanutarra.  \n          \n          \n          98 km/h wind gust was recorded at Ken's Bore at 3:19 pm",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.723,
+       -22.151
+      ],
+      [
+       115.773,
+       -22.051
+      ],
+      [
+       115.947,
+       -21.89
+      ],
+      [
+       116.029,
+       -21.841
+      ],
+      [
+       116.258,
+       -21.744
+      ],
+      [
+       116.419,
+       -21.695
+      ],
+      [
+       116.53,
+       -21.689
+      ],
+      [
+       116.726,
+       -21.623
+      ],
+      [
+       116.843,
+       -21.622
+      ],
+      [
+       116.913,
+       -21.599
+      ],
+      [
+       117.242,
+       -21.599
+      ],
+      [
+       117.313,
+       -21.622
+      ],
+      [
+       117.477,
+       -21.623
+      ],
+      [
+       117.667,
+       -21.697
+      ],
+      [
+       117.716,
+       -21.772
+      ],
+      [
+       117.714,
+       -21.856
+      ],
+      [
+       117.635,
+       -21.959
+      ],
+      [
+       117.0,
+       -22.547
+      ],
+      [
+       116.822,
+       -22.661
+      ],
+      [
+       116.657,
+       -22.735
+      ],
+      [
+       116.402,
+       -22.759
+      ],
+      [
+       116.339,
+       -22.738
+      ],
+      [
+       116.239,
+       -22.735
+      ],
+      [
+       115.951,
+       -22.614
+      ],
+      [
+       115.805,
+       -22.479
+      ],
+      [
+       115.777,
+       -22.431
+      ],
+      [
+       115.723,
+       -22.304
+      ],
+      [
+       115.723,
+       -22.151
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 0,
+   "peopleTowns": [],
+   "post": "img/IDW21033-202612260733-post.png",
+   "story": "img/IDW21033-202612260733-story.png"
+  }
+ ],
+ "updated": "2026-12-26T07:35:06+00:00"
 }
