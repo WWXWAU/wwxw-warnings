@@ -139,6 +139,26 @@ def draw_map(img, box, s, sc=1.0):
         return not any(bx[0] < t[2] and bx[2] > t[0] and bx[1] < t[3] and bx[3] > t[1] for t in taken)
     P = [(X(p['lng']), Y(p['lat'])) for p in s['pts']]
     for px, py in P: taken.append((px - 14 * S, py - 14 * S, px + 14 * S, py + 14 * S))
+    def place(n, la, lo):
+        px, py = X(lo), Y(la)
+        if not (x0 + 30 * S < px < x1 - 30 * S and y0 + 20 * S < py < y1 - 20 * S): return
+        tw = d.textlength(n, font=fp); dot = (px - 6 * S, py - 6 * S, px + 6 * S, py + 6 * S)
+        if not free(dot): return
+        sides = [('rm', px - 10 * S), ('lm', px + 10 * S)] if px > x1 - 260 * S else [('lm', px + 10 * S), ('rm', px - 10 * S)]
+        got = None
+        for anchor0, tx0 in sides:   # 27 Dec: either side of the dot (Cooktown was squeezed out by a track label)
+            bx = (tx0 - tw, py - 11 * S, tx0, py + 11 * S) if anchor0 == 'rm' else (tx0, py - 11 * S, tx0 + tw, py + 11 * S)
+            if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and free(bx): got = (anchor0, tx0, bx); break
+        if not got: return
+        anchor, tx, bx = got
+        taken.append(bx); taken.append(dot)
+        r = 5 * S
+        d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255), outline=(13, 29, 35), width=int(2 * S))
+        d.text((tx, py), n, font=fp, fill=(255, 255, 255), anchor=anchor, stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
+    # 27 Dec: towns the Bureau names (warning / watch zones, headline) first, so a track label can't hide them (Cooktown)
+    named = ' '.join(str(s.get(k) or '') for k in ('watch_zones', 'warning_zones', 'headline', 'location')).lower()
+    first = [p for p in PLACES if p[0].lower() in named]
+    for p in first: place(*p)
     labs = track_labels(s)
     tl = []
     for i, txt in labs.items():   # the track's labels: right of the point, or left if it doesn't fit / overlaps
@@ -153,22 +173,8 @@ def draw_map(img, box, s, sc=1.0):
                   'bl': (px - 6 * S - wmax, py + gx, px - 6 * S, py + gx + hgt), 'tl': (px - 6 * S - wmax, py - gx - hgt, px - 6 * S, py - gx)}[side]
             if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and bx[1] > y0 + 4 * S and bx[3] < y1 - 4 * S and free(bx):
                 taken.append(bx); tl.append((bx, lines, fl, fs2, lh)); break
-    for n, la, lo in PLACES:
-        px, py = X(lo), Y(la)
-        if not (x0 + 30 * S < px < x1 - 30 * S and y0 + 20 * S < py < y1 - 20 * S): continue
-        tw = d.textlength(n, font=fp); dot = (px - 6 * S, py - 6 * S, px + 6 * S, py + 6 * S)
-        if not free(dot): continue
-        sides = [('rm', px - 10 * S), ('lm', px + 10 * S)] if px > x1 - 260 * S else [('lm', px + 10 * S), ('rm', px - 10 * S)]
-        got = None
-        for anchor0, tx0 in sides:   # 27 Dec: either side of the dot (Cooktown was squeezed out by a track label)
-            bx = (tx0 - tw, py - 11 * S, tx0, py + 11 * S) if anchor0 == 'rm' else (tx0, py - 11 * S, tx0 + tw, py + 11 * S)
-            if bx[0] > x0 + 4 * S and bx[2] < x1 - 4 * S and free(bx): got = (anchor0, tx0, bx); break
-        if not got: continue
-        anchor, tx, bx = got
-        taken.append(bx); taken.append(dot)
-        r = 5 * S
-        d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255), outline=(13, 29, 35), width=int(2 * S))
-        d.text((tx, py), n, font=fp, fill=(255, 255, 255), anchor=anchor, stroke_width=int(3 * S), stroke_fill=(13, 29, 35))
+    for p in PLACES:
+        if p not in first: place(*p)
     # the track
     d.line(P, fill=(13, 29, 35), width=int(7 * S), joint='curve')
     d.line(P, fill=(255, 255, 255), width=int(3 * S), joint='curve')
