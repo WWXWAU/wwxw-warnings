@@ -350,7 +350,8 @@
           var GU = ['gusts under 90 km/h', 'gusts 90–124 km/h', 'gusts 125–164 km/h', 'gusts 165–224 km/h', 'gusts 225–279 km/h', 'gusts over 280 km/h'];
           var HP = [998, 987, 977, 962, 942, 920];
           var inten = String(o.bom.intensity || ''), sw = inten.match(/sustained winds[^0-9]*(\d+) kilometres/i), gw = inten.match(/gusts to (\d+) kilometres/i), hp = inten.match(/(\d{3,4}) ?hPa/i);
-          var mv = String(o.bom.movement || '').replace(/ kilometres per hour/i, ' km/h');
+          var DW = { north: 'N', south: 'S', east: 'E', west: 'W', northeast: 'NE', northwest: 'NW', southeast: 'SE', southwest: 'SW' };
+          var mv = String(o.bom.movement || '').replace(/ kilometres per hour/i, ' km/h').replace(/^([a-z ]+?) at /i, function (m, d) { var w = d.toLowerCase().split(/\s+/); return w.every(function (x) { return DW[x]; }) ? w.map(function (x) { return DW[x]; }).join('') + ' at ' : m; });
           var compass = function (d) { return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; };
           var motion = function (a, b) {
             if (!a || !b || !a.t || !b.t) return '';
