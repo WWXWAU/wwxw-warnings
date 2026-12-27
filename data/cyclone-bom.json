@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T00:59Z",
+ "updated": "2026-12-27T02:26Z",
  "source": "Bureau of Meteorology, ftp.bom.gov.au",
  "systems": [
   {
@@ -8,9 +8,9 @@
    "name": "Tropical Low 04U",
    "cyclone": "",
    "type": "Tropical Low",
-   "issued": "2026-12-27T00:48:05Z",
-   "headline": "Developing tropical low to impact the far north Queensland coast on Sunday and Monday with the worst of the rainfall expected during Monday.",
-   "discussion": "A tropical low (04U) lies to the east of the northern Cape York Peninsula and is expected to move south over open waters this morning. It is forecast to develop into a tropical cyclone this afternoon. It is then expected to move to the southwest later this evening and overnight into Monday to approach the coast. It is forecast to cross the coast on Monday morning between Cape Melville and Cape Tribulation with increasing heavy rainfall to the south of the system centre.",
+   "issued": "2026-12-27T02:15:48Z",
+   "headline": "Tropical low to impact the far north Queensland coast overnight tonight with the worst of the rainfall expected during Monday.",
+   "discussion": "A tropical low (04U) in the northern Coral Sea is expected to approach the far north Queensland coast tonight. It is forecast to cross the coast between Cape Melville and Cooktown Monday morning with increasing heavy rainfall to the south of the system centre. The low has so far failed to develop significantly reducing the wind threat but development to a category 1 tropical cyclone remains possible prior to landfall.",
    "intensity": "tropical low, sustained winds near the centre of 55 kilometres per hour with wind gusts to 85 kilometres per hour",
    "chance": null,
    "next": "The next Forecast Track Map will be issued by 2:00 pm AEST Sunday",
@@ -1383,8 +1383,8 @@
      ]
     ]
    ],
-   "post": "tcimg/tc-04U-202612270048-post.png",
-   "story": "tcimg/tc-04U-202612270048-story.png"
+   "post": "tcimg/tc-04U-202612270215-post.png",
+   "story": "tcimg/tc-04U-202612270215-story.png"
   }
  ],
  "ended": []
