@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import places as PL   # noqa: E402
 
 BASE = 'https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/'
+FIVE = re.compile(r'^[0-9/]{5}$')
 UA = {'User-Agent': 'westweatherwatchers.com world rankings'}
 
 
@@ -95,7 +96,7 @@ def parse(text, now):
             for x in g[i:]:
                 if x in ('333', '555', '444', '222'):
                     sec = {'333': 3, '555': 5, '444': 4, '222': 2}[x]; continue
-                if len(x) != 5 or sec in (2, 4, 5): continue
+                if sec in (2, 4, 5) or not FIVE.match(x): continue
                 d = x[0]
                 if sec == 1:
                     if d == '1' and T is None: T = t10(x)
