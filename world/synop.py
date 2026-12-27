@@ -167,6 +167,9 @@ def main(state_p, out_p):
         f = lambda v: None if v is None else round(v, 1)
         out.append([sid, name, PL.country(la, lo), la, lo, f(last[-1][1]) if last else None, last[-1][0] if last else None,
                     f(hi), f(lw), g24, rain_of(r24), PL.where(la, lo), f(hiT), f(loT), gT, rain_of(rt, True)])
+    for r in out:   # "120 km SW of Telfer" for Telfer itself: the town's point is off, the station is the place
+        w0 = r[11] or ''; nm0 = r[1].split()[0].lower()
+        if ' of ' in w0 and len(nm0) > 3 and w0.split(' of ', 1)[1].lower().startswith(nm0): r[11] = w0.split(' of ', 1)[1]
     import live as LV
     bad = LV.neighbours_ok(out, 3, 4, (5, 7, 8, 12, 13))
     json.dump(S, gzip.open(state_p, 'wt'), separators=(',', ':'))
