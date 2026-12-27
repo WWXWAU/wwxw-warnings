@@ -1,6 +1,251 @@
 {
  "source": "Bureau of Meteorology (ftp.bom.gov.au/anon/gen/fwo)",
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
- "warnings": [],
- "updated": "2026-12-26T14:21:02+00:00"
+ "warnings": [
+  {
+   "id": "IDW21037",
+   "product": "IDW21037",
+   "type": "Severe Weather Warning",
+   "status": "current",
+   "stage": "initial",
+   "headline": "Severe Weather Warning for Goldfields, Eucla and South Interior forecast districts",
+   "sent": "2026-12-27T07:02:56+00:00",
+   "expires": "2026-12-27T15:00:00+00:00",
+   "hazards": [],
+   "districts": [
+    "Goldfields",
+    "Eucla",
+    "South Interior"
+   ],
+   "towns": [
+    "Eucla",
+    "Eyre",
+    "Forrest",
+    "Rawlinna",
+    "Cocklebiddy"
+   ],
+   "townsPlaced": [
+    "Eucla",
+    "Eyre",
+    "Forrest",
+    "Rawlinna",
+    "Cocklebiddy"
+   ],
+   "description": "DAMAGING SOUTH TO SOUTHWESTERLY WINDS averaging 55 to 65 km/h with gusts around 90 km/h are possible and could cause DAMAGE TO HOMES AND PROPERTY. These winds are expected to develop later in the afternoon, initially in western and southern parts of the warning area before pushing inland and east during the evening. Winds will gradually decrease in strength and drop below warning thresholds late Monday evening or early Tuesday morning.\n          Locations which may be affected include Eucla, Eyre, Forrest, Rawlinna and Cocklebiddy.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       125.161,
+       -30.811
+      ],
+      [
+       125.158,
+       -30.674
+      ],
+      [
+       125.181,
+       -30.608
+      ],
+      [
+       125.182,
+       -30.447
+      ],
+      [
+       125.232,
+       -30.272
+      ],
+      [
+       125.309,
+       -30.121
+      ],
+      [
+       125.49,
+       -29.964
+      ],
+      [
+       125.669,
+       -29.85
+      ],
+      [
+       126.11,
+       -30.151
+      ],
+      [
+       125.669,
+       -29.85
+      ],
+      [
+       125.858,
+       -29.73
+      ],
+      [
+       126.263,
+       -29.564
+      ],
+      [
+       126.7,
+       -29.437
+      ],
+      [
+       127.157,
+       -29.333
+      ],
+      [
+       127.493,
+       -29.288
+      ],
+      [
+       127.666,
+       -29.248
+      ],
+      [
+       127.757,
+       -29.246
+      ],
+      [
+       127.931,
+       -29.206
+      ],
+      [
+       128.454,
+       -29.141
+      ],
+      [
+       128.508,
+       -29.122
+      ],
+      [
+       128.771,
+       -29.116
+      ],
+      [
+       128.808,
+       -29.144
+      ],
+      [
+       128.812,
+       -30.796
+      ],
+      [
+       128.792,
+       -30.872
+      ],
+      [
+       128.812,
+       -30.945
+      ],
+      [
+       128.811,
+       -31.713
+      ],
+      [
+       128.789,
+       -31.748
+      ],
+      [
+       128.726,
+       -31.766
+      ],
+      [
+       128.496,
+       -31.896
+      ],
+      [
+       128.26,
+       -31.997
+      ],
+      [
+       128.022,
+       -32.074
+      ],
+      [
+       127.706,
+       -32.137
+      ],
+      [
+       127.503,
+       -32.215
+      ],
+      [
+       127.229,
+       -32.275
+      ],
+      [
+       126.939,
+       -32.299
+      ],
+      [
+       126.773,
+       -32.292
+      ],
+      [
+       126.691,
+       -32.309
+      ],
+      [
+       126.41,
+       -32.282
+      ],
+      [
+       126.203,
+       -32.232
+      ],
+      [
+       126.081,
+       -32.275
+      ],
+      [
+       126.033,
+       -32.27
+      ],
+      [
+       125.903,
+       -32.2
+      ],
+      [
+       125.762,
+       -32.096
+      ],
+      [
+       125.641,
+       -31.978
+      ],
+      [
+       125.448,
+       -31.714
+      ],
+      [
+       125.257,
+       -31.283
+      ],
+      [
+       125.183,
+       -31.03
+      ],
+      [
+       125.181,
+       -30.867
+      ],
+      [
+       125.161,
+       -30.811
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21037.shtml",
+   "image": "img/IDW21063.png",
+   "people": 111,
+   "peopleTowns": [
+    "Cocklebiddy",
+    "Rawlinna"
+   ],
+   "post": "img/IDW21037-202612270702-post.png",
+   "story": "img/IDW21037-202612270702-story.png"
+  }
+ ],
+ "updated": "2026-12-27T07:04:10+00:00"
 }
