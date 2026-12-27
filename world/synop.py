@@ -119,8 +119,18 @@ def main(state_p, out_p):
     now = dt.datetime.now(dt.timezone.utc); nm = int(now.timestamp() // 60)
     try: S = json.load(gzip.open(state_p, 'rt'))
     except Exception: S = {'obs': {}, 'meta': {}, 'meta_at': 0}
-    if nm - S.get('meta_at', 0) > 7 * 1440 or not S['meta']:
+    if nm - S.get('meta_at', 0) > 7 * 1440 or not S['meta'] or not S.get('bom'):
         S['meta'] = stations(); S['meta_at'] = nm
+        # 28 Dec: the NWS list is out of date for Australia (94316 is Paraburdoo, not Nullagine; 94206 Fitzroy Crossing,
+        # not Koolan Island): the Bureau's own station list wins for its stations
+        try:
+            B = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'bom-sites-au.json')))
+            def tidy(n):
+                n = ' '.join(w.capitalize() if not re.match(r'^(AWS|RAAF|PAL|MO)$', w) else w for w in n.replace('M.O.', 'MO').split())
+                return re.sub(r'\bAero\b', 'Airport', n)
+            for w, b in B.items(): S['meta'][w] = [tidy(b[2]), b[0], b[1]]
+            S['bom'] = len(B)
+        except Exception as e: print('Bureau station list not read:', e)
     idx = get(BASE).decode('latin-1')
     files = sorted(set(re.findall(r'sn\.\d{4}\.txt', idx)))
     with cf.ThreadPoolExecutor(12) as ex:
