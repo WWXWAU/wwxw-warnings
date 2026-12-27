@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T13:37Z",
+ "updated": "2026-12-27T13:48Z",
  "source": "Joint Typhoon Warning Center (metoc.navy.mil/jtwc)",
  "storms": [],
  "invests": [
@@ -69,6 +69,12 @@
      "lat": -14.0,
      "lng": 146.6,
      "kt": 25
+    },
+    {
+     "t": "2026-12-27T12:00:00Z",
+     "lat": -14.3,
+     "lng": 146.3,
+     "kt": 30
     }
    ],
    "models": [
