@@ -172,13 +172,14 @@
     </div>
 
     <p class="foot">
-      <b>Where the numbers come from.</b> "Right now" and "Last 24 hours" use every airport weather report in the world (METAR), from the US
-      Aviation Weather Center, collected every half hour. Past days are each station's own local day (midnight to midnight) worked out from those reports,
-      plus NOAA's daily climate records (GHCN-Daily), which reach us a few days late and are mostly from the US and Canada for recent days.
-      Rain is only reported by some countries' airports, so rain lists lean towards North America and Japan. These are raw reports, not checked like official
-      records; an odd reading now and then can slip through. Gusts are in km/h.
+      <b>Where the numbers come from.</b> "Today so far", "Last 24 hours" and past days use the weather-service station reports (SYNOP/BUFR)
+      and airport reports from around the world, with each station's measured highs and lows, through the Iowa Environmental Mesonet (Iowa State
+      University), updated hourly. "Right now" is the latest airport weather report (METAR) from each airport, from the US Aviation Weather Center,
+      collected every half hour. Each station's day is its own local day (midnight to midnight). Past days also add NOAA's daily climate records
+      (GHCN-Daily), which reach us a few days late. Not every country reports rain amounts, so rain lists can be patchy. These are raw reports, not
+      checked like official records; an odd reading now and then can slip through. Gusts are in km/h.
     </p>
-    <p class="foot legal">© West WX Watchers. Data: NOAA / National Weather Service Aviation Weather Center, NOAA NCEI GHCN-Daily. Map © OpenFreeMap, © OpenStreetMap contributors.</p>
+    <p class="foot legal">© West WX Watchers. Data: Iowa Environmental Mesonet (Iowa State University), NOAA / National Weather Service Aviation Weather Center, NOAA NCEI GHCN-Daily. Map © OpenFreeMap, © OpenStreetMap contributors.</p>
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -204,7 +205,7 @@
     ];
     var S = { el: 'hot', when: 'today', day: '', reg: '', cc: '', q: '', n: 50 };
     try { var sv = JSON.parse(localStorage.getItem('wwxw-world') || '{}'); ['el', 'when'].forEach(function (k) { if (sv[k]) S[k] = sv[k]; }); } catch (e) {}
-    var TODAY = null, LIVE = null, CONT = {}, DAYS = {}, DAYCACHE = {}, rows = [], ranked = [], map = null, ready = false;
+    var IL = null, TODAY = null, LIVE = null, CONT = {}, DAYS = {}, DAYCACHE = {}, rows = [], ranked = [], map = null, ready = false;
 
     // ---- colours: temperatures, rain, wind, snow
     var TC = [[-50, '#4c1d95'], [-30, '#5b21b6'], [-20, '#1e40af'], [-10, '#2563eb'], [0, '#60a5fa'], [10, '#5eead4'], [18, '#a3e635'], [25, '#facc15'], [30, '#fb923c'], [35, '#ef4444'], [40, '#b91c1c'], [45, '#7f1d1d']];
@@ -224,6 +225,36 @@
       return LIVE.st.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], tn: s[5], ta: s[6], hi: s[7], lo: s[8], g: s[9], ga: s[10], r: s[11], pl: s[12] || '' }; });
     }
     function toRows(list, src) { return list.map(function (s) { return { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], s: s[8], g: s[9], pl: s[10] || '', ta: s[11], src: src }; }); }
+    // 27 Dec: put two station lists together; a station in `b` within ~3 km of one in `a` is the same place: its
+    // missing readings fill `a`'s, otherwise it's added
+    function mergeNear(a, b, keys) {
+      var grid = {}, key = function (la, lo) { return Math.round(la * 20) + ',' + Math.round(lo * 20); };
+      a.forEach(function (r) { if (r.la == null || r.lng == null) return; (grid[key(r.la, r.lng)] = grid[key(r.la, r.lng)] || []).push(r); });
+      var out = a.slice();
+      b.forEach(function (r) {
+        if (r.la == null || r.lng == null) return;
+        var gx = Math.round(r.la * 20), gy = Math.round(r.lng * 20), twin = null;
+        for (var i = -1; i <= 1 && !twin; i++) for (var j = -1; j <= 1 && !twin; j++) (grid[(gx + i) + ',' + (gy + j)] || []).forEach(function (m) {
+          if (!twin && Math.abs(m.la - r.la) < 0.03 && Math.abs(m.lng - r.lng) < 0.03 / Math.max(0.2, Math.cos(r.la * Math.PI / 180))) twin = m; });
+        if (twin) keys.forEach(function (k) { if (twin[k] == null && r[k] != null) twin[k] = r[k]; });
+        else out.push(r);
+      });
+      return out;
+    }
+    // Iowa's station summaries (weather-service + airport reports, measured highs/lows in tenths): local today so far,
+    // and for the last 24 hours, yesterday's high/low too when they fall inside the 24 hours (peak ~2pm, low ~6am)
+    function ilRows(mode) {
+      var nowH = new Date().getUTCHours() + new Date().getUTCMinutes() / 60;
+      return IL.st.map(function (s) {
+        var r = { id: s[0], nm: s[1], cc: s[2], la: s[3], lng: s[4], hi: s[5], lo: s[6], r: s[7], g: s[8], pl: s[9] || '' };
+        if (mode === '24h') {
+          var lh = ((nowH + s[12]) % 24 + 24) % 24;
+          if (s[10] != null && lh < 14) r.hi = r.hi == null ? s[10] : Math.max(r.hi, s[10]);
+          if (s[11] != null && lh < 6) r.lo = r.lo == null ? s[11] : Math.min(r.lo, s[11]);
+        }
+        return r;
+      });
+    }
     // a past day: our airport days, plus NOAA's stations that aren't the same place as an airport (within ~3 km)
     function dayRows(d, done) {
       if (DAYCACHE[d]) return done(DAYCACHE[d]);
@@ -282,7 +313,12 @@
     function go() {
       fixEl();
       if (S.when === 'day') dayRows(S.day, function (r) { rows = r; fillCc(); render(); });
-      else { rows = S.when === 'today' ? (TODAY ? toRows(TODAY.st, 't') : []) : LIVE ? liveRows() : []; fillCc(); render(); }
+      else {
+        if (S.when === 'today') rows = IL ? mergeNear(ilRows('today'), TODAY ? toRows(TODAY.st, 't') : [], ['hi', 'lo', 'g', 'r']) : TODAY ? toRows(TODAY.st, 't') : [];
+        else if (S.when === '24h') rows = IL ? mergeNear(ilRows('24h'), LIVE ? liveRows() : [], ['tn', 'ta', 'g', 'ga', 'r', 'hi', 'lo']) : LIVE ? liveRows() : [];
+        else rows = LIVE ? liveRows() : [];
+        fillCc(); render();
+      }
     }
     function render() {
       var e = elOf(S.el), w = wkey(), k = e.f[w];
@@ -325,7 +361,7 @@
       $('note').textContent = w === 'day'
         ? count + ' stations ranked for ' + fmtDay(S.day, true) + ' (each station\'s local day).'
         : w === 'now' ? count + ' stations, latest report from each (last 24 hours).'
-        : w === 'today' ? count + ' stations, each station\'s own day so far (its midnight to now), updated every half hour.'
+        : w === 'today' ? count + ' stations, each station\'s own day so far (its midnight to now), from weather-service and airport reports.'
         : count + ' stations, the 24 hours to ' + (LIVE ? perth(LIVE.made) : 'now') + '.';
       drawMap(); refreshShare();
     }
@@ -524,6 +560,9 @@
         $('daySel').innerHTML = '<option value="">A past day…</option>' + ds.map(function (d) { return '<option value="' + d + '">' + fmtDay(d) + ' · ' + DAYS[d].n.toLocaleString('en-AU') + ' stations</option>'; }).join('');
       });
     }
+    function loadIL() {
+      return fetch(RAW + 'iem-live.json' + bust()).then(function (r) { return r.json(); }).then(function (j) { IL = j; }).catch(function () {});
+    }
     function loadToday() {
       return fetch(RAW + 'today.json' + bust()).then(function (r) { return r.json(); }).then(function (j) { TODAY = j; }).catch(function () {});
     }
@@ -534,8 +573,8 @@
       }).catch(function () { $('stamp').textContent = 'Couldn\'t load the stations. Try again in a minute.'; });
     }
     startMap();
-    Promise.all([loadLive(), loadToday(), loadIdx()]).then(go);
-    setInterval(function () { if (S.when !== 'day') Promise.all([loadLive(), loadToday()]).then(go); }, 10 * 60000);
+    Promise.all([loadLive(), loadToday(), loadIL(), loadIdx()]).then(go);
+    setInterval(function () { if (S.when !== 'day') Promise.all([loadLive(), loadToday(), loadIL()]).then(go); }, 10 * 60000);
   })();
   </script>
 </body>

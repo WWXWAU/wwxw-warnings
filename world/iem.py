@@ -103,4 +103,38 @@ def save_idx(d0, out, back, today, at):   # after every day, so a run cut short 
         idx.append([f[:8], len(json.load(open(os.path.join(out, f)))['st'])])
     json.dump({'made': int(time.time() // 60), 'days': idx, 'at': {k: v for k, v in at.items() if k >= cut}}, open(os.path.join(d0, 'idays.json'), 'w'), separators=(',', ':'))
 
-if __name__ == '__main__': main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 30)
+def live(d0):
+    """27 Dec (Tom: why do we differ from Ogimet? Ogimet uses the weather-service station reports with their measured
+    highs/lows in tenths; ours used airport snapshots in whole degrees). Hourly: Iowa's daily summaries for the UTC dates
+    either side of now, so every station has its own local today (so far) and yesterday:
+    DIR/iem-live.json {made, st:[[id, name, cc, lat, lon, hi, lo, rain, gust, where, hiY, loY, offH]]}
+    (hi/lo/rain/gust = local today so far; hiY/loY = local yesterday; offH = the station's offset from UTC by longitude)."""
+    try:
+        if time.time() // 60 - json.load(open(os.path.join(d0, 'iem-live.json')))['made'] < 50: print('iem live: fresh'); return
+    except Exception: pass
+    PL.load(os.path.join(d0, 'places.json.gz'))
+    import live as LV
+    now = dt.datetime.utcnow(); N = nets(); byd = {}
+    for k in (-1, 0, 1):
+        dd = (now + dt.timedelta(days=k)).date()
+        rows, bad = day(N, dd); byd[dd] = {r[0]: r for r in rows}
+        print('iem live %s: %d stations (%d networks failed)' % (dd, len(rows), bad))
+    out = []
+    ids = set(); [ids.update(v.keys()) for v in byd.values()]
+    for sid in ids:
+        any_r = next(byd[d][sid] for d in byd if sid in byd[d])
+        lo = any_r[4]; off = int(round(lo / 15.0)) if lo is not None else 0
+        tl = (now + dt.timedelta(hours=off)).date(); yl = tl - dt.timedelta(days=1)
+        t = byd.get(tl, {}).get(sid); y = byd.get(yl, {}).get(sid)
+        if not t and not y: continue
+        b = t or y
+        out.append([sid, b[1], b[2], b[3], b[4], t[5] if t else None, t[6] if t else None, t[7] if t else None, t[9] if t else None, b[10],
+                    y[5] if y else None, y[6] if y else None, off])
+    LV.neighbours_ok(out, 3, 4, (5, 6, 10, 11))
+    json.dump({'made': int(time.time() // 60), 'st': out}, open(os.path.join(d0, 'iem-live.json'), 'w'), separators=(',', ':'))
+    print('iem live: %d stations' % len(out))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[2] == 'live': live(sys.argv[1])
+    else: main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 30)
