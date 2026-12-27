@@ -26,6 +26,7 @@ jobs:
           git reset -q
           python world/live.py wd/live-state.json.gz wd/world-live.json
           python world/days.py wd ${{ github.event.inputs.force == '1' && 'force' || '' }} || echo 'daily archive not updated this run'
+          timeout 6m python -u world/synop.py wd/synop-state.json.gz wd/synop-live.json || echo 'station reports not updated this run'   # SYNOP, tenths (27 Dec)
           timeout 12m python -u world/iem.py wd live || echo 'Iowa today not updated this run'   # hourly: today so far / last 24 h (27 Dec)
           timeout 12m python -u world/iem.py wd 30 || echo 'Iowa archive not updated this run'
           cd wd && git init -q -b world-data && git add -A . && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "world $(date -u +%m%d-%H%M)"
