@@ -7,10 +7,10 @@
    "product": "IDW21037",
    "type": "Severe Weather Warning",
    "status": "current",
-   "stage": "initial",
+   "stage": "updated",
    "headline": "Severe Weather Warning for Goldfields, Eucla and South Interior forecast districts",
-   "sent": "2026-12-27T07:02:56+00:00",
-   "expires": "2026-12-27T15:00:00+00:00",
+   "sent": "2026-12-27T14:03:56+00:00",
+   "expires": "2026-12-27T21:00:00+00:00",
    "hazards": [],
    "districts": [
     "Goldfields",
@@ -243,9 +243,9 @@
     "Cocklebiddy",
     "Rawlinna"
    ],
-   "post": "img/IDW21037-202612270702-post.png",
-   "story": "img/IDW21037-202612270702-story.png"
+   "post": "img/IDW21037-202612271403-post.png",
+   "story": "img/IDW21037-202612271403-story.png"
   }
  ],
- "updated": "2026-12-27T07:04:10+00:00"
+ "updated": "2026-12-27T14:05:05+00:00"
 }
