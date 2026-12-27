@@ -338,6 +338,7 @@
       }
     }
     function render() {
+      if (LIVE && S.when !== 'day') $('stamp').textContent = rows.length.toLocaleString('en-AU') + ' stations · updated ' + perth(LIVE.made);
       var e = elOf(S.el), w = wkey(), k = e.f[w];
       var list = rows.filter(function (r) {
         var v = r[k]; if (v == null || isNaN(v)) return false;
