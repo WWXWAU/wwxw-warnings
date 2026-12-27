@@ -1,0 +1,13 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/ | grep -o 'sn\.[0-9]*\.txt' | sort -u | head -3; curl -sS https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/ | grep -o 'sn\.[0-9]*\.txt' | sort -u | wc -l
+          curl -sS https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/sn.last.txt | head -c 1500; echo
+          for f in $(curl -sS https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/ | grep -o 'sn\.[0-9]*\.txt' | sort -u); do curl -sS https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/$f; done > all.txt; wc -c all.txt
+          grep -c AAXX all.txt; grep -E " 94(4|3)[0-9][0-9] " all.txt | head -5
+          grep -E "^94(317|316|430|429|461)" all.txt | head -5
+          curl -sS https://tgftp.nws.noaa.gov/data/nsd_bbsss.txt | head -3; curl -sS https://tgftp.nws.noaa.gov/data/nsd_bbsss.txt | wc -l
