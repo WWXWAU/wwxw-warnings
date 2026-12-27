@@ -1,0 +1,21 @@
+name: tmp-shot
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i -q playwright@1.49 && npx -q playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > s.js <<'J'
+          const { chromium } = require('playwright');
+          (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 1100 }, deviceScaleFactor: 2 });
+            for (const w of ['today', '24h']) {
+              await p.goto('https://westweatherwatchers.com/world/?x=' + Date.now(), { waitUntil: 'networkidle' });
+              await p.evaluate(w => { localStorage.setItem('wwxw-world', JSON.stringify({ el: 'hi', when: w })); }, w);
+              await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(4000);
+              await p.screenshot({ path: 'w-' + w + '.png' }); }
+            await b.close(); })();
+          J
+          node s.js
+          git init -q t && cp w-*.png t/ && cd t && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-shots
+    permissions: { contents: write }
