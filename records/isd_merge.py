@@ -3,7 +3,10 @@ A day counts only if a station within 300 km with data that day agrees: pressure
 45% as strong (skipped where no neighbour has gusts). Otherwise the next day down is tried.
 usage: isd_merge.py PARTS_DIR OUT.json"""
 import glob, json, math, sys
-W = json.load(open('data/bom-sites-wa.json'))
+A = json.load(open('data/bom-sites-wa-all.json'))
+W = {}
+for r in A:
+    if r[6]: W.setdefault(r[6], [r[4], r[5], r[1], r[0]])
 D = {}
 for f in glob.glob(sys.argv[1] + '/*-daily.json'): D.update(json.load(open(f)))
 HI = {'gust': True, 'pmin': False, 'pmax': True}

@@ -16,8 +16,8 @@ today = now.date(); d9 = (now - dt.timedelta(hours=9)).date(); rday = d9 + dt.ti
 HI = {'tx', 'tnh', 'pr', 'prm', 'dry', 'gust', 'pmax'}
 NAME = {'tx': 'hottest day', 'txl': 'coldest day', 'tnh': 'warmest night', 'tn': 'coldest night', 'pr': 'wettest day',
         'prm': 'wettest month', 'dry': 'longest dry spell', 'gust': 'highest gust', 'pmin': 'lowest pressure', 'pmax': 'highest pressure'}
-pts = [p for p in O['points'] if p.get('source') == 'BOM' and '.' in str(p.get('id', ''))]
-for p in pts: p['w'] = p['id'].split('.')[-1]
+pts = [p for p in O['points'] if p.get('source') == 'BOM']
+for p in pts: p['w'] = p['name']   # records are keyed by the Live Obs name (29 Dec: station chains)
 # neighbour sanity: a reading far from every station within 150 km is left out
 def near(p, k, lim):
     v = p.get(k)
@@ -59,7 +59,7 @@ def check(p, st, k, v, d, final=True):
             new.append({'w': p['w'], 'n': p['name'], 'la': p['lat'], 'lo': p['lng'], 'k': k, 'what': NAME[k], 'sc': sc, 'v': v,
                         'old': ref, 'y0': el.get('y0'), 'date': str(d), 'kind': kind, 'final': final, 't': nowms})
 for p in pts:
-    st = R['st'].get(p['w'])
+    st = R['st'].get(p['name'])
     if not st: continue
     w = p['w']
     tok = near(p, 'tmax', 6); nok = near(p, 'tmin', 6); pok = near(p, 'p', 8)

@@ -6,7 +6,10 @@ sensible mean wind (gust <= 3.5 x mean, mean >= 10 km/h) and <= 250 km/h."""
 import concurrent.futures as cf, csv, datetime as dt, io, json, sys, time, urllib.request, urllib.error
 import pandas as pd
 CH, OF, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
-W = json.load(open('data/bom-sites-wa.json'))
+A = json.load(open('data/bom-sites-wa-all.json'))   # every WA site with a WMO number, open or closed since 1973 (29 Dec)
+W = {}
+for r in A:
+    if r[6] and (r[3] is None or r[3] >= 1973): W.setdefault(r[6], [r[4], r[5], r[1], r[0]])
 wmos = sorted(W)[CH::OF]
 Y1 = dt.date.today().year
 def get(st, y):
