@@ -1,0 +1,51 @@
+name: records-build
+# WA station records (29 Dec, Tom). Daily: temperature/rain records from GHCN-Daily. Monthly (and on request):
+# gust/pressure records from NOAA ISD, in 8 parallel chunks. Output: records-data branch (records.json, records-isd.json).
+on:
+  schedule:
+    - cron: '20 21 * * *'
+    - cron: '40 19 2 * *'
+  workflow_dispatch:
+    inputs: { isd: { description: 'Rebuild gust/pressure records too', default: 'false' } }
+permissions: { contents: write }
+concurrency: { group: records-build, cancel-in-progress: false }
+jobs:
+  isd:
+    if: ${{ inputs.isd == 'true' || (github.event_name == 'schedule' && github.event.schedule == '40 19 2 * *') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { matrix: { chunk: [0, 1, 2, 3, 4, 5, 6, 7] }, fail-fast: false }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pandas
+      - run: python -u records/isd.py ${{ matrix.chunk }} 8 isd-${{ matrix.chunk }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: isd-${{ matrix.chunk }}, path: isd-${{ matrix.chunk }}.json, retention-days: 3 }
+  build:
+    needs: isd
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: isdparts, pattern: 'isd-*', merge-multiple: true }
+        continue-on-error: true
+      - name: Gust/pressure records (new, or kept from the branch)
+        run: |
+          python - <<'PY'
+          import glob, json, os, urllib.request
+          parts = sorted(glob.glob('isdparts/*.json')); out = {}
+          if len(parts) == 8:
+              for p in parts: out.update(json.load(open(p)))
+              print('new ISD records for', len(out), 'stations')
+          else:
+              try:
+                  out = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/${{ github.repository }}/records-data/records-isd.json').read()); print('kept', len(out))
+              except Exception as e: print('no ISD records yet', e)
+          json.dump(out, open('records-isd.json', 'w'), separators=(',', ':'))
+          PY
+      - run: python -u records/build.py out records-isd.json
+      - run: |
+          cp records-isd.json out/
+          cd out && git init -q && git add -A && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "records $(date -u +%F)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:records-data
