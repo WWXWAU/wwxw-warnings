@@ -20,7 +20,7 @@ for s, dd in D.items():
             nb = [D[t][k][day] for t in NB.get(s, []) if k in D[t] and day in D[t][k]]
             ok = True
             if k == 'gust': ok = not nb or max(nb) >= 0.45 * v or v < 90
-            elif nb: ok = min(abs(v - x) for x in nb) <= 10
+            else: ok = bool(nb) and min(abs(v - x) for x in nb) <= 10   # pressure needs a neighbour to agree
             if not ok:
                 if len(dropped) < 400: dropped.append((W[s][2], k, v, day, nb[:3]))
                 continue
