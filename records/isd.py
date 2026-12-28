@@ -65,12 +65,14 @@ def recs(series, hi):
         if len(x): m[k - 1] = top(x)
     yrs = sorted(set(i[:4] for i in s.index))
     return {'all': top(s), 'm': m, 'y0': int(yrs[0]), 'ny': len(yrs), 'top5': [[round(float(v), 1), i] for i, v in s.iloc[:5].items()]}
-out = {}
+out = {}; daily_out = {}
 for st in wmos:
     t0 = time.time()
     with cf.ThreadPoolExecutor(8) as ex: frames = list(ex.map(lambda y: parse(get(st, y)), range(1973, Y1 + 1)))
     dd = daily(frames)
     if not dd: continue
     out[st] = {'gust': recs(dd.get('gust'), True), 'pmin': recs(dd.get('pmin'), False), 'pmax': recs(dd.get('pmax'), True)}
+    daily_out[st] = {k: {d: round(float(v), 1) for d, v in dd[k].items()} for k in ('gust', 'pmin', 'pmax') if k in dd and dd[k] is not None and len(dd[k])}
     print(st, W[st][2], 'gust', (out[st]['gust'] or {}).get('all'), 'pmin', (out[st]['pmin'] or {}).get('all'), 'pmax', (out[st]['pmax'] or {}).get('all'), '%.0fs' % (time.time() - t0), flush=True)
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
+json.dump(daily_out, open(OUT.replace('.json', '-daily.json'), 'w'), separators=(',', ':'))

@@ -22,7 +22,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: isd-${{ matrix.chunk }}
-          path: isd-${{ matrix.chunk }}.json
+          path: isd-${{ matrix.chunk }}*.json
           retention-days: 3
   build:
     needs: isd
@@ -38,10 +38,10 @@ jobs:
         run: |
           python - <<'PY'
           import glob, json, os, urllib.request
-          parts = sorted(glob.glob('isdparts/*.json')); out = {}
+          parts = sorted(glob.glob('isdparts/*-daily.json')); out = {}
           if len(parts) == 8:
-              for p in parts: out.update(json.load(open(p)))
-              print('new ISD records for', len(out), 'stations')
+              import subprocess; subprocess.run(['python', 'records/isd_merge.py', 'isdparts', 'records-isd.json'], check=True)
+              out = json.load(open('records-isd.json')); print('new ISD records for', len(out), 'stations')
           else:
               try:
                   out = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/${{ github.repository }}/records-data/records-isd.json').read()); print('kept', len(out))
