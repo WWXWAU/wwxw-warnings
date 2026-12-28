@@ -40,7 +40,9 @@ def parse(b):
     out['g'] = gu
     return out
 def daily(frames):
-    d = pd.concat([f for f in frames if f is not None], ignore_index=True)
+    frames = [f for f in frames if f is not None and len(f)]
+    if not frames: return {}
+    d = pd.concat(frames, ignore_index=True)
     if d.empty: return {}
     res = {}
     gp = d.dropna(subset=['p']).groupby('day')['p']
