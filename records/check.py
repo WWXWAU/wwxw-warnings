@@ -3,9 +3,11 @@ Writes OUT/today.json (records broken or equalled in the last 2 days) and OUT/st
 we've seen, records already reported, and records we've seen broken since the last rebuild).
 Bureau conventions: hottest/coldest day = max from 9am; nights = min to 9am; rain = 24 h to 9am (dated the 9am day).
 Scopes: 'all' (station, 20+ years), 'm' (station, that month, 20+ years), 'd' (station, that date, 30+ years; site and
-email only), 'wa' / 'wam' (state record, all-time / that month). usage: check.py records.json obs-live.json STATE_IN OUT_DIR"""
+email only), 'wa' / 'wam' (state record, all-time / that month). usage: check.py records.json obs-live.json STATE_IN OUT_DIR [rain-live.json]"""
 import datetime as dt, json, math, os, statistics, sys
 R = json.load(open(sys.argv[1])); O = json.load(open(sys.argv[2]))
+try: RL = [q for q in json.load(open(sys.argv[5]))['points'] if q.get('source') == 'BOM'] if len(sys.argv) > 5 else []
+except Exception: RL = []
 try: S = json.load(open(sys.argv[3]))
 except Exception: S = {}
 S.setdefault('day', {}); S.setdefault('rep', {}); S.setdefault('ov', {}); S.setdefault('ev', [])
@@ -78,22 +80,22 @@ for p in pts:
     if p.get('p') is not None and pok:
         setday(w, 'pmin', today, p['p'], False); setday(w, 'pmax', today, p['p'], True)
         check(p, st, 'pmin', day(w, 'pmin', today), today, final=False); check(p, st, 'pmax', day(w, 'pmax', today), today, final=False)
-    # month so far and dry spell: GHCN days to cur.gday, then the days we've seen (only if no day is missing)
+    # month so far: the Rainfall page's "this month" total (since 9am on the 1st) for the same gauge
+    cl = math.cos(math.radians(p['lat']))
+    rq = [q for q in RL if ((q['lat'] - p['lat']) * 111) ** 2 + ((q['lng'] - p['lng']) * 111 * cl) ** 2 < 3 ** 2 and q.get('monthly') is not None]
+    if rq: check(p, st, 'prm', round(rq[0]['monthly'], 1), d9.replace(day=1), final=False)
+    # dry spell: GHCN to its last day, then the days we've seen (only when no day is missing; GHCN runs weeks behind)
     cur = st.get('cur') or {}
-    if cur.get('gday'):
+    if cur.get('gday') and cur.get('wet'):
         g = dt.date.fromisoformat(cur['gday']); seen = S['day'].get(w, {}).get('pr', {})
-        gap = [g + dt.timedelta(days=i) for i in range(1, (rday - g).days + 1)]
+        gap = [g + dt.timedelta(days=i) for i in range(1, (rday - g).days)]
         if all(str(x) in seen for x in gap):
-            m0 = rday.replace(day=1)
-            tot = (cur['mtd'] if g >= m0 and g.month == rday.month else 0) + sum(seen[str(x)] for x in gap if x >= m0)
-            check(p, st, 'prm', round(tot, 1), m0, final=False)
             wet = [x for x in gap if seen[str(x)] >= 0.2]
-            last = max(wet) if wet else (dt.date.fromisoformat(cur['wet']) if cur.get('wet') else None)
-            if last and not (rday in wet):
-                run = (rday - last).days - (0 if rday not in gap else 0)
-                el = st['el'].get('dry')
-                if el and el.get('ny', 0) >= 20 and run > el['all'][0]:
-                    check(p, st, 'dry', run, rday, final=False)
+            last = max(wet) if wet else dt.date.fromisoformat(cur['wet'])
+            run = (rday - last).days - 1
+            el = st['el'].get('dry')
+            if el and el.get('ny', 0) >= 20 and (p.get('rain') or 0) < 0.2 and run >= el['all'][0]:
+                check(p, st, 'dry', run, rday, final=False)
 # keep 45 days of daily values, 3 days of reports, 60 days of records seen broken
 S['ov'] = {k: [o for o in v if o[1] >= str(today - dt.timedelta(days=60))] for k, v in S['ov'].items()}
 S['ov'] = {k: v for k, v in S['ov'].items() if v}

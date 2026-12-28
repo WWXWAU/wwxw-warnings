@@ -17,5 +17,6 @@ jobs:
           curl -sfL "$R/records-data/records.json" -o records.json
           curl -sfL "$R/pages/obs-live.json?t=$(date +%s)" -o obs.json
           curl -sfL "$R/records-live/state.json?t=$(date +%s)" -o state.json || echo '{}' > state.json
-          python -u records/check.py records.json obs.json state.json out
+          curl -sfL "$R/pages/rain-live.json?t=$(date +%s)" -o rain.json || echo '{"points":[]}' > rain.json
+          python -u records/check.py records.json obs.json state.json out rain.json
           cd out && git init -q && git add -A && git -c user.name=wwxw-bot -c user.email=bot@westweatherwatchers.com commit -qm "records check" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:records-live
