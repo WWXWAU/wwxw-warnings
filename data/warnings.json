@@ -3,6 +3,245 @@
  "note": "Unofficial copy for West WX Watchers. Official warnings: www.bom.gov.au. Severe thunderstorm, severe weather, flood and frost areas are approximate, drawn around the locations named in each warning.",
  "warnings": [
   {
+   "id": "IDW21033",
+   "product": "IDW21033",
+   "type": "Severe Thunderstorm Warning",
+   "status": "current",
+   "stage": "initial",
+   "headline": "Severe Thunderstorm Warning for Goldfields and Eucla forecast districts",
+   "sent": "2026-12-28T06:50:46+00:00",
+   "expires": "2026-12-28T09:50:44+00:00",
+   "hazards": [
+    "damaging winds"
+   ],
+   "districts": [
+    "Goldfields",
+    "Eucla"
+   ],
+   "towns": [
+    "Laverton",
+    "Zanthus"
+   ],
+   "townsPlaced": [
+    "Laverton",
+    "Zanthus"
+   ],
+   "description": "Severe thunderstorms are likely to produce damaging winds in the warning area over the next several hours. Locations which may be affected include Laverton and Zanthus.  \n          \n          \n          98 km/h wind gust was recorded at Laverton Airport at 2:39pm.",
+   "areaSource": "image",
+   "area": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       122.226,
+       -28.688
+      ],
+      [
+       122.297,
+       -28.535
+      ],
+      [
+       122.379,
+       -28.47
+      ],
+      [
+       122.534,
+       -28.47
+      ],
+      [
+       122.677,
+       -28.513
+      ],
+      [
+       122.755,
+       -28.556
+      ],
+      [
+       122.812,
+       -28.616
+      ],
+      [
+       122.873,
+       -28.646
+      ],
+      [
+       122.926,
+       -28.705
+      ],
+      [
+       123.049,
+       -28.73
+      ],
+      [
+       123.371,
+       -29.011
+      ],
+      [
+       123.45,
+       -29.058
+      ],
+      [
+       123.998,
+       -29.538
+      ],
+      [
+       124.362,
+       -29.937
+      ],
+      [
+       124.867,
+       -30.585
+      ],
+      [
+       124.937,
+       -30.724
+      ],
+      [
+       124.951,
+       -30.785
+      ],
+      [
+       125.011,
+       -30.878
+      ],
+      [
+       125.043,
+       -31.021
+      ],
+      [
+       125.083,
+       -31.099
+      ],
+      [
+       125.143,
+       -31.298
+      ],
+      [
+       125.324,
+       -31.695
+      ],
+      [
+       125.35,
+       -31.829
+      ],
+      [
+       125.324,
+       -31.954
+      ],
+      [
+       125.263,
+       -32.064
+      ],
+      [
+       125.25,
+       -32.118
+      ],
+      [
+       125.181,
+       -32.223
+      ],
+      [
+       125.112,
+       -32.26
+      ],
+      [
+       125.075,
+       -32.263
+      ],
+      [
+       124.892,
+       -32.22
+      ],
+      [
+       124.805,
+       -32.181
+      ],
+      [
+       124.742,
+       -32.112
+      ],
+      [
+       124.642,
+       -32.097
+      ],
+      [
+       124.575,
+       -32.032
+      ],
+      [
+       124.46,
+       -31.996
+      ],
+      [
+       124.298,
+       -31.859
+      ],
+      [
+       123.958,
+       -31.488
+      ],
+      [
+       123.338,
+       -30.694
+      ],
+      [
+       122.922,
+       -30.205
+      ],
+      [
+       122.828,
+       -30.054
+      ],
+      [
+       122.842,
+       -29.964
+      ],
+      [
+       122.824,
+       -29.904
+      ],
+      [
+       122.785,
+       -29.868
+      ],
+      [
+       122.699,
+       -29.837
+      ],
+      [
+       122.466,
+       -29.475
+      ],
+      [
+       122.372,
+       -29.313
+      ],
+      [
+       122.251,
+       -29.015
+      ],
+      [
+       122.225,
+       -28.901
+      ],
+      [
+       122.226,
+       -28.688
+      ]
+     ]
+    ]
+   },
+   "bomUrl": "https://www.bom.gov.au/products/IDW21033.shtml",
+   "image": "img/IDW21041.png",
+   "people": 2267,
+   "peopleTowns": [
+    "Laverton",
+    "Cundeelee"
+   ],
+   "post": "img/IDW21033-202612280650-post.png",
+   "story": "img/IDW21033-202612280650-story.png"
+  },
+  {
    "id": "IDW21037",
    "product": "IDW21037",
    "type": "Severe Weather Warning",
@@ -255,5 +494,5 @@
    "story": "img/IDW21037-202612280146-story.png"
   }
  ],
- "updated": "2026-12-28T01:47:13+00:00"
+ "updated": "2026-12-28T06:52:05+00:00"
 }
