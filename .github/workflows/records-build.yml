@@ -20,7 +20,10 @@ jobs:
       - run: pip install -q pandas
       - run: python -u records/isd.py ${{ matrix.chunk }} 8 isd-${{ matrix.chunk }}.json
       - uses: actions/upload-artifact@v4
-        with: { name: isd-${{ matrix.chunk }}, path: isd-${{ matrix.chunk }}.json, retention-days: 3 }
+        with:
+          name: isd-${{ matrix.chunk }}
+          path: isd-${{ matrix.chunk }}.json
+          retention-days: 3
   build:
     needs: isd
     if: ${{ always() }}
