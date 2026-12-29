@@ -11,10 +11,10 @@ jobs:
           const { chromium } = require('playwright');
           (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 420, height: 2400 }, deviceScaleFactor: 1.5 });
             const errs = []; p.on('pageerror', e => errs.push(e.message));
-            await p.goto('https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=cyclones&view=outlook', { waitUntil: 'networkidle', timeout: 90000 });
-            await p.waitForTimeout(6000);
+            await p.goto('https://westweatherwatchers.com/cyclones/?t=' + Date.now() + '', { waitUntil: 'networkidle', timeout: 90000 });
+            await p.waitForTimeout(15000);
             for (const f of p.frames()) { try { const n = await f.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find(x => /Outlook/.test(x.textContent)); if (b) { b.click(); return 1; } return 0; }); if (n) break; } catch (e) {} }
-            await p.waitForTimeout(6000);
+            await p.waitForTimeout(15000);
             for (const f of p.frames()) { try { const t = await f.evaluate(() => { const s = document.getElementById('side'); return s ? [...s.querySelectorAll('h4,label.grp')].map(x => x.tagName + ': ' + x.textContent.trim().slice(0, 60)).join('\n') : ''; }); if (t) console.log(t); } catch (e) {} }
             console.log('errors:', errs.join(' | '));
             await p.screenshot({ path: 'cy.png', fullPage: true }); await b.close(); })();
