@@ -40,7 +40,8 @@
   function base() {
     if (!baseP) baseP = fetch(BASE_URL).then(function (r) { return r.json(); }).then(function (j) {
       var dec = function (list) { return list.map(function (e) { var out = [], x = e[0], y = e[1]; out.push([x / j.s, y / j.s]); for (var i = 2; i < e.length; i += 2) { x += e[i]; y += e[i + 1]; out.push([x / j.s, y / j.s]); } return out; }); };
-      return { land: dec(j.land), b0: dec(j.b0), b1: dec(j.b1) };
+      var bb = function (list) { return list.map(function (r) { var a = 180, b = -180, c = 90, d = -90; r.forEach(function (q) { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > d) d = q[1]; }); r.bb = [a, b, c, d]; return r; }); };
+      return { land: bb(dec(j.land)), b0: bb(dec(j.b0)), b1: bb(dec(j.b1)) };   // 30 Dec: each ring's box, so rings off the picture are skipped
     }).catch(function () { baseP = null; return null; });
     return baseP;
   }
@@ -64,7 +65,10 @@
       var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
       x.fillStyle = water; x.fillRect(0, 0, w, h);
       if (B) {
-        var path = function (ring, shift) { for (var i = 0; i < ring.length; i++) { var q = px(ring[i][0] + shift, ring[i][1]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } };
+        var vx0 = cxm - w / 2 / k, vx1 = cxm + w / 2 / k, vy0 = cym - h / 2 / k, vy1 = cym + h / 2 / k;   // the view, in radians / mercator
+        var lo0 = vx0 * 180 / Math.PI - 1, lo1 = vx1 * 180 / Math.PI + 1, la0 = Math.atan(Math.sinh(vy0)) * 180 / Math.PI - 1, la1 = Math.atan(Math.sinh(vy1)) * 180 / Math.PI + 1;
+        var vis = function (r, sh) { var b = r.bb; return !b || (b[1] + sh >= lo0 && b[0] + sh <= lo1 && b[3] >= la0 && b[2] <= la1); };
+        var path = function (ring, shift) { if (!vis(ring, shift)) return; for (var i = 0; i < ring.length; i++) { var q = px(ring[i][0] + shift, ring[i][1]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } };
         var shifts = [0]; if (x1 > 170) shifts.push(360); if (x0 < -170) shifts.push(-360);
         x.fillStyle = land; x.strokeStyle = coast; x.lineWidth = 1.2; x.beginPath();
         shifts.forEach(function (sh) { B.land.forEach(function (r) { path(r, sh); x.closePath(); }); }); x.fill(); x.stroke();
@@ -108,7 +112,13 @@
   }
 
   // ---- the picture
-  function draw(cfg, o) {
+  var _fontsP = null, _logoP = {};
+  function fontsP() { if (!_fontsP) _fontsP = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : Promise.resolve(); return _fontsP; }
+  function logoP(u) { if (!u) return Promise.resolve(null); if (!_logoP[u]) _logoP[u] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete _logoP[u]; ok(null); }; i.src = u; }); return _logoP[u]; }
+  try { fontsP(); } catch (e) {}
+  // draw() -> PNG blob (as before); drawC() -> the canvas itself, so the preview shows before the PNG is encoded
+  function draw(cfg, o) { return drawC(cfg, o).then(function (c) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); }); }); }
+  function drawC(cfg, o) {
     var seen = [], rows = (cfg.rows(o.n * 2) || []).filter(function (r) {   // the same station from two networks (same name, same place) once
       var nm = String(r.nm || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (seen.some(function (q) { return q.nm === nm && Math.abs(q.la - r.la) < 0.05 && Math.abs(q.lng - r.lng) < 0.05; })) return false;
@@ -116,8 +126,7 @@
     }).slice(0, o.n), story = o.sz === 'st', withMap = o.m === 1, dark = isDark();
     var W = 1080, H = story ? 1920 : 1080, HEAD = story ? 214 : 132, FOOT = story ? 64 : 50, body = H - HEAD - FOOT;
     var mapH = withMap ? Math.round(body * (story ? 0.42 : (o.n > 10 ? 0.40 : 0.45))) : 0;
-    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 30px Lexend'), document.fonts.load('500 20px Lexend')]).catch(function () {}) : Promise.resolve();
-    var logo = new Promise(function (ok) { if (!cfg.logo) return ok(null); var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = cfg.logo; });
+    var fonts = fontsP(), logo = logoP(cfg.logo);   // 30 Dec: loaded once, not per image
     return Promise.all([fonts, logo, withMap ? snapMap(rows, W / 2, mapH / 2, dark) : null]).then(function (a) {
       var LOGO = a[1], mapC = a[2];
       var bg = dark ? '#16303A' : '#FFFFFF', alt = dark ? '#1B3843' : '#F2F7F8', tx = dark ? '#E2EEF0' : '#0E2A33', mu = dark ? '#9DB6BD' : '#4A6470', ln = dark ? '#28434D' : '#DCE6E9';
@@ -174,7 +183,7 @@
       x.fillStyle = dark ? '#10232A' : '#EEF4F5'; x.fillRect(0, H - FOOT, W, FOOT);
       x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = mu; x.font = '400 ' + (story ? 15 : 13) + 'px Lexend, sans-serif';
       x.fillText((cfg.credit || '') + (withMap ? (cfg.credit ? ' · ' : '') + 'Map: Natural Earth' : ''), W - 30, H - FOOT / 2);
-      return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
+      return c;
     });
   }
 
@@ -201,7 +210,7 @@
       + '<div class="r"><b>Layout</b><button class="p" data-m="0">Table</button><button class="p" data-m="1">Map + table</button></div>'
       + '<img alt="Preview of the image"><div class="a"><button class="g" data-act="share">Share</button><button class="g" data-act="dl">Download PNG</button><button class="g" data-act="copy">Copy</button><span class="m"></span></div></div>';
     document.body.appendChild(bgd);
-    var box = bgd.firstChild, img = box.querySelector('img'), msg = box.querySelector('.m'), blob = null, url = null, busy = 0;
+    var box = bgd.firstChild, img = box.querySelector('img'), msg = box.querySelector('.m'), blob = null, blobP = null, url = null, busy = 0;
     var touch = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
     var inApp = false; try { inApp = sessionStorage.getItem('wwxwApp') === '1' || window.top !== window; } catch (e) { inApp = true; }
     if (!touch || !navigator.share) box.querySelector('[data-act=share]').style.display = 'none';
@@ -217,15 +226,21 @@
     function make() {
       mark(); try { localStorage.setItem('wwxw-topimg', JSON.stringify(O)); } catch (e) {}
       var me = ++busy; msg.textContent = 'Making the image…'; blob = null;
-      draw(cfg, { n: O.n, sz: O.sz, m: O.m }).then(function (b) {
-        if (me !== busy) return; blob = b; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; msg.textContent = '';
-      }).catch(function () { if (me === busy) msg.textContent = 'Couldn\'t make the image.'; });
+      blobP = drawC(cfg, { n: O.n, sz: O.sz, m: O.m }).then(function (c) {
+        if (me !== busy) return null;
+        // 30 Dec (Tom: still a bit slow in the app): show the canvas straight away; the PNG is made after, for the buttons
+        c.className = 'wwxt-pv'; c.style.cssText = 'display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:10px;border:1px solid #C9D8DC;margin:8px 0';
+        var old = box.querySelector('.wwxt-pv') || img; old.replaceWith(c); msg.textContent = '';
+        return new Promise(function (ok) { (window.requestAnimationFrame || setTimeout)(function () { c.toBlob(function (b) { ok(b); }, 'image/png'); }); });
+      }).then(function (b) {
+        if (me !== busy || !b) return null; blob = b; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); return b;
+      }).catch(function () { if (me === busy) msg.textContent = 'Couldn\'t make the image.'; return null; });
     }
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-n],[data-sz],[data-m],[data-act]'); if (!b) return;
       if (b.dataset.n) O.n = +b.dataset.n; if (b.dataset.sz) O.sz = b.dataset.sz; if (b.dataset.m) O.m = +b.dataset.m;
       if (!b.dataset.act) return make();
-      if (!blob) return;
+      if (!blob) { if (blobP) { msg.textContent = 'One moment…'; blobP.then(function (x) { if (x) { msg.textContent = ''; b.click(); } }); } return; }
       var name = (cfg.file || 'WWXW-Top') + '-Top-' + O.n + (O.sz === 'st' ? '-Story' : '') + '.png';
       var dl = function () { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); msg.textContent = inApp ? '' : 'Saved.'; };
       if (b.dataset.act === 'dl') return dl();
@@ -236,5 +251,5 @@
     });
     make();
   }
-  window.WWXW_TOP = { open: open, draw: draw };
+  window.WWXW_TOP = { open: open, draw: draw, drawC: drawC };
 })();
