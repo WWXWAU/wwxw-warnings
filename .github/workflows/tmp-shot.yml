@@ -1,0 +1,23 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i -q playwright@1.49 && npx -q playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > s.js <<'J'
+          const { chromium } = require('playwright');
+          (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 2 });
+            const errs = []; p.on('pageerror', e => errs.push(e.message));
+            await p.goto('https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec', { waitUntil: 'networkidle', timeout: 120000 });
+            await p.waitForTimeout(25000);
+            for (const f of p.frames()) f.on && 0;
+            let info = '';
+            for (const f of p.frames()) { try { info += await f.evaluate(() => { const L = document.getElementById('hzLeg'); return 'frame ' + location.host + ' hzLeg:' + (L ? L.style.display : 'none-el') + ' | ' + (document.body.innerText.match(/\d+ threat types?[^|]*/) || [''])[0]; }) + '\n'; } catch (e) {} }
+            console.log(info); console.log('errors:', errs.slice(0, 5).join(' | '));
+            await p.screenshot({ path: 'ol.png' }); await b.close(); })();
+          J
+          node s.js
+          git init -q t && cp ol.png t/ && cd t && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-shots
