@@ -1,0 +1,28 @@
+name: tmp-shot
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i -q playwright@1.49 && npx -q playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > site/t.html <<'H'
+          <html><head><link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet"></head><body><script src="js/topimg.js?x=1"></script></body></html>
+          H
+          (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 2
+          cat > s.js <<'J'
+          const { chromium } = require('playwright');
+          (async () => { const b = await chromium.launch(); const p = await b.newPage();
+            const errs = []; p.on('pageerror', e => errs.push(e.message));
+            await p.goto('http://localhost:8123/t.html', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+            const rows = [['Kens Bore',-22.0,115.9,44.6,'Pilbara'],['Ellavalla Station',-25.1,114.0,44.5,'Gascoyne'],['Marble Bar',-21.17,119.74,44.4,'Pilbara'],['Marron Station',-25.5,114.0,44.4,'Gascoyne'],['DFES-K Minilya',-23.8,113.95,44.3,'Gascoyne'],['Minderoo Station',-21.9,115.0,44.2,'Pilbara'],['Gascoyne Junction',-25.05,115.21,43.9,'Gascoyne'],['Learmonth',-22.24,114.1,43.4,'Pilbara'],['Paraburdoo',-23.2,117.67,43.0,'Pilbara'],['Halls Creek',-18.22,127.67,42.9,'Kimberley']];
+            for (const [sz, nm] of [['st', 'story'], ['sq', 'square']]) {
+              const d = await p.evaluate(async (a) => { const [rows, sz] = a; const c = await WWXW_TOP.drawC({ title: 'Hottest today', sub: 'Western Australia', scale: 'temp', unit: '°C', credit: 'BoM, DPIRD & DWER stations',
+                rows: function (n) { return rows.slice(0, n).map(function (r) { return { nm: r[0], la: r[1], lng: r[2], v: r[3], vs: r[3].toFixed(1) + '°C', sub: r[4] }; }); } }, { n: 10, sz: sz, m: 1 }); return c.toDataURL('image/png'); }, [rows, sz]);
+              require('fs').writeFileSync(nm + '.png', Buffer.from(d.split(',')[1], 'base64')); }
+            console.log('errors:', errs.join(' | ')); await b.close(); })();
+          J
+          node s.js
+          git init -q t && cp story.png square.png t/ && cd t && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-shots

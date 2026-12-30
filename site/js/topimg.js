@@ -46,6 +46,8 @@
     return baseP;
   }
   base();   // fetch it as soon as the page loads, so the first image is quick too
+  // 30 Dec (Tom: "can't read the numbers; need place names"): reference towns for the map, most important first
+  var PLACES = 'Perth,-31.95,115.86;Darwin,-12.46,130.84;Adelaide,-34.93,138.6;Melbourne,-37.81,144.96;Sydney,-33.87,151.21;Brisbane,-27.47,153.03;Hobart,-42.88,147.33;Canberra,-35.28,149.13;Broome,-17.96,122.24;Port Hedland,-20.31,118.6;Karratha,-20.74,116.85;Kalgoorlie,-30.75,121.47;Geraldton,-28.78,114.61;Carnarvon,-24.88,113.66;Albany,-35.02,117.88;Esperance,-33.86,121.89;Bunbury,-33.33,115.64;Kununurra,-15.77,128.74;Exmouth,-21.93,114.13;Newman,-23.36,119.73;Alice Springs,-23.7,133.88;Cairns,-16.92,145.77;Townsville,-19.26,146.82;Mount Isa,-20.73,139.49;Katherine,-14.47,132.26;Tennant Creek,-19.65,134.19;Derby,-17.3,123.63;Halls Creek,-18.22,127.67;Fitzroy Crossing,-18.19,125.57;Tom Price,-22.69,117.79;Paraburdoo,-23.2,117.67;Onslow,-21.64,115.11;Meekatharra,-26.6,118.5;Mount Magnet,-28.06,117.85;Leonora,-28.88,121.33;Laverton,-28.63,122.4;Wiluna,-26.59,120.22;Norseman,-32.2,121.78;Merredin,-31.48,118.28;Northam,-31.65,116.67;Narrogin,-32.93,117.18;Katanning,-33.69,117.55;Busselton,-33.65,115.35;Mandurah,-32.53,115.72;Margaret River,-33.95,115.07;Manjimup,-34.24,116.15;Kalbarri,-27.71,114.16;Denham,-25.93,113.53;Coral Bay,-23.14,113.77;Gascoyne Junction,-25.05,115.21;Marble Bar,-21.17,119.74;Wyndham,-15.49,128.12;Eucla,-31.68,128.88;Southern Cross,-31.23,119.33;Moora,-30.64,116.0;Jurien Bay,-30.3,115.04;Lake Grace,-33.1,118.46;Ravensthorpe,-33.58,120.05;Warburton,-26.13,126.58;Giles,-25.03,128.3;Yulara,-25.24,130.99;Port Augusta,-32.49,137.77;Ceduna,-32.13,133.68;Coober Pedy,-29.01,134.75;Mildura,-34.19,142.16;Broken Hill,-31.95,141.47;Dubbo,-32.25,148.6;Bourke,-30.09,145.94;Rockhampton,-23.38,150.51;Mackay,-21.14,149.19;Longreach,-23.44,144.25;Charleville,-26.4,146.24;Birdsville,-25.9,139.35;Weipa,-12.63,141.88;Normanton,-17.67,141.08;Cloncurry,-20.71,140.51;London,51.51,-0.13;Paris,48.86,2.35;Madrid,40.42,-3.7;Rome,41.9,12.5;Berlin,52.52,13.4;Moscow,55.76,37.62;Cairo,30.04,31.24;Lagos,6.52,3.38;Nairobi,-1.29,36.82;Johannesburg,-26.2,28.05;Cape Town,-33.92,18.42;Riyadh,24.71,46.68;Dubai,25.2,55.27;Tehran,35.69,51.39;Karachi,24.86,67.0;Delhi,28.61,77.21;Mumbai,19.08,72.88;Kolkata,22.57,88.36;Bangkok,13.76,100.5;Singapore,1.35,103.82;Jakarta,-6.21,106.85;Manila,14.6,120.98;Hong Kong,22.32,114.17;Beijing,39.9,116.4;Shanghai,31.23,121.47;Tokyo,35.68,139.69;Seoul,37.57,126.98;Auckland,-36.85,174.76;Los Angeles,34.05,-118.24;Phoenix,33.45,-112.07;Denver,39.74,-104.99;Chicago,41.88,-87.63;New York,40.71,-74.01;Houston,29.76,-95.37;Miami,25.76,-80.19;Mexico City,19.43,-99.13;Bogota,4.71,-74.07;Lima,-12.05,-77.04;Sao Paulo,-23.55,-46.63;Rio de Janeiro,-22.91,-43.17;Buenos Aires,-34.6,-58.38;Santiago,-33.45,-70.67;Toronto,43.65,-79.38;Anchorage,61.22,-149.9;Reykjavik,64.15,-21.94;Istanbul,41.01,28.98;Baghdad,33.31,44.36;Kinshasa,-4.44,15.27;Addis Ababa,9.03,38.74;Khartoum,15.5,32.56;Algiers,36.75,3.06;Casablanca,33.57,-7.59;Dakar,14.72,-17.47'.split(';').map(function (t) { var a = t.split(','); return [a[0], +a[1], +a[2]]; });
   var mercY = function (la) { la = Math.max(-85, Math.min(85, la)); return Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)); };
   function snapMap(rows, w, h, dark) {
     w *= 2; h *= 2;   // callers pass half size (the old map's pixel ratio 2)
@@ -76,12 +78,13 @@
         x.setLineDash([]); x.lineWidth = 1.8; x.beginPath(); shifts.forEach(function (sh) { B.b0.forEach(function (r) { path(r, sh); }); }); x.stroke();
       }
       var at = rows.map(function (r) { if (r.la == null || r.lng == null) return null; var q = px(r.lng, r.la); return { x: q[0] / w, y: q[1] / h }; });
-      return { c: c, at: at };
+      var lab = PLACES.map(function (pl) { var q = px(pl[2], pl[1]); return { n: pl[0], x: q[0] / w, y: q[1] / h }; }).filter(function (l) { return l.x > 0.02 && l.x < 0.98 && l.y > 0.03 && l.y < 0.97; });
+      return { c: c, at: at, lab: lab };
     });
   }
 
   // ---- numbered markers, pushed apart until none overlap, each tied back to a small dot on its real spot
-  function markers(x, rows, at, X0, Y0, MW, MH, R, scale, dark) {
+  function markers(x, rows, at, X0, Y0, MW, MH, R, scale, dark, lab) {
     var P = [];
     rows.forEach(function (r, i) { var a = at[i]; if (!a) return; var px = X0 + a.x * MW, py = Y0 + a.y * MH; P.push({ i: i, ox: px, oy: py, x: px, y: py, c: dot(scale, r.v) }); });
     var gap = R * 2 + 3, lo = { x: X0 + R + 2, y: Y0 + R + 2 }, hi = { x: X0 + MW - R - 2, y: Y0 + MH - R - 2 };
@@ -98,6 +101,27 @@
       if (!moved && it > 20) break;
     }
     var edge = dark ? '#16303A' : '#FFFFFF', line = dark ? 'rgba(226,238,240,.75)' : 'rgba(14,42,51,.7)';
+    // place names: up to 12, never over a marker, its line or another name
+    if (lab && lab.length) {
+      var fs = Math.round(R * 0.72), boxes = P.map(function (p) { return [p.x - R - 4, p.y - R - 4, p.x + R + 4, p.y + R + 4]; }), shown = 0;
+      P.forEach(function (p) { boxes.push([Math.min(p.x, p.ox) - 3, Math.min(p.y, p.oy) - 3, Math.max(p.x, p.ox) + 3, Math.max(p.y, p.oy) + 3]); });
+      x.font = '600 ' + fs + 'px Lexend, sans-serif'; x.textBaseline = 'middle';
+      var hit = function (b) { return boxes.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; }); };
+      lab.forEach(function (l) {
+        if (shown >= 12) return;
+        var lx = X0 + l.x * MW, ly = Y0 + l.y * MH, tw = x.measureText(l.n).width;
+        var opts = [[lx + 7, ly, 'left'], [lx - 7, ly, 'right']], ok = null;
+        opts.some(function (o) { var b = o[2] === 'left' ? [o[0] - 10, ly - fs * 0.6, o[0] + tw + 2, ly + fs * 0.6] : [o[0] - tw - 2, ly - fs * 0.6, o[0] + 10, ly + fs * 0.6];
+          if (b[0] < X0 || b[2] > X0 + MW || hit(b)) return false; ok = [o, b]; return true; });
+        if (!ok) return;
+        boxes.push(ok[1]); shown++;
+        x.fillStyle = dark ? '#9DB6BD' : '#4A6470'; x.beginPath(); x.arc(lx, ly, Math.max(2.5, R * 0.14), 0, 7); x.fill();
+        x.textAlign = ok[0][2]; x.lineWidth = Math.max(3, fs * 0.28); x.strokeStyle = dark ? 'rgba(14,34,41,.9)' : 'rgba(255,255,255,.92)'; x.strokeText(l.n, ok[0][0], ly);
+        x.fillStyle = dark ? '#C9DADF' : '#2F4650'; x.fillText(l.n, ok[0][0], ly);
+      });
+      x.textAlign = 'left';
+    }
+    var lum = function (h) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(h || ''); if (!m) return 1; return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255; };
     P.forEach(function (p) {   // lines and real-spot dots first, under every marker
       if (Math.hypot(p.x - p.ox, p.y - p.oy) < R * 0.6) return;
       x.strokeStyle = line; x.lineWidth = 1.6; x.beginPath(); x.moveTo(p.ox, p.oy); x.lineTo(p.x, p.y); x.stroke();
@@ -105,7 +129,7 @@
     });
     P.slice().reverse().forEach(function (p) {   // number 1 drawn last, on top
       x.fillStyle = p.c; x.strokeStyle = edge; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y, R, 0, 7); x.fill(); x.stroke();
-      x.fillStyle = '#0b1a20'; x.font = '800 ' + Math.round(R * (p.i >= 9 ? 0.9 : 1.05)) + 'px Lexend, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = lum(p.c) < 0.55 ? '#FFFFFF' : '#0b1a20'; x.font = '800 ' + Math.round(R * (p.i >= 9 ? 0.9 : 1.05)) + 'px Lexend, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';   // white on dark markers
       x.fillText(String(p.i + 1), p.x, p.y + 1);
     });
     x.textAlign = 'left';
@@ -147,7 +171,7 @@
       }
       if (withMap) {
         x.fillStyle = dark ? '#0E2229' : '#C9E2EA'; x.fillRect(0, HEAD, W, mapH);
-        if (mapC) { x.drawImage(mapC.c, 0, HEAD, W, mapH); markers(x, rows, mapC.at, 0, HEAD, W, mapH, story ? (o.n > 10 ? 22 : 28) : (o.n > 10 ? 17 : 22), cfg.scale, dark); }
+        if (mapC) { x.drawImage(mapC.c, 0, HEAD, W, mapH); markers(x, rows, mapC.at, 0, HEAD, W, mapH, story ? (o.n > 10 ? 24 : 30) : (o.n > 10 ? 18 : 23), cfg.scale, dark, mapC.lab); }
         x.fillStyle = ln; x.fillRect(0, HEAD + mapH, W, 2);
       }
       var ty = HEAD + mapH + (withMap ? 2 : 0), th = H - FOOT - ty, cols = (!story && withMap && o.n > 10) ? 2 : 1;
