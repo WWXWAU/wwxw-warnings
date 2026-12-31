@@ -4,14 +4,15 @@ permissions: { contents: write }
 jobs:
   a:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q numpy netCDF4 pillow
       - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
         run: |
           printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
-          git fetch -q --depth 1 origin pages && git show origin/pages:rain-live.json > /tmp/rain-live.json
-          python -u tools/oneoff/ytd/ytd_data.py ytdout /tmp/rain-live.json
+          C="curl -s -n -L -c /tmp/cj -b /tmp/cj --max-time 60"
+          for u in "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGM.07/" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGM.07/2026/" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/"; do echo "== $u"; $C "$u" | grep -o '3B-[A-Z]*-*[A-Z]*\.MS[^"<]*' | sort -u | head -4; $C -o /dev/null -w "%{http_code}\n" "$u"; done
+          N=$($C "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/" | grep -o '3B-DAY-L\.MS\.MRG\.3IMERG\.20260101[^"<]*\.nc4' | head -1); echo "file $N"
+          $C -o d.nc4 -w "opendap %{http_code} %{size_download} %{url_effective}\n" "https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGDL.07/2026/01/$N.nc4?precipitation%5B0:0%5D%5B2920:3094%5D%5B540:769%5D"; head -c 8 d.nc4 | od -c | head -1
+          $C -o f.nc4 -w "direct %{http_code} %{size_download} %{time_total}s\n" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/$N"
+          python3 -c "import socket; print(socket.getaddrinfo('gpm1.gesdisc.eosdis.nasa.gov', 443)[:3])"
           rm -f ~/.netrc
-          mkdir t && cp ytdout/* t/ && cd t && git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-ytd
