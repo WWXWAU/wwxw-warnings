@@ -90,9 +90,9 @@ window.setT = t => {
   const ea = fade(t, S.end.t0, 999, 0.8); if (ea > 0) { ov.globalAlpha = ea;
     rr(60, 250, 960, 1300, 36); ov.fillStyle = 'rgba(10,30,38,.93)'; ov.fill();
     ov.fillStyle = '#fff'; ov.font = '800 56px Lexend'; ov.textAlign = 'center'; ov.textBaseline = 'alphabetic'; ov.fillText('2026 extremes', 540, 335);
-    const col = (title, rows, y, c) => { ov.textAlign = 'left'; ov.fillStyle = c; ov.font = '700 38px Lexend'; ov.fillText(title, 110, y);
-      rows.forEach((r, i) => { const yy = y + 66 + i * 64; ov.fillStyle = '#e8f2f4'; ov.font = '600 36px Lexend'; ov.textAlign = 'left'; ov.fillText((i + 1) + '  ' + r[0], 110, yy); ov.textAlign = 'right'; ov.font = '800 38px Lexend'; ov.fillText(r[1], 970, yy); }); };
-    col('Wettest', S.end.wet, 420, '#7fb2ff'); col('Driest', S.end.dry, 810, '#f0c27a'); if (S.end.rec) col('Records broken', S.end.rec, 1200, '#ff9a8a');
+    const col = (title, rows, y, c, nonum) => { ov.textAlign = 'left'; ov.fillStyle = c; ov.font = '700 38px Lexend'; ov.fillText(title, 110, y);
+      rows.forEach((r, i) => { const yy = y + 66 + i * 64; ov.fillStyle = '#e8f2f4'; ov.font = '600 36px Lexend'; ov.textAlign = 'left'; ov.fillText((nonum ? '' : (i + 1) + '  ') + r[0], 110, yy); ov.textAlign = 'right'; ov.font = '800 38px Lexend'; ov.fillText(r[1], 970, yy); }); };
+    col('Wettest', S.end.wet, 420, '#7fb2ff'); col('Driest', S.end.dry, 810, '#f0c27a'); if (S.end.rec) col('Records broken', S.end.rec, 1200, '#ff9a8a', true);
     ov.globalAlpha = 1; ov.textAlign = 'left'; }
 };
 window.READY = true;
