@@ -4,8 +4,15 @@ permissions: { contents: write }
 jobs:
   a:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
-      - run: |
-          for u in https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs/ https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_monthly/tifs/ https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_dekad/tifs/ https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/ https://data.chc.ucsb.edu/products/CHIRPS/v3.0/; do echo "== $u"; curl -s --max-time 60 "$u" | grep -o 'href="[^"]*2026[^"]*"' | tail -6; done
-          curl -s --max-time 60 https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_dekad/tifs/ | grep -o 'href="[^"]*"' | tail -5
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy netCDF4 pillow scipy
+      - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
+        run: |
+          printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
+          git fetch -q --depth 1 origin pages && git show origin/pages:rain-live.json > /tmp/rain-live.json
+          timeout 25m python -u tools/oneoff/ytd/ytd_data.py ytdout /tmp/rain-live.json
+          rm -f ~/.netrc
+          python -u tools/oneoff/ytd/make_assets.py ytdout ytdout/tex
+          mkdir t && cp -r ytdout/* t/ && cd t && git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-ytd
