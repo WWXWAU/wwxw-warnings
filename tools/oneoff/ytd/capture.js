@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
   const S = JSON.parse(fs.readFileSync('tools/oneoff/ytd/web/scene.json'));
   fs.mkdirSync('frames', { recursive: true });
-  const times = mode === 'stills' ? [2.0, 2.5, 5, 11.4, 15, 19.6, 23, 33] : Array.from({ length: Math.round(S.T * 30) }, (_, i) => i / 30);
+  const times = mode === 'stills' ? [33, 35.5] : Array.from({ length: Math.round(S.T * 30) }, (_, i) => i / 30);
   const t0 = Date.now();
   for (let i = 0; i < times.length; i++) {
     await p.evaluate(t => window.setT(t), times[i]);
