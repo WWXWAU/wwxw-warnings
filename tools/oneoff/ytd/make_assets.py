@@ -32,7 +32,8 @@ WA = L.copy(); WA[:, xw:] = False
 # height
 h = np.sqrt(np.clip(Bu, 0, 2500) / 2500.0)
 h = np.where(WA, h, 0)
-hs = ndimage.gaussian_filter(h * WA, 5)   # soft edges: no cliffs at the coast
+dist = ndimage.distance_transform_edt(WA)
+hs = ndimage.gaussian_filter(h, 4) * np.clip(dist / 45.0, 0, 1) ** 0.7   # ramps down to sea level at the coast: no cliffs
 Image.fromarray(np.clip(hs * 255, 0, 255).astype('uint8')).save(os.path.join(OUT, 'height.png'))
 # colours (mm): tan -> yellow -> green -> teal -> blue -> violet
 st = [(0, (150, 112, 74)), (100, (196, 160, 102)), (200, (231, 205, 120)), (300, (190, 214, 112)), (450, (104, 186, 104)),
