@@ -32,7 +32,7 @@ WA = L.copy(); WA[:, xw:] = False
 # height
 h = np.sqrt(np.clip(Bu, 0, 2500) / 2500.0)
 h = np.where(WA, h, 0)
-hs = ndimage.gaussian_filter(h, 1.2) * WA
+hs = ndimage.gaussian_filter(h * WA, 5)   # soft edges: no cliffs at the coast
 Image.fromarray(np.clip(hs * 255, 0, 255).astype('uint8')).save(os.path.join(OUT, 'height.png'))
 # colours (mm): tan -> yellow -> green -> teal -> blue -> violet
 st = [(0, (150, 112, 74)), (100, (196, 160, 102)), (200, (231, 205, 120)), (300, (190, 214, 112)), (450, (104, 186, 104)),
@@ -49,9 +49,9 @@ im = Image.fromarray(np.clip(img, 0, 255).astype('uint8'))
 dr = ImageDraw.Draw(im)
 for r in dec(bm['land']):
     if max(p[0] for p in r) < lon0 - 1 or min(p[0] for p in r) > lon1 + 1 or max(p[1] for p in r) < lat0 - 1 or min(p[1] for p in r) > lat1 + 1: continue
-    dr.line([px(*p) for p in r] + [px(*r[0])], fill=(230, 240, 242), width=3)
+    dr.line([px(*p) for p in r] + [px(*r[0])], fill=(200, 222, 228), width=2)
 x0, y0 = px(129.0, -14.9); x1, y1 = px(129.0, -31.7)
-dr.line([(x0, y0), (x1, y1)], fill=(230, 240, 242), width=3)
+dr.line([(x0, y0), (x1, y1)], fill=(200, 222, 228), width=2)
 im.save(os.path.join(OUT, 'color.png'))
 json.dump({'lon0': lon0, 'lon1': lon1, 'lat0': lat0, 'lat1': lat1, 'W': W, 'H': H, 'hmax_mm': 2500}, open(os.path.join(OUT, 'geo.json'), 'w'))
 # a flat preview for checking

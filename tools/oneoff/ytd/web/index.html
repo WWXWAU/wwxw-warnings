@@ -6,13 +6,13 @@
 <script type="module">
 import * as THREE from 'three';
 const S = await (await fetch('scene.json')).json(), GEO = S.geo;
-const CX = Math.cos(24 * Math.PI / 180), HS = 1.9;
+const CX = Math.cos(24 * Math.PI / 180), HS = 0.85;
 const X = lo => (lo - 120.75) * CX, Z = la => -(la + 24.5);
 const W = (GEO.lon1 - GEO.lon0) * CX, H = GEO.lat1 - GEO.lat0;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(1080, 1920, false); renderer.setClearColor(0x0c2632);
-const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0c2632, 30, 70);
-const cam = new THREE.PerspectiveCamera(38, 1080 / 1920, 0.1, 200);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0c2632, 45, 90);
+const cam = new THREE.PerspectiveCamera(34, 1080 / 1920, 0.1, 200);
 const tl = new THREE.TextureLoader();
 const [col, hgt] = await Promise.all(['color.png', 'height.png'].map(u => new Promise(r => tl.load(u, r))));
 col.colorSpace = THREE.SRGBColorSpace; col.anisotropy = 8;
@@ -28,7 +28,7 @@ const hc = document.createElement('canvas'); hc.width = hgt.image.width; hc.heig
 const hd = hx.getImageData(0, 0, hc.width, hc.height).data;
 const hAt = (lo, la) => { const i = Math.round((lo - GEO.lon0) / (GEO.lon1 - GEO.lon0) * (hc.width - 1)), j = Math.round((GEO.lat1 - la) / (GEO.lat1 - GEO.lat0) * (hc.height - 1)); if (i < 0 || j < 0 || i >= hc.width || j >= hc.height) return 0; return hd[(j * hc.width + i) * 4] / 255 * HS; };
 const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'logo.png'; });
-await document.fonts.ready;
+await Promise.all(['400 24px Lexend', '500 30px Lexend', '600 36px Lexend', '700 38px Lexend', '800 56px Lexend'].map(f => document.fonts.load(f))); await document.fonts.ready;
 // camera path: Catmull-Rom through keyframes, eased
 const K = S.keys;
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
@@ -54,7 +54,7 @@ window.setT = t => {
     const a = fade(t, L.t0, L.t1); if (a <= 0) return;
     const y0 = hAt(L.lo, L.la); v.set(X(L.lo), y0, Z(L.la)).project(cam);
     if (v.z > 1) return;
-    const sx = (v.x + 1) / 2 * 1080, sy = (1 - v.y) / 2 * 1920, up = 150 * Math.min(1, a * 1.4);
+    const sx = (v.x + 1) / 2 * 1080, sy = (1 - v.y) / 2 * 1920, up = (L.up || 150) * Math.min(1, a * 1.4);
     ov.globalAlpha = a;
     ov.strokeStyle = 'rgba(255,255,255,.9)'; ov.lineWidth = 3; ov.beginPath(); ov.moveTo(sx, sy); ov.lineTo(sx, sy - up); ov.stroke();
     ov.fillStyle = '#fff'; ov.beginPath(); ov.arc(sx, sy, 7, 0, 7); ov.fill();
