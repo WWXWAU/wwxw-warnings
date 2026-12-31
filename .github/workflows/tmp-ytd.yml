@@ -6,13 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
-        run: |
-          printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
-          C="curl -4 -s -n -L -c /tmp/cj -b /tmp/cj --max-time 60"
-          for u in "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGM.07/" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGM.07/2026/" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/"; do echo "== $u"; $C "$u" | grep -o '3B-[A-Z]*-*[A-Z]*\.MS[^"<]*' | sort -u | head -4; $C -o /dev/null -w "%{http_code}\n" "$u"; done
-          N=$($C "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/" | grep -o '3B-DAY-L\.MS\.MRG\.3IMERG\.20260101[^"<]*\.nc4' | head -1); echo "file $N"
-          $C -o d.nc4 -w "opendap %{http_code} %{size_download} %{url_effective}\n" "https://gpm1.gesdisc.eosdis.nasa.gov/opendap/GPM_L3/GPM_3IMERGDL.07/2026/01/$N.nc4?precipitation%5B0:0%5D%5B2920:3094%5D%5B540:769%5D"; head -c 8 d.nc4 | od -c | head -1
-          $C -o f.nc4 -w "direct %{http_code} %{size_download} %{time_total}s\n" "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGDL.07/2026/01/$N"
-          python3 -c "import socket; print(socket.getaddrinfo('gpm1.gesdisc.eosdis.nasa.gov', 443)[:3])"
-          rm -f ~/.netrc
+      - run: |
+          for u in https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs/ https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_monthly/tifs/ https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_dekad/tifs/ https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/ https://data.chc.ucsb.edu/products/CHIRPS/v3.0/; do echo "== $u"; curl -s --max-time 60 "$u" | grep -o 'href="[^"]*2026[^"]*"' | tail -6; done
+          curl -s --max-time 60 https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_dekad/tifs/ | grep -o 'href="[^"]*"' | tail -5
