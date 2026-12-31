@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || pip install -q imageio-ffmpeg
+      - run: (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1; which ffmpeg
       - run: npm i -q playwright@1.49 && npx -q playwright install --with-deps chromium >/dev/null 2>&1
       - run: |
           (cd tools/oneoff/ytd/web && python3 -m http.server 8123 >/dev/null 2>&1 &); sleep 2
