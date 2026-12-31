@@ -1,0 +1,17 @@
+name: tmp-ytd
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy netCDF4 pillow
+      - env: { U: '${{ secrets.EARTHDATA_USER }}', P: '${{ secrets.EARTHDATA_PASS }}' }
+        run: |
+          printf 'machine urs.earthdata.nasa.gov login %s password %s\n' "$U" "$P" > ~/.netrc; chmod 600 ~/.netrc
+          git fetch -q --depth 1 origin pages && git show origin/pages:rain-live.json > /tmp/rain-live.json
+          python -u tools/oneoff/ytd/ytd_data.py ytdout /tmp/rain-live.json
+          rm -f ~/.netrc
+          mkdir t && cp ytdout/* t/ && cd t && git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm s && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:tmp-ytd
