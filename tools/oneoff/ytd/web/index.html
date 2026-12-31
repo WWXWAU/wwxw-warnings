@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=block" rel="stylesheet">
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0c2632;font-family:Lexend,sans-serif}canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body><canvas id="gl" width="1080" height="1920"></canvas><canvas id="ov" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const S = await (await fetch('scene.json')).json(), GEO = S.geo;
+const CX = Math.cos(24 * Math.PI / 180), HS = 1.9;
+const X = lo => (lo - 120.75) * CX, Z = la => -(la + 24.5);
+const W = (GEO.lon1 - GEO.lon0) * CX, H = GEO.lat1 - GEO.lat0;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(1080, 1920, false); renderer.setClearColor(0x0c2632);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0c2632, 30, 70);
+const cam = new THREE.PerspectiveCamera(38, 1080 / 1920, 0.1, 200);
+const tl = new THREE.TextureLoader();
+const [col, hgt] = await Promise.all(['color.png', 'height.png'].map(u => new Promise(r => tl.load(u, r))));
+col.colorSpace = THREE.SRGBColorSpace; col.anisotropy = 8;
+const geo = new THREE.PlaneGeometry(W, H, 420, 552); geo.rotateX(-Math.PI / 2);
+const mat = new THREE.MeshBasicMaterial({ map: col });
+mat.onBeforeCompile = sh => {
+  sh.uniforms.hmap = { value: hgt }; sh.uniforms.hs = { value: HS };
+  sh.vertexShader = 'uniform sampler2D hmap; uniform float hs;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += texture2D(hmap, uv).r * hs;');
+};
+const mesh = new THREE.Mesh(geo, mat); mesh.position.set(X((GEO.lon0 + GEO.lon1) / 2), 0, Z((GEO.lat0 + GEO.lat1) / 2)); scene.add(mesh);
+// height sampler for labels
+const hc = document.createElement('canvas'); hc.width = hgt.image.width; hc.height = hgt.image.height; const hx = hc.getContext('2d'); hx.drawImage(hgt.image, 0, 0);
+const hd = hx.getImageData(0, 0, hc.width, hc.height).data;
+const hAt = (lo, la) => { const i = Math.round((lo - GEO.lon0) / (GEO.lon1 - GEO.lon0) * (hc.width - 1)), j = Math.round((GEO.lat1 - la) / (GEO.lat1 - GEO.lat0) * (hc.height - 1)); if (i < 0 || j < 0 || i >= hc.width || j >= hc.height) return 0; return hd[(j * hc.width + i) * 4] / 255 * HS; };
+const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'logo.png'; });
+await document.fonts.ready;
+// camera path: Catmull-Rom through keyframes, eased
+const K = S.keys;
+const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
+function camAt(t) {
+  let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
+  const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)];
+  const u = ease(Math.min(1, Math.max(0, (t - b.t) / (c.t - b.t))));
+  const f = k => [0, 1, 2].map(n => cr(a[k][n], b[k][n], c[k][n], d[k][n], u));
+  return { c: f('c'), l: f('l') };
+}
+const ov = document.getElementById('ov').getContext('2d');
+const fade = (t, t0, t1, f = 0.6) => Math.max(0, Math.min(1, (t - t0) / f, (t1 - t) / f));
+function rr(x, y, w, h, r) { ov.beginPath(); ov.moveTo(x + r, y); ov.arcTo(x + w, y, x + w, y + h, r); ov.arcTo(x + w, y + h, x, y + h, r); ov.arcTo(x, y + h, x, y, r); ov.arcTo(x, y, x + w, y, r); ov.closePath(); }
+window.setT = t => {
+  const p = camAt(t);
+  cam.position.set(X(p.c[0]), p.c[2], Z(p.c[1])); cam.lookAt(X(p.l[0]), 0.4, Z(p.l[1]));
+  renderer.render(scene, cam);
+  ov.clearRect(0, 0, 1080, 1920);
+  // labels
+  const v = new THREE.Vector3();
+  S.labels.forEach(L => {
+    const a = fade(t, L.t0, L.t1); if (a <= 0) return;
+    const y0 = hAt(L.lo, L.la); v.set(X(L.lo), y0, Z(L.la)).project(cam);
+    if (v.z > 1) return;
+    const sx = (v.x + 1) / 2 * 1080, sy = (1 - v.y) / 2 * 1920, up = 150 * Math.min(1, a * 1.4);
+    ov.globalAlpha = a;
+    ov.strokeStyle = 'rgba(255,255,255,.9)'; ov.lineWidth = 3; ov.beginPath(); ov.moveTo(sx, sy); ov.lineTo(sx, sy - up); ov.stroke();
+    ov.fillStyle = '#fff'; ov.beginPath(); ov.arc(sx, sy, 7, 0, 7); ov.fill();
+    ov.font = '700 38px Lexend'; const t1 = L.n; ov.font = '800 50px Lexend'; const t2 = L.v;
+    ov.font = '700 34px Lexend'; const w1 = ov.measureText(t1).width; ov.font = '800 50px Lexend'; const w2 = ov.measureText(t2).width;
+    const w = Math.max(w1, w2) + 44, h = 112, bx = Math.min(1080 - w - 20, Math.max(20, sx - w / 2)), by = sy - up - h;
+    rr(bx, by, w, h, 20); ov.fillStyle = L.c || 'rgba(12,38,50,.88)'; ov.fill();
+    ov.fillStyle = '#cfe6ea'; ov.font = '700 34px Lexend'; ov.textAlign = 'left'; ov.textBaseline = 'top'; ov.fillText(t1, bx + 22, by + 12);
+    ov.fillStyle = '#fff'; ov.font = '800 50px Lexend'; ov.fillText(t2, bx + 22, by + 50);
+  });
+  ov.globalAlpha = 1;
+  // section captions
+  S.caps.forEach(C => { const a = fade(t, C.t0, C.t1, 0.5); if (a <= 0) return; ov.globalAlpha = a;
+    ov.font = '800 64px Lexend'; const w = ov.measureText(C.s).width + 60; rr(540 - w / 2, 300, w, 100, 50); ov.fillStyle = 'rgba(14,124,134,.95)'; ov.fill();
+    ov.fillStyle = '#fff'; ov.textAlign = 'center'; ov.textBaseline = 'middle'; ov.fillText(C.s, 540, 352); ov.textAlign = 'left'; });
+  ov.globalAlpha = 1;
+  // header
+  const g = ov.createLinearGradient(0, 0, 0, 280); g.addColorStop(0, 'rgba(10,30,38,.96)'); g.addColorStop(1, 'rgba(10,30,38,0)');
+  ov.fillStyle = g; ov.fillRect(0, 0, 1080, 280);
+  const lh = 110, lw = logo.width * lh / logo.height; ov.drawImage(logo, 40, 40, lw, lh);
+  ov.fillStyle = '#fff'; ov.font = '800 54px Lexend'; ov.textAlign = 'right'; ov.textBaseline = 'alphabetic'; ov.fillText('2026 in rain', 1040, 102);
+  ov.fillStyle = '#8fd0d6'; ov.font = '500 30px Lexend'; ov.fillText('Western Australia · 1 Jan to 31 Dec', 1040, 146); ov.textAlign = 'left';
+  // legend + credit
+  const fy = 1920 - 170, g2 = ov.createLinearGradient(0, fy - 60, 0, 1920); g2.addColorStop(0, 'rgba(10,30,38,0)'); g2.addColorStop(.35, 'rgba(10,30,38,.92)');
+  ov.fillStyle = g2; ov.fillRect(0, fy - 60, 1080, 230);
+  const st = S.ramp, bx0 = 60, bx1 = 1020, mx = Math.log(1700), mn = Math.log(100);
+  for (let x = bx0; x < bx1; x++) { const mm = Math.exp(mn + (x - bx0) / (bx1 - bx0) * (mx - mn)); let i = 0; while (i < st.length - 2 && mm > st[i + 1][0]) i++; const a = st[i], b = st[i + 1], u = Math.max(0, Math.min(1, (mm - a[0]) / (b[0] - a[0])));
+    ov.fillStyle = `rgb(${a[1].map((c, k) => Math.round(c + (b[1][k] - c) * u)).join(',')})`; ov.fillRect(x, fy, 1, 26); }
+  ov.fillStyle = '#dbe9ec'; ov.font = '500 26px Lexend'; ov.textBaseline = 'top';
+  [100, 200, 400, 800, 1700].forEach(mm => { const x = bx0 + (Math.log(mm) - mn) / (mx - mn) * (bx1 - bx0); ov.textAlign = mm === 100 ? 'left' : mm === 1700 ? 'right' : 'center'; ov.fillText(mm + (mm === 1700 ? '+ mm' : ''), x, fy + 36); });
+  ov.textAlign = 'center'; ov.fillStyle = '#8aa7ae'; ov.font = '400 24px Lexend'; ov.fillText(S.credit, 540, fy + 92); ov.textAlign = 'left';
+  // end card
+  const ea = fade(t, S.end.t0, 999, 0.8); if (ea > 0) { ov.globalAlpha = ea;
+    rr(60, 470, 960, 1040, 36); ov.fillStyle = 'rgba(10,30,38,.93)'; ov.fill();
+    ov.fillStyle = '#fff'; ov.font = '800 56px Lexend'; ov.textAlign = 'center'; ov.textBaseline = 'alphabetic'; ov.fillText('2026 extremes', 540, 560);
+    const col = (title, rows, y, c) => { ov.textAlign = 'left'; ov.fillStyle = c; ov.font = '700 38px Lexend'; ov.fillText(title, 110, y);
+      rows.forEach((r, i) => { const yy = y + 66 + i * 64; ov.fillStyle = '#e8f2f4'; ov.font = '600 36px Lexend'; ov.textAlign = 'left'; ov.fillText((i + 1) + '  ' + r[0], 110, yy); ov.textAlign = 'right'; ov.font = '800 38px Lexend'; ov.fillText(r[1], 970, yy); }); };
+    col('Wettest', S.end.wet, 650, '#7fb2ff'); col('Driest', S.end.dry, 1060, '#f0c27a');
+    ov.globalAlpha = 1; ov.textAlign = 'left'; }
+};
+window.READY = true;
+</script></body></html>

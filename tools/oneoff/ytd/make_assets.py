@@ -11,7 +11,7 @@ W, H = NLON * K, NLAT * K
 lon0, lat0, d = 112.05 - 0.05, -35.95 - 0.05, 0.1   # cell edges
 lon1, lat1 = lon0 + NLON * d, lat0 + NLAT * d
 Bu = ndimage.zoom(np.clip(B, 0, 4000), K, order=3)
-Bu = ndimage.gaussian_filter(Bu, 3)[::-1]   # north up (row 0 = north)
+Bu = ndimage.gaussian_filter(Bu, 5)[::-1]   # north up (row 0 = north)
 # land mask
 bm = json.load(open('site/js/basemap.json'))
 def dec(list_):
