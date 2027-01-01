@@ -484,6 +484,19 @@
     var pk = function (g) { return g.pk && g.pk[PER] ? g.pk[PER] : null; };          // [peak level, when, peak flow, rise to the peak]
     var riseOf = function (g) { var k = pk(g); return k && k[3] != null && !g.still && !g.tidal && !g.off_air ? k[3] : null; };
     var pkQ = function (g) { var k = pk(g); return k && k[2] != null && !g.still ? k[2] : null; };
+    // DWER outage banner, same look as the Rainfall page's (1 Jan, Tom)
+    var netBanner = function () {
+      var n = D.net || {}, b = $('netBan');
+      if (!n.dwer_down) { if (b) b.remove(); return; }
+      if (b && b.dataset.shut) return;
+      if (!b) { b = document.createElement('div'); b.id = 'netBan'; b.setAttribute('role', 'status'); document.body.appendChild(b);
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:560px;max-width:calc(100% - 24px);background:#F6D44A;color:#1B242B;border:1px solid #C9A800;border-radius:12px;padding:9px 34px 9px 13px;font:500 12.5px/1.45 Lexend,Segoe UI,Arial,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)'; }
+      var since = n.dwer_newest ? ' since ' + when(n.dwer_newest) : '';
+      b.innerHTML = '<span aria-label="Close" title="Close" style="position:absolute;right:10px;top:4px;cursor:pointer;font-size:18px;line-height:1">&times;</span>'
+        + '&#9888; <b>DWER gauges unavailable</b> — DWER\u2019s data hasn\u2019t come through' + esc(since) + '. Gauges the Bureau also reports are still live'
+        + (n.dwer_off ? '; the other ' + n.dwer_off + ' show their last reading as Offline' : '') + '. They\u2019ll return automatically.';
+      b.firstChild.onclick = function () { b.dataset.shut = 1; b.style.display = 'none'; };
+    };
     var whenK = function (k) { if (!k) return ''; if (k.length === 10) return new Date(k + 'T12:00:00+08:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Australia/Perth' });
       return new Date(k.slice(0, 16) + ':00+08:00').toLocaleString('en-AU', { weekday: 'short', day: 'numeric', hour: 'numeric', timeZone: 'Australia/Perth' }); };
     function drawPills() {
@@ -1219,7 +1232,7 @@
         if (rd && rd.features) ROADS = rd;
         setTimeout(mirrorState, 0);
         $('stamp').textContent = 'Updated ' + new Date(D.made).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }) + ' · ' + G.filter(function (g) { return !g.off_air; }).length + ' of ' + G.length + ' gauges reporting';
-        fillDistricts(); drawPills(); drawState(); drawLists(); drawTable();
+        fillDistricts(); drawPills(); drawState(); drawLists(); drawTable(); netBanner();
         if (first) { drawKey(); initMap();
           // a link from a road closure alert (?road=M349265, or ?roads=all for a summary): every closure in WA on the map,
           // zoomed to that road with its details (Tom, 2 Dec: the alert's road wasn't on the map: flood-only list)

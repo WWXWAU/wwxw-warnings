@@ -1255,7 +1255,14 @@ def main(out_dir):
     try: districts(G)
     except Exception as e:  # noqa: BLE001
         log('Districts skipped: %s' % e)
-    D = {'made': now.isoformat(timespec='minutes'), 'gauges': G}
+    # DWER feed check (1 Jan, Tom: show an outage banner like the Rainfall page): DWER gauges report when the level changes,
+    # so one quiet gauge means nothing, but no DWER gauge reading for 6 hours means the feed is down
+    dw_at = [g['at'] for g in G if not g['id'].startswith('B') and g.get('newer') != 'bom' and g.get('at')]
+    dw_new = max(dw_at) if dw_at else None
+    dw_down = not dw_new or now - dt.datetime.fromisoformat(dw_new) > dt.timedelta(hours=6)
+    D = {'made': now.isoformat(timespec='minutes'), 'gauges': G, 'net': {'dwer_down': dw_down, 'dwer_newest': dw_new,
+         'dwer_off': len([g for g in G if not g['id'].startswith('B') and g.get('off_air')])}}
+    if dw_down: log('DWER feed looks down: newest DWER reading %s' % dw_new)
     json.dump(D, open(os.path.join(out_dir, 'rivers.json'), 'w'), separators=(',', ':'))
     rising = sorted([g for g in G if rising_now(g)], key=lambda g: -(g['r3'] or g['rate'] or 0))
     log('Flow from DWER: %d gauges. Biggest: %s' % (len([g for g in G if g['q'] is not None]), ', '.join(
