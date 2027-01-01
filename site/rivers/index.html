@@ -872,7 +872,7 @@
       var bom = g.src === 'bom';
       el.innerHTML = '<div class="hd"><h2>' + esc(g.river) + ageTag(g) + '<small>' + esc(g.name) + (g.dist ? ' · ' + esc(g.dist) : '') + '</small></h2><button class="x" type="button" aria-label="Close">×</button></div>'
         + '<div class="facts"><div><b>' + m2(g.lvl) + '</b><span>Level</span></div>'
-        + '<div><b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : cmh(rr(g))) + '</b><span>' + s[0] + (g.off_air ? '' : ' (per hour)') + '</span></div>'
+        + '<div><b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Offline' : cmh(rr(g))) + '</b><span>' + s[0] + (g.off_air ? '' : ' (per hour)') + '</span></div>'
         + '<div><b>' + (g.d24 == null ? '–' : cm(g.d24)) + '</b><span>Last 24 hours</span></div>'
         + '<div><b>' + (g.q == null ? '–' : fq(g.q)) + '</b><span>' + (g.q == null ? 'Flow not published' : 'Flow') + '</span></div></div>'
         + rainLine(g)
@@ -902,7 +902,7 @@
       if (rcard) { rcard.remove(); rcard = null; }   // a road's marker from before
       if (rc && window.innerWidth <= 1000) {
         rc.innerHTML = '<button class="x" type="button" aria-label="Close">×</button><b>' + esc(g.river) + '</b><br><span style="color:var(--muted)">' + esc(g.name) + '</span>'
-          + '<br><b>' + m2(g.lvl) + '</b> · <b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Off air' : s[0]) + '</b>' + (g.d24 == null ? '' : ' · ' + cm(g.d24) + ' in 24 h')
+          + '<br><b>' + m2(g.lvl) + '</b> · <b style="color:var(' + s[1] + ')">' + (g.off_air ? 'Offline' : s[0]) + '</b>' + (g.off_air ? ' · last reading ' + when(g.at) : g.d24 == null ? '' : ' · ' + cm(g.d24) + ' in 24 h')
           + '<br><a href="#detail" style="color:var(--accent);font-weight:600">Chart ↓</a>';
         rc.hidden = false;
         rc.querySelector('.x').onclick = function (ev) { ev.stopPropagation(); rc.hidden = true; };
@@ -1132,7 +1132,7 @@
       if (src) { var pick3 = function (k) { var v = src[k]; return v == null ? null : u ? v[0] : v; };
         if (pick3('to9') != null) { upT = mm(pick3('to9')); upL += (u ? ' (avg)' : '') + ', 24 h to 9 am'; }
         else if (pick3('d3') != null) { upT = mm(pick3('d3')); upL += (u ? ' (avg)' : '') + ', 3 days'; } }
-      var tiles = [[m2(g.lvl), 'Level, ' + when(g.at)], [g.off_air ? 'Off air' : cmh(rr(g)), STATUS[status(g)][0] + ', per hour'], [g.q == null ? '–' : fq(g.q), 'Flow'],
+      var tiles = [[m2(g.lvl), 'Level, ' + when(g.at)], [g.off_air ? 'Offline' : cmh(rr(g)), STATUS[status(g)][0] + ', per hour'], [g.q == null ? '–' : fq(g.q), 'Flow'],
                    [k ? m2(k[0]) : '–', 'Highest ' + PERS[PER][1].replace('in the ', '')], [riseOf(g) != null ? cm(riseOf(g)) : '–', 'Rise ' + PERS[PER][1].replace('in the ', '')], [upT, upL]];
       tiles.forEach(function (t, i) {
         var x = 72 + (i % 3) * 316, yy = y + Math.floor(i / 3) * 112;

@@ -23,7 +23,8 @@ AWST = dt.timezone(dt.timedelta(hours=8))
 KEEP_H = 8 * 24
 KNOWN_POS = {'B509440': [-31.9595, 115.8577],   # Bureau gauges Water Data Online doesn't list (Barrack Street Jetty)
              'B503000': [-18.83108, 125.88294]}  # Christmas Creek at Homestead (Kimberley; DWER 802005's spot): its bare name matched a Wheatbelt 'Homestead'
-SAME_SITE = {'503000': '802005', '502059': '802156', '503014': '802055', '502027': '802137', '504039': '710005'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, one reading lagging, or one gone wrong)
+SAME_SITE = {'503000': '802005', '502059': '802156', '503014': '802055', '502027': '802137', '504039': '710005', '509493': '616088'}   # Bureau gauge -> the DWER gauge at the same spot (names too different to match, one reading lagging, or one gone wrong)
+# 1 Jan (Tom): Jane Brook at Gt Nthn Hwy Road Bridge (Bureau 509493) showed near Newman: the Bureau's station list has it at -23.30, 119.69. It is DWER 616088 (Sweeting Bridge, Middle Swan), same level, so it takes DWER's position
 # 21 Dec (Tom): Oakover River at Ripon Hills Road showed twice in a river alert: the Bureau's 504039 (8:05 am, 1.63 m) and DWER's 710005 (7:05 am, 1.26 m) an hour apart in a 57 cm/hr rise, so the levels didn't match
 # 16 Dec (Tom): Dimond Gorge showed twice: the Bureau's 502027 (hourly, 1.15 m at 8 am) and DWER's 802137 (0.57 m, 7 h old); the newest wins
 # 14 Dec: Fitzroy Crossing's DWER gauge read 0.25-0.63 m in Monday's rise while the Bureau's (same datum) read 1.05-1.24 m, so they weren't matched and showed as two dots
