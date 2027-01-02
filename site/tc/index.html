@@ -528,7 +528,10 @@
       for (var i = 0; i + 1 < raw.length; i += 2) { var x = raw.charCodeAt(i), n = raw.charCodeAt(i + 1); for (var k = 0; k < n && j < v.length; k++) v[j++] = x; }
       return v;
     }
-    function chImage(key, g) {   // a see-through picture of the grid on its own corners (rows are even in Mercator, so it lines up)
+    // 2 Jan (Tom: "blurry as"): the shading used to be one fixed picture of the whole area (about 1000 px across), so zoomed in
+    // it was blocky and soft. Now the smoothed field is kept, and a fresh picture of just what's on screen is drawn at screen
+    // sharpness whenever the map stops moving. Rows are even in Mercator, so screen x is linear in longitude and y in Mercator y.
+    function chField(key, g) {
       if (chImg[key]) return chImg[key];
       var W = g.W, H = g.H, v = chDecode(g), k = Math.max(1, Math.min(4, Math.floor(1000 / Math.max(W, H)))), W2 = W * k, H2 = H * k, u = new Float32Array(W2 * H2);
       for (var y = 0; y < H2; y++) { var fy = (y + 0.5) / k - 0.5, y0 = Math.max(0, Math.min(H - 2, Math.floor(fy))), ty = Math.min(1, Math.max(0, fy - y0));
@@ -539,12 +542,42 @@
         for (var y1 = 0; y1 < H2; y1++) for (var x1 = 0; x1 < W2; x1++) { var s = 0, c = 0; for (var d = -k; d <= k; d++) { var xx = x1 + d; if (xx >= 0 && xx < W2) { s += u[y1 * W2 + xx]; c++; } } t[y1 * W2 + x1] = s / c; }
         for (var x2 = 0; x2 < W2; x2++) for (var y2 = 0; y2 < H2; y2++) { var s2 = 0, c2 = 0; for (var d2 = -k; d2 <= k; d2++) { var yy = y2 + d2; if (yy >= 0 && yy < H2) { s2 += t[yy * W2 + x2]; c2++; } } u[y2 * W2 + x2] = s2 / c2; }
       }
-      var cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
-      var cx = cv.getContext('2d'), im = cx.createImageData(W2, H2), B = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 101], col = B.slice(0, -1).map(function (lo, i) { return chRGB((lo + Math.min(B[i + 1], 100)) / 2); });
-      for (var q = 0; q < u.length; q++) { var p = u[q]; if (p < 5) continue; var bi = 0; while (bi < 9 && p >= B[bi + 1]) bi++; var c3 = col[bi]; im.data[q * 4] = c3[0]; im.data[q * 4 + 1] = c3[1]; im.data[q * 4 + 2] = c3[2]; im.data[q * 4 + 3] = 175; }
+      // the field's edges: longitude west/east, Mercator y north/south (radians)
+      return (chImg[key] = { u: u, W2: W2, H2: H2, w: g.w, e: g.w + W * g.res, yN: g.yN, yS: g.yN - H * g.dy });
+    }
+    var CHB = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 101], CHC = null;
+    function chView(F) {   // a picture of the on-screen part of the field, at screen resolution
+      if (!CHC) CHC = CHB.slice(0, -1).map(function (lo, i) { return chRGB((lo + Math.min(CHB[i + 1], 100)) / 2); });
+      var b = map.getBounds(), cw = map.getCanvas().clientWidth, chh = map.getCanvas().clientHeight;
+      var sc = Math.min(1.5, window.devicePixelRatio || 1), PW = Math.max(2, Math.round(cw * sc)), PH = Math.max(2, Math.round(chh * sc));
+      var my = function (la) { return Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)); }, lat = function (yv) { return 2 * Math.atan(Math.exp(yv)) * 180 / Math.PI - 90; };
+      var w = Math.max(b.getWest(), F.w), e = Math.min(b.getEast(), F.e), yN = Math.min(my(Math.min(b.getNorth(), 85)), F.yN), yS = Math.max(my(Math.max(b.getSouth(), -85)), F.yS);
+      if (!(e > w && yN > yS)) return null;
+      // keep the same pixel density as the screen over the part that overlaps the field
+      PW = Math.max(2, Math.round(PW * (e - w) / (b.getEast() - b.getWest()))); PH = Math.max(2, Math.round(PH * (yN - yS) / (my(Math.min(b.getNorth(), 85)) - my(Math.max(b.getSouth(), -85)))));
+      var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+      var cx = cv.getContext('2d'), im = cx.createImageData(PW, PH), D = im.data, u = F.u, W2 = F.W2, H2 = F.H2;
+      for (var py = 0; py < PH; py++) {
+        var yv = yN - (py + 0.5) / PH * (yN - yS), fy = (F.yN - yv) / (F.yN - F.yS) * H2 - 0.5, y0 = Math.floor(fy), ty = fy - y0;
+        if (y0 < 0) { y0 = 0; ty = 0; } if (y0 > H2 - 2) { y0 = H2 - 2; ty = 1; }
+        for (var px = 0; px < PW; px++) {
+          var lo = w + (px + 0.5) / PW * (e - w), fx = (lo - F.w) / (F.e - F.w) * W2 - 0.5, x0 = Math.floor(fx), tx = fx - x0;
+          if (x0 < 0) { x0 = 0; tx = 0; } if (x0 > W2 - 2) { x0 = W2 - 2; tx = 1; }
+          var a = y0 * W2 + x0, p = u[a] * (1 - tx) * (1 - ty) + u[a + 1] * tx * (1 - ty) + u[a + W2] * (1 - tx) * ty + u[a + W2 + 1] * tx * ty;
+          if (p < 5) continue;
+          var bi = 0; while (bi < 9 && p >= CHB[bi + 1]) bi++;
+          var c3 = CHC[bi], q = (py * PW + px) * 4; D[q] = c3[0]; D[q + 1] = c3[1]; D[q + 2] = c3[2]; D[q + 3] = 175;
+        }
+      }
       cx.putImageData(im, 0, 0);
-      var lat = function (yv) { return 2 * Math.atan(Math.exp(yv)) * 180 / Math.PI - 90; }, w = g.w, e = g.w + W * g.res, n = lat(g.yN), so = lat(g.yN - H * g.dy);
-      return (chImg[key] = { url: cv.toDataURL('image/png'), coords: [[w, n], [e, n], [e, so], [w, so]] });
+      var n = lat(yN), so = lat(yS);
+      return { url: cv.toDataURL('image/png'), coords: [[w, n], [e, n], [e, so], [w, so]] };
+    }
+    var chCur = null;
+    function chRedraw() {   // after a pan or zoom: redraw the shading sharp for the new view
+      if (!map || !chCur || !map.getSource('chance')) return;
+      var im = chView(chCur); if (!im) return;
+      try { map.getSource('chance').updateImage({ url: im.url, coordinates: im.coords }); } catch (e) {}
     }
     function chDayDate(d) { return new Date(d.a + 8 * 3600000); }   // the day's AWST date (read with UTC getters)
     function chanceApply() {   // under the cones and tracks; a theme change rebuilds the map and calls this again
@@ -552,9 +585,11 @@
       try { if (map.getLayer('chance')) map.removeLayer('chance'); if (map.getSource('chance')) map.removeSource('chance'); } catch (e) {}
       var g = null, key = '';
       if (CH) { if (chW === 3 && CH.days && CH.days.length) { var dy = CH.days[Math.min(chD, CH.days.length - 1)]; g = dy.grid; key = 'd' + chD; } else if (chW === 2) { g = CH.w2; key = 'w2'; } else if (chW === 1) { g = CH.w1; key = 'w1'; } }
-      $('chkey').hidden = !g; chanceUI();
+      $('chkey').hidden = !g; chanceUI(); chCur = null;
       if (!g || !g.d || !map.getLayer('cone')) return;
-      var im = chImage(CH.made + key, g);
+      chCur = chField(CH.made + key, g);
+      var im = chView(chCur) || { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', coords: [[0, 1], [1, 1], [1, 0], [0, 0]] };
+      if (!map.__chHook) { map.__chHook = true; map.on('moveend', chRedraw); map.on('resize', chRedraw); }   // per map: a theme change makes a new one
       map.addSource('chance', { type: 'image', url: im.url, coordinates: im.coords });
       map.addLayer({ id: 'chance', type: 'raster', source: 'chance', paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0 } }, 'cone');
     }
