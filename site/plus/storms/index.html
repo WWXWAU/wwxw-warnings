@@ -222,9 +222,11 @@
       var ds = Object.keys(F.days).sort(), want = (location.search.match(/[?&]d=(\d{4}-\d\d-\d\d)/) || [])[1];
       day = want && F.days[want] ? want : ds[new Date().getHours() >= 15 && ds[1] ? 1 : 0];
       // Tom 15 Dec: your places first (above the map), key starts with severe
+      // Tom 2 Jan: the map no longer grabs one-finger scrolling (two fingers move it, like the Farm map), and a note up top
       box.innerHTML = '<div class="days" id="days"></div>'
+        + '<p class="sub" style="margin:2px 0 10px"><a href="#stmap" id="toMap" style="color:var(--accent,#0E7C86);font-weight:600;text-decoration:none">&#8595; Scroll down for the state storm threat map</a></p>'
         + '<h2 style="font-size:18px;margin:6px 0 4px">Your places</h2><div id="mine"></div>'
-        + '<p class="sub" style="margin:8px 0 6px">See map below.</p>'
+        + '<p class="sub" id="stmap" style="margin:8px 0 6px">State storm threat map. Use two fingers to move or zoom it.</p>'
         + '<div class="mapw"><div id="map"></div><button class="rd" id="rd" type="button" aria-pressed="false">Roads</button></div><div id="tap" hidden></div>'
         + '<div class="key">' + LV.slice().reverse().map(function (L) { return '<span><i style="background:' + (L[0] !== -1 ? L[2] : 'repeating-linear-gradient(135deg,' + L[2] + ' 0 3px,transparent 3px 7px)') + '"></i>' + L[1] + '</span>'; }).join('') + '</div>'
         + '<div class="card" style="margin-top:16px"><h3>How the outlook gets smarter every day</h3>'
@@ -233,12 +235,13 @@
         + '<p>Those results feed straight back in: how strict each part of WA needs to be, how big the shaded areas should be, how the timing is shifted, and how much confidence each level deserves. New ideas run quietly alongside the live outlook for weeks and only go live when the lightning shows they\'re better.</p>'
         + '<p class="m">Morning weather balloons and live station readings from across WA are used to check the models on the day.</p></div>'
         + '<p class="sub" style="margin-top:14px">Confidence comes from our lightning checks: High (4+ models or ensemble 70%+) saw storms about 80% of the time, Medium about 55%, Low about 40%. Times are AWST. Updated hourly; model data from ' + esc(new Date(F.made).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })) + '. Not for the protection of life or property: follow Bureau of Meteorology warnings.</p>';
+      document.getElementById('toMap').onclick = function (e) { e.preventDefault(); document.getElementById('stmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       GEOP.then(function (g) { GEO = g; mapUp(); });
       drawDay();
     }
     function mapUp() {
       var wa = GEO['Western Australia'] || [], LBL = css('--text');
-      map = new maplibregl.Map({ container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      map = new maplibregl.Map({ container: 'map', attributionControl: false, cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
         style: { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': css('--ocean') } }] },
         bounds: [[112.6, -35.3], [129.0, -13.6]], fitBoundsOptions: { padding: 10 }, minZoom: 3, maxZoom: 9 });
       map.touchZoomRotate.disableRotation();
