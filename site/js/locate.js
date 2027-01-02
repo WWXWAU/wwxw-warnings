@@ -103,7 +103,7 @@
       tries++;
       var m = cfg.getMap();
       if (m && m.addControl && window.maplibregl) { clearInterval(iv); try { build(); } catch (e) { if (window.console) console.log('locate: ' + e.message); } }
-      else if (tries > 120) clearInterval(iv);
+      else if (tries > 1200) clearInterval(iv);
     }, 250);
   };
   // Apps Script pages: loaded with data-auto; the map is the page's global map (Rainfall, Live Obs) or gmap (Cyclones)
