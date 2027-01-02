@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
   const hid = await f.evaluate(() => { const c = document.getElementById('wwxwFlow'); return c ? c.style.display : 'none'; });
   console.log('RESULT: temp view canvas display =', JSON.stringify(hid));
   // zoom into Perth and check again
-  await f.evaluate(() => { pick('ws'); map.jumpTo({ center: [116.0, -31.9], zoom: 8 }); }); await pg.waitForTimeout(5000);
+  await f.evaluate(() => pick('ws')); await pg.waitForTimeout(1500); await f.evaluate(() => map.jumpTo({ center: [116.0, -31.9], zoom: 7.5 })); await pg.waitForTimeout(6000);
   await pg.screenshot({ path: 'shots/ws-perth.png' });
   await b.close();
 })();
