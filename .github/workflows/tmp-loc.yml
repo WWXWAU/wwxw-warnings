@@ -1,0 +1,13 @@
+name: tmp-loc
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd site && mkdir -p loctest && cp ../tools/oneoff/loctest/app.html loctest/ && (python3 -m http.server 8123 >/dev/null 2>&1 &) && cd ..
+          mkdir -p t && cd t && npm i -q playwright@1.49 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p shots && cp ../tools/oneoff/loctest/test.js . && node test.js | tee out.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: t/shots }

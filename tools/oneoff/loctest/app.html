@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0"><iframe id="f" style="border:0;width:100vw;height:100vh" allow="geolocation"></iframe>
+<script>
+window.__asked = 0;
+document.getElementById('f').src = new URLSearchParams(location.search).get('u');
+// same as the app: answer only our site's page (here localhost stands in for westweatherwatchers.com)
+window.addEventListener('message', function (e) {
+  var d = e.data || {}; if (!d.wwxwLoc || e.origin !== location.origin) return;
+  window.__asked++;
+  var src = e.source, send = function (o) { o.wwxwLocId = d.id; src.postMessage(o, '*'); };
+  send({ ack: 1 }); setTimeout(function () { send({ lat: -31.9, lng: 115.87 }); }, 400);
+});
+</script></body></html>
