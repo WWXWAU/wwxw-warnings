@@ -1,0 +1,12 @@
+name: tmp-flow
+on: workflow_dispatch
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p t && cd t && npm i -q playwright@1.49 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p shots && cp ../tools/oneoff/flowtest/test.js . && node test.js
+          cd shots && git init -q -b tmp-flowshots && git add . && git -c user.name=t -c user.email=t@t commit -qm shots && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-flowshots
+    permissions: { contents: write }
