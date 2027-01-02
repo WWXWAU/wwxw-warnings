@@ -262,6 +262,7 @@
       .in-app .mapwrap { height: calc(100svh - 80px); }
     }
   </style>
+<script src="../js/locate.js?v=1"></script>
 </head>
 <body>
   <nav class="tabs" aria-label="West WX Watchers">
@@ -773,6 +774,7 @@
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
       map.addControl(new WAControl(), 'top-right');
       // search: a town, postcode or river gauge (the gauge opens like a tap on the map)
+      if (window.wwxwLocate) wwxwLocate({ getMap: function () { return map; }, zoom: 9 });   // 2 Jan (Tom): Show my location (js/locate.js)
       if (window.wwxwSearchInit) wwxwSearchInit({ getMap: function () { return map; },
         stations: function () { return G.filter(function (g) { return g.lat != null && g.lng != null; }).map(function (g) {
           return { name: (g.river ? g.river + ' at ' : '') + g.name, lat: g.lat, lng: g.lng, id: g.id, sub: 'River gauge' + (g.off_air ? ' (not reporting)' : '') }; }); },

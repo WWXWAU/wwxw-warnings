@@ -128,6 +128,18 @@
       <span>Gathering model tracks from ECMWF, GFS, AI models and more…</span>
     </div>
     <iframe id="app" data-src="https://script.google.com/macros/s/AKfycbxjvWtvkVhXZ7WifFCvoHFZ-LMRcTUjTEJ09AHTL4Ic89OznJwVNIHzkPXh2lOXNv2j/exec?page=cyclones" title="West WX Watchers cyclone tracks" allow="fullscreen; geolocation" allowfullscreen></iframe>
+<script>/* 2 Jan (Tom): the map inside (Apps Script, googleusercontent.com) asks for the location ("Show my location", js/locate.js).
+In the app this page passes it on to the app (the app only answers our own site); on the website it uses its own location. */
+window.addEventListener('message',function(e){var d=e.data||{};if(!d.wwxwLoc||!/^https:\/\/([\w-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin))return;
+var src=e.source,id=d.id,done=false,send=function(o){o.wwxwLocId=id;try{src.postMessage(o,'*');}catch(x){}};send({ack:1});
+var fin=function(o){if(done)return;done=true;send(o);};
+var own=function(){if(!navigator.geolocation){fin({code:2});return;}navigator.geolocation.getCurrentPosition(function(p){fin({lat:p.coords.latitude,lng:p.coords.longitude});},function(er){fin({code:er&&er.code||2});},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});};
+var inApp=false;try{inApp=sessionStorage.getItem('wwxwApp')==='1'&&window.parent!==window;}catch(x){}
+if(!inApp){own();return;}
+var id2='R'+Date.now(),acked=false;window.addEventListener('message',function on(m){var r=m.data||{};if(r.wwxwLocId!==id2)return;if(r.ack){acked=true;return;}window.removeEventListener('message',on);fin(r.lat!=null?{lat:+r.lat,lng:+r.lng}:{code:r.code||2});});
+try{window.parent.postMessage({wwxwLoc:1,id:id2},'*');}catch(x){}setTimeout(function(){if(!acked&&!done)own();},1500);});
+</script>
+
   </div>
   <div class="legal"><span class="lg-l">Not for the protection of life or property. © West WX Watchers — content and data may not be copied, reposted or redistributed (including on other social media pages) without written consent.</span><span class="lg-s">Not for the protection of life or property · © West WX Watchers, no copying or reposting without consent ·</span> <a href="/terms/">Terms of use</a></div>
   <!-- PIN access (PinGate.gs in the outlook project): asks for the PIN, keeps a 6-month pass, loads the page with it -->
