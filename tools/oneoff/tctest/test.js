@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     }
     const g = { W, H, res, w, yN, dy, d: btoa(raw) };
     const CH = { ok: true, made: 'test', w1: g, w2: g, days: [{ a: Date.now(), grid: g }] };
-    const fake = { token: () => 'x', call: (q, cb) => setTimeout(() => cb(CH), 100) };
+    const fake = new Proxy({ token: () => 'x', call: (q, cb) => setTimeout(() => cb(CH), 100), isPlus: () => true }, { get: (t, k) => k in t ? t[k] : (() => {}) });
     Object.defineProperty(window, 'WWXWPlus', { get: () => fake, set: () => {}, configurable: true });
   });
   await pg.goto('http://localhost:8123/tc/', { waitUntil: 'load' });
