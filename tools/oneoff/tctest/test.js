@@ -3,10 +3,8 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage();
   pg.on('pageerror', e => console.log('pageerror', e.message));
-  await pg.goto('http://localhost:8123/tc/', { waitUntil: 'load' });
-  await pg.waitForFunction(() => window.tcMap && window.tcMap.loaded && window.tcMap.loaded(), null, { timeout: 60000 });
-  // a made-up chance grid (1 degree, a blob over the Gulf of Carpentaria) in the page's own format
-  await pg.evaluate(() => {
+  // a made-up chance grid (1 degree, a blob over the Gulf of Carpentaria) in the page's own format, served by a stand-in Plus sign-in
+  await pg.addInitScript(() => {
     const W = 60, H = 40, res = 1, w = 100, my = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), yN = my(0), dy = (yN - my(-35)) / H;
     const lat = yv => 2 * Math.atan(Math.exp(yv)) * 180 / Math.PI - 90;
     let raw = '';
@@ -16,8 +14,12 @@ const { chromium } = require('playwright');
       raw += String.fromCharCode(v) + String.fromCharCode(1);
     }
     const g = { W, H, res, w, yN, dy, d: btoa(raw) };
-    chShow({ made: 'test', w1: g, w2: g, days: [] });
+    const CH = { ok: true, made: 'test', w1: g, w2: g, days: [{ a: Date.now(), grid: g }] };
+    const fake = { token: () => 'x', call: (q, cb) => setTimeout(() => cb(CH), 100) };
+    Object.defineProperty(window, 'WWXWPlus', { get: () => fake, set: () => {}, configurable: true });
   });
+  await pg.goto('http://localhost:8123/tc/', { waitUntil: 'load' });
+  await pg.waitForFunction(() => window.tcMap && window.tcMap.loaded && window.tcMap.loaded(), null, { timeout: 60000 });
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => tcMap.jumpTo({ center: [140, -14], zoom: 5.2 })); await pg.waitForTimeout(2500);
   await pg.screenshot({ path: 'shots/tc-gulf.png' });
